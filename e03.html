@@ -4283,6 +4283,12 @@ function rearUI() {
     const good = ok.filter(e => !e.bad), bad = ok.filter(e => e.bad);
     const pool = bad.length && (Math.random() < 0.3 || !good.length) ? bad : good; const ev = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null; if (ev) S.nightEvs = [ev.t].concat(last).slice(0, 5); return ev;
   }
+  // álomszuszék: ha 9 után kelsz, kicsit ugratunk
+  const SLEEPY = ['Jó reggelt, álomszuszék! Már azt hittem, délig alszol. A város persze dolgozott helyetted.', 'Na végre, felébredtél! A kakas már háromszor kukorékolt, a negyediknél feladta.', 'Jó reggelt, hétalvó! A reggeli már kihűlt, de a termés megvárt.'];
+  const GREET = ['Jó reggelt! Szép napunk lesz, érzem a csontjaimban.', 'Jó reggelt! Kipihented magad? A város már várt.'];
+  const GREET_LATE = ['Jó reggelt, álomszuszék! Majdnem dél van, de a nap még a miénk.', 'Jó reggelt, hétalvó! Ha most kezdünk, ebédre még sok mindent felépíthetünk.'];
+  const dayKey = ms => { const p = parts(ms); return p.y + '-' + p.mo + '-' + p.d; };
+  const pickL = a => a[Math.floor(Math.random() * a.length)];
   function morning(early) {
     if (!S.night || busy) return; busy = true;
     const n = S.night, now = Date.now(), nGt = n.test ? 8 * 3600 : Math.max(0, Math.min(S.gt - n.gt0, (Math.min(now, n.e) - n.s) / 1000 * spd()));
@@ -4291,15 +4297,31 @@ function rearUI() {
     const ev = nGt > 3600 ? pickEvent(got, n.test) : null; let extra = {};
     if (ev) { if (ev.g) extra = Object.assign({}, ev.g); else { const v = Math.round(got[ev.r] * ev.m); extra = { [ev.r]: ev.m < 0 ? -Math.min(-v, S.res[ev.r] || 0) : v }; }
       Object.entries(extra).forEach(([k, v]) => { S.res[k] = (S.res[k] || 0) + v; }); }
-    save(); try { hud(); } catch (e) {}
-    const hrs = Math.round(nGt / 3600 * 10) / 10, line = MORNING[Math.floor(Math.random() * MORNING.length)];
+    const late = !early && hourOf(now) >= 9;
+    // a reggeli jelentést a mentésbe tesszük, így ha újratölt, gépet váltasz vagy más ablak takarja el, megvárja, amíg elolvasod
+    S.morningMsg = { at: now, early: !!early, hrs: Math.round(nGt / 3600 * 10) / 10, got, extra, ev: ev ? { t: ev.t, x: ev.x, bad: !!ev.bad } : null, calm: nGt > 3600 && !ev ? pickL(CALM) : '', line: early ? 'Ilyen korán? Na jó, felkelünk. Ennyit dolgozott a város, amíg aludtunk.' : late ? pickL(SLEEPY) : pickL(MORNING), late };
+    S.greetDay = dayKey(now);
+    save(); try { hud(); } catch (e) {} busy = false; showMorning(); renderBar();
+  }
+  function showMorning() {
+    const m = S && S.morningMsg; if (!m || openModal === 'nightmorning') return;
     modal(`${X_BTN}<div class="inner hvn">
-      <span class="eyebrow">${tr(early ? 'KORAI ÉBRESZTŐ' : 'ÚJ NAP VIRRADT')}</span><h2>${tr(early ? 'Ébresztő!' : 'Jó reggelt!')}</h2>
-      <div class="samu-say"><img src="img/${G.img}_reggel.png" alt=""><div class="bubble"><b>${tr(G.name)}</b>${tr(early ? 'Ilyen korán? Na jó, felkelünk. Ennyit dolgozott a város, amíg aludtunk.' : line)}</div></div>
-      <div class="hvn-box"><b>${trf('Az éjszakai műszak termése · {0} óra', String(hrs).replace('.', ','))}</b><div class="hvn-chips">${Object.keys(got).length ? chips(got) : `<span class="muted">${tr('Az éjjel csend volt, egyik műhely sem dolgozott.')}</span>`}</div></div>
-      ${ev ? `<div class="hvn-box ${ev.bad ? 'bad' : 'good'}"><b>${tr(ev.t)}</b><p>${tr(ev.x)}</p><div class="hvn-chips">${chips(extra)}</div></div>` : nGt > 3600 ? `<div class="hvn-box"><b>${tr('Csendes éjszaka')}</b><p>${tr(CALM[Math.floor(Math.random() * CALM.length)])}</p></div>` : ''}
+      <span class="eyebrow">${tr(m.early ? 'KORAI ÉBRESZTŐ' : m.late ? 'KÉSŐI ÉBREDÉS' : 'ÚJ NAP VIRRADT')}</span><h2>${tr(m.early ? 'Ébresztő!' : m.late ? 'Jó reggelt, álomszuszék!' : 'Jó reggelt!')}</h2>
+      <div class="samu-say"><img src="img/${G.img}_reggel.png" alt=""><div class="bubble"><b>${tr(G.name)}</b>${tr(m.line)}</div></div>
+      <div class="hvn-box"><b>${trf('Az éjszakai műszak termése · {0} óra', String(m.hrs).replace('.', ','))}</b><div class="hvn-chips">${Object.keys(m.got || {}).length ? chips(m.got) : `<span class="muted">${tr('Az éjjel csend volt, egyik műhely sem dolgozott.')}</span>`}</div></div>
+      ${m.ev ? `<div class="hvn-box ${m.ev.bad ? 'bad' : 'good'}"><b>${tr(m.ev.t)}</b><p>${tr(m.ev.x)}</p><div class="hvn-chips">${chips(m.extra || {})}</div></div>` : m.calm ? `<div class="hvn-box"><b>${tr('Csendes éjszaka')}</b><p>${tr(m.calm)}</p></div>` : ''}
       <div class="row" style="justify-content:flex-end"><button class="btn coral" type="button" id="hvnGo">${tr('Kezdődjön a nap!')}</button></div></div>`, '', 'nightmorning');
-    $('hvnGo').onclick = closeModal; busy = false; renderBar();
+    const ok = () => { S.morningMsg = null; save(); closeModal(); };
+    $('hvnGo').onclick = ok; const x = $('modalRoot').querySelector('.close'); if (x) x.onclick = ok;
+  }
+  // délig az első belépéskor akkor is köszönünk, ha az éjszakai termést már máshol beszedted
+  function greet() {
+    if (!S.intro) return; const now = Date.now(), late = hourOf(now) >= 9; S.greetDay = dayKey(now); save();
+    modal(`${X_BTN}<div class="inner hvn">
+      <span class="eyebrow">${tr(late ? 'KÉSŐI ÉBREDÉS' : 'ÚJ NAP VIRRADT')}</span><h2>${tr(late ? 'Jó reggelt, álomszuszék!' : 'Jó reggelt!')}</h2>
+      <div class="samu-say"><img src="img/${G.img}_reggel.png" alt=""><div class="bubble"><b>${tr(G.name)}</b>${tr(pickL(late ? GREET_LATE : GREET))}</div></div>
+      <div class="row" style="justify-content:flex-end"><button class="btn coral" type="button" id="hvnGo">${tr('Kezdődjön a nap!')}</button></div></div>`, '', 'nightgreet');
+    $('hvnGo').onclick = closeModal;
   }
   function ask() {
     const again = !!(S.nightAsk && S.nightAsk.n);
@@ -4318,15 +4340,21 @@ function rearUI() {
   function check() {
     if (typeof S === 'undefined' || !S || window.__netWait) return; const now = Date.now(), vis = !document.hidden;
     if (vis) { markSeen(); if (!S.seenAt || now - S.seenAt > 60e3) S.seenAt = now; }
+    // el nem olvasott reggeli jelentés: újra feldobjuk
+    if (S.morningMsg && !S.night) { if (vis && !openModal) showMorning(); renderBar(); return; }
     if (S.night) {
       // hajnalban (5 és 7 között), ha játszol, már felkel a város; és ha egy másik gépről régi éjszaka maradt itt, azt is lezárjuk
       const h = hourOf(now), stale = now > (S.night.e || 0) + 3600e3;
       if (!S.night.test && (!isNight(now) || (h >= 5 && h < NIGHT_TO) || stale) && vis && !openModal) morning(false);
       renderBar(); return;
     }
-    if (!isNight(now)) { if (S.nightAsk) S.nightAsk = null; renderBar(); return; }
-    // hajnalban (4 és 7 között) már nem kínálunk lefekvést: aki ilyenkor játszik, az épp felkelt
-    { const h = hourOf(now); if (h >= 4 && h < NIGHT_TO) { if (S.nightAsk) S.nightAsk = null; renderBar(); return; } }
+    if (!isNight(now)) { if (S.nightAsk) S.nightAsk = null;
+      const h = hourOf(now); if (h >= 5 && h < 12 && S.greetDay !== dayKey(now) && vis && !openModal) greet();
+      renderBar(); return; }
+    // hajnalban (4 és 7 között) már nem fekszünk le: aki ilyenkor játszik, az épp felkelt
+    { const h = hourOf(now); if (h >= 4 && h < NIGHT_TO) { if (S.nightAsk) S.nightAsk = null; if (h >= 5 && S.greetDay !== dayKey(now) && vis && !openModal) greet(); renderBar(); return; } }
+    // este 10-kor a város magától lefekszik, nem kérdezünk
+    { startNight(now); try { toast(tr('Este 10 óra van, a város lefeküdt. Reggel 7-től beszedheted az éjszakai termést, vagy kattints az Ébresztőre.')); } catch (e) {} return; }
     // éjszaka van, de a város még ébren: ha régóta senki sem játszik, magától lefekszik
     if (now - lastAct >= IDLE) { startNight(Math.max(lastAct, bounds(now)[0])); return; }
     const A = S.nightAsk;
@@ -6669,6 +6697,7 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
 })();
 </script>
 <script>(function(){var pe=3,n=0,M={1:'e01.html',2:'e02.html',3:'e03.html',4:'e04.html',5:'e05.html',6:'e06.html',7:'e07.html'};var iv=setInterval(function(){n++;if(n>40)clearInterval(iv);try{if(/[?&]e\d/.test(location.search))return;var er=+localStorage.getItem("panelvar-era")||0;if(er>pe&&er<=7&&M[er]){clearInterval(iv);location.replace(M[er]);}}catch(e){}},1500);})();</script>
+<script>(function(){var pe=3,n=0,M={1:'e01.html',2:'e02.html',3:'e03.html',4:'e04.html',5:'e05.html',6:'e06.html',7:'e07.html'};var iv=setInterval(function(){n++;if(n>40)clearInterval(iv);try{if(/[?&]e\d/.test(location.search))return;var er=+localStorage.getItem("panelvar-era")||0;for(var q=7;q>er;q--){var sv=localStorage.getItem("panelvar-e0"+q+"-v1");if(sv&&sv.length>200){er=q;localStorage.setItem("panelvar-era",String(q));break;}}if(er>pe&&er<=7&&M[er]){clearInterval(iv);location.replace(M[er]);}}catch(e){}},1500);})();</script>
 <script>(function(){var pe=3,n=0,M={1:'e01.html',2:'e02.html',3:'e03.html',4:'e04.html',5:'e05.html',6:'e06.html',7:'e07.html'};var iv=setInterval(function(){n++;if(n>40)clearInterval(iv);try{if(/[?&]e\d/.test(location.search))return;var er=+localStorage.getItem("panelvar-era")||0;for(var q=7;q>er;q--){var sv=localStorage.getItem("panelvar-e0"+q+"-v1");if(sv&&sv.length>200){er=q;localStorage.setItem("panelvar-era",String(q));break;}}if(er>pe&&er<=7&&M[er]){clearInterval(iv);location.replace(M[er]);}}catch(e){}},1500);})();</script>
 <script>(function(){var pe=3,n=0,M={1:'e01.html',2:'e02.html',3:'e03.html',4:'e04.html',5:'e05.html',6:'e06.html',7:'e07.html'};var iv=setInterval(function(){n++;if(n>40)clearInterval(iv);try{if(/[?&]e\d/.test(location.search))return;var er=+localStorage.getItem("panelvar-era")||0;for(var q=7;q>er;q--){var sv=localStorage.getItem("panelvar-e0"+q+"-v1");if(sv&&sv.length>200){er=q;localStorage.setItem("panelvar-era",String(q));break;}}if(er>pe&&er<=7&&M[er]){clearInterval(iv);location.replace(M[er]);}}catch(e){}},1500);})();</script>
 <script>(function(){var pe=3,n=0,M={1:'e01.html',2:'e02.html',3:'e03.html',4:'e04.html',5:'e05.html',6:'e06.html',7:'e07.html'};var iv=setInterval(function(){n++;if(n>40)clearInterval(iv);try{if(/[?&]e\d/.test(location.search))return;var er=+localStorage.getItem("panelvar-era")||0;for(var q=7;q>er;q--){var sv=localStorage.getItem("panelvar-e0"+q+"-v1");if(sv&&sv.length>200){er=q;localStorage.setItem("panelvar-era",String(q));break;}}if(er>pe&&er<=7&&M[er]){clearInterval(iv);location.replace(M[er]);}}catch(e){}},1500);})();</script>
