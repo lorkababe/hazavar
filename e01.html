@@ -5867,22 +5867,26 @@ window.playDur = function (m) {
   free = function (type, i, j, ignore, rot) { try { if (isBank(type)) return bankFree(type, i, j, ignore, rot); } catch (e) {}
     if (!_free.apply(this, arguments)) return false; try { if (DEF[type] && DEF[type].cat !== 'ut' && onBad(type, i, j, rot)) return false; } catch (e) {} return true; };
   // a part mellé került épülethez a legközelebbi meglévő úttól a sima mezőn át vezetünk ösvényt
-  function roadTo(b) {
-    if (connected(b)) return; if (!connCache) computeConn(); const m = occ(); let w = 1, h = 1; try { [w, h] = dimsT(b.type, b.rot || 0); } catch (e) {}
-    const ok = (i, j) => { const k = key(i, j); return inArea(i, j) && !m[k] && !blocked(i, j) && !(hasN && window.NOGO.has(k)); };
+  function roadTo(b, loose) {
+    if (connected(b)) return true; if (!connCache) computeConn(); const m = occ(); let w = 1, h = 1; try { [w, h] = dimsT(b.type, b.rot || 0); } catch (e) {}
+    const W = window.WETS || new Set(), ok = (i, j) => { const k = key(i, j); return inArea(i, j) && !m[k] && !blocked(i, j) && !W.has(k) && (loose || !(hasN && window.NOGO.has(k))); };
     const prev = new Map(), q = [];
     for (let a = -3; a <= w + 2; a++) for (let c = -3; c <= h + 2; c++) { const i = b.i + a, j = b.j + c; if (a >= 0 && a < w && c >= 0 && c < h) continue; if (ok(i, j)) { prev.set(key(i, j), null); q.push([i, j]); } }
     let hit = null; const fo = S.buildings.find(x => x.type === 'fo'), foR = new Set(); if (fo) { let fw = 3, fh = 3; try { [fw, fh] = dimsT('fo', fo.rot || 0); } catch (e) {} for (let a = -1; a <= fw; a++) for (let c = -1; c <= fh; c++) foR.add(key(fo.i + a, fo.j + c)); }
     for (let x = 0; x < q.length && x < 8000; x++) { const [i, j] = q[x], k = key(i, j); if (connCache.has(k) || foR.has(k)) { hit = k; break; }
       for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ni = i + di, nj = j + dj, nk = key(ni, nj); if (prev.has(nk)) continue; if (!(S.roads[nk] && connCache.has(nk)) && !ok(ni, nj)) continue; prev.set(nk, k); q.push([ni, nj]); } }
-    if (!hit) return; for (let k = prev.get(hit); k; k = prev.get(k)) { if (!S.roads[k]) S.roads[k] = 1; } if (!S.roads[hit]) S.roads[hit] = 1; connCache = null;
+    if (!hit) return loose ? false : roadTo(b, true); const path = []; for (let k = prev.get(hit); k; k = prev.get(k)) path.push(k); if (path.length > 30) return false;
+    path.forEach(k => { if (!S.roads[k]) S.roads[k] = 1; }); if (!S.roads[hit]) S.roads[hit] = 1; connCache = null; return true;
   }
+  window.__roadTo = roadTo;
   const failed = new Set();
   function tidy() {
     if (!S || !S.buildings || (typeof REAR !== 'undefined' && REAR)) return; try { if (openModal) return; } catch (e) {}
     const fo = S.buildings.find(b => b.type === 'fo'); if (!fo) return; let moved = 0, gifted = 0; const tiles = areaTiles(), mv = [], refunded = [];
     S.buildings.slice().forEach(b => {
       if (b.type === 'fo' || failed.has(b.id) || !DEF[b.type] || DEF[b.type].cat === 'ut' || /^(fal|kapu)/.test(b.type)) return;
+      // minden épületet csak egyszer nézünk meg, és ami úttal működik, azt nem mozdítjuk el
+      S.tidied = S.tidied || {}; if (S.tidied[b.id]) return; S.tidied[b.id] = 1; try { connCache = null; if (connected(b)) return; } catch (e) {}
       const rot = b.rot || 0, bank = isBank(b.type);
       if (bank ? bankFree(b.type, b.i, b.j, b, rot) : !onBad(b.type, b.i, b.j, rot)) return;
       let best = null;
@@ -5907,6 +5911,11 @@ window.playDur = function (m) {
       setTimeout(() => { try { toast(trf('{0} épületet áthelyeztünk jobb helyre: a vízi épületek a víz mellé, a többiek a sima mezőre.', moved) + (gifted ? ' ' + trf('Ehhez {0} partszakaszt ingyen kaptál.', gifted) : '')); } catch (e) {} }, 1200); }
     if (refunded.length) { try { save(); } catch (e) {} setTimeout(() => { try { toast(trf('Ezeknek nem volt szabad hely a víz mellett, ezért felszedtük őket, és a teljes árukat visszakaptad: {0}. Ha új partszakaszt nyitsz, újra felépítheted őket.', refunded.join(', '))); } catch (e) {} }, 3500); }
   }
+  // egyszeri javítás: ahol egy korábbi áthelyezés után nem jutott út az épülethez, most húzunk
+  function fixRoads() { if (!S || !S.buildings || S.roadFix1 || (typeof REAR !== 'undefined' && REAR)) return; try { if (openModal) return; } catch (e) {} let n = 0;
+    S.buildings.forEach(b => { const d = DEF[b.type]; if (!d || !(d.road || d.prod || d.pop) || d.gb || b.type === 'fo' || d.cat === 'ut') return; try { connCache = null; if (connected(b)) return; if (roadTo(b)) n++; } catch (e) {} });
+    S.roadFix1 = 1; if (n) { try { connCache = null; roadCache = null; } catch (e) {} try { save(); } catch (e) {} setTimeout(() => { try { toast(trf('{0} épülethez utat húztunk, most már termelnek.', n)); } catch (e) {} }, 1500); } else { try { save(); } catch (e) {} } }
+  setTimeout(fixRoads, 9000); setInterval(fixRoads, 15000);
   setTimeout(tidy, 6000); setInterval(tidy, 12000);
 })();
 // ---------- út nem maradhat épület alatt: ha bármi (áthelyezés, költözés, régi mentés) épület alá tett utat, azt a mezőt felszedjük ----------
@@ -5938,6 +5947,8 @@ window.playDur = function (m) {
 })();
 </script>
 <script>(function(){var pe=1,n=0,M={1:'e01.html',2:'e02.html',3:'e03.html',4:'e04.html',5:'e05.html',6:'e06.html',7:'e07.html'};var iv=setInterval(function(){n++;if(n>40)clearInterval(iv);try{if(/[?&]e\d/.test(location.search))return;var er=+localStorage.getItem("panelvar-era")||0;if(er>pe&&er<=7&&M[er]){clearInterval(iv);location.replace(M[er]);}}catch(e){}},1500);})();</script>
+<script>(function(){var pe=1,n=0,M={1:'e01.html',2:'e02.html',3:'e03.html',4:'e04.html',5:'e05.html',6:'e06.html',7:'e07.html'};var iv=setInterval(function(){n++;if(n>40)clearInterval(iv);try{if(/[?&]e\d/.test(location.search))return;var er=+localStorage.getItem("panelvar-era")||0;for(var q=7;q>er;q--){var sv=localStorage.getItem("panelvar-e0"+q+"-v1");if(sv&&sv.length>200){er=q;localStorage.setItem("panelvar-era",String(q));break;}}if(er>pe&&er<=7&&M[er]){clearInterval(iv);location.replace(M[er]);}}catch(e){}},1500);})();</script>
+<script>(function(){var pe=1,n=0,M={1:'e01.html',2:'e02.html',3:'e03.html',4:'e04.html',5:'e05.html',6:'e06.html',7:'e07.html'};var iv=setInterval(function(){n++;if(n>40)clearInterval(iv);try{if(/[?&]e\d/.test(location.search))return;var er=+localStorage.getItem("panelvar-era")||0;for(var q=7;q>er;q--){var sv=localStorage.getItem("panelvar-e0"+q+"-v1");if(sv&&sv.length>200){er=q;localStorage.setItem("panelvar-era",String(q));break;}}if(er>pe&&er<=7&&M[er]){clearInterval(iv);location.replace(M[er]);}}catch(e){}},1500);})();</script>
 <script>(function(){var pe=1,n=0,M={1:'e01.html',2:'e02.html',3:'e03.html',4:'e04.html',5:'e05.html',6:'e06.html',7:'e07.html'};var iv=setInterval(function(){n++;if(n>40)clearInterval(iv);try{if(/[?&]e\d/.test(location.search))return;var er=+localStorage.getItem("panelvar-era")||0;for(var q=7;q>er;q--){var sv=localStorage.getItem("panelvar-e0"+q+"-v1");if(sv&&sv.length>200){er=q;localStorage.setItem("panelvar-era",String(q));break;}}if(er>pe&&er<=7&&M[er]){clearInterval(iv);location.replace(M[er]);}}catch(e){}},1500);})();</script>
 <script>(function(){var pe=1,n=0,M={1:'e01.html',2:'e02.html',3:'e03.html',4:'e04.html',5:'e05.html',6:'e06.html',7:'e07.html'};var iv=setInterval(function(){n++;if(n>40)clearInterval(iv);try{if(/[?&]e\d/.test(location.search))return;var er=+localStorage.getItem("panelvar-era")||0;for(var q=7;q>er;q--){var sv=localStorage.getItem("panelvar-e0"+q+"-v1");if(sv&&sv.length>200){er=q;localStorage.setItem("panelvar-era",String(q));break;}}if(er>pe&&er<=7&&M[er]){clearInterval(iv);location.replace(M[er]);}}catch(e){}},1500);})();</script>
 <script>(function(){var pe=1,n=0,M={1:'e01.html',2:'e02.html',3:'e03.html',4:'e04.html',5:'e05.html',6:'e06.html',7:'e07.html'};var iv=setInterval(function(){n++;if(n>40)clearInterval(iv);try{if(/[?&]e\d/.test(location.search))return;var er=+localStorage.getItem("panelvar-era")||0;for(var q=7;q>er;q--){var sv=localStorage.getItem("panelvar-e0"+q+"-v1");if(sv&&sv.length>200){er=q;localStorage.setItem("panelvar-era",String(q));break;}}if(er>pe&&er<=7&&M[er]){clearInterval(iv);location.replace(M[er]);}}catch(e){}},1500);})();</script>
