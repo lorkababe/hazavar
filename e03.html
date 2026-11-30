@@ -4247,7 +4247,9 @@ function rearUI() {
   // ---- állapot ----
   let lastAct = Date.now(), nA = 0, busy = false;
   const seenPrev = (() => { try { return +localStorage.getItem(SEEN_KEY) || 0; } catch (e) { return 0; } })();
-  const markSeen = () => { try { localStorage.setItem(SEEN_KEY, String(Date.now())); } catch (e) {} };
+  // csak akkor jegyezzük fel, hogy itt voltál, ha már kiszámoltuk az éjszakát; különben egy reggeli újratöltés (például gépváltáskor) elvinné az éjszakai termést
+  let awayDone = false;
+  const markSeen = () => { if (!awayDone) return; try { localStorage.setItem(SEEN_KEY, String(Date.now())); } catch (e) {} };
   ['pointerdown', 'keydown', 'wheel'].forEach(ev => addEventListener(ev, () => { lastAct = Date.now(); }, { passive: true, capture: true }));
   const spd = () => S.speed || 1;
   const bt = b => typeof bTime === 'function' ? bTime(b) : DEF[b.type].time;
@@ -4300,7 +4302,7 @@ function rearUI() {
     const late = !early && hourOf(now) >= 9;
     // a reggeli jelentést a mentésbe tesszük, így ha újratölt, gépet váltasz vagy más ablak takarja el, megvárja, amíg elolvasod
     S.morningMsg = { at: now, early: !!early, hrs: Math.round(nGt / 3600 * 10) / 10, got, extra, ev: ev ? { t: ev.t, x: ev.x, bad: !!ev.bad } : null, calm: nGt > 3600 && !ev ? pickL(CALM) : '', line: early ? 'Ilyen korán? Na jó, felkelünk. Ennyit dolgozott a város, amíg aludtunk.' : late ? pickL(SLEEPY) : pickL(MORNING), late };
-    S.greetDay = dayKey(now);
+    S.greetDay = dayKey(now); S.lastNight = { day: dayKey(now), got, hrs: S.morningMsg.hrs };
     save(); try { hud(); } catch (e) {} busy = false; showMorning(); renderBar();
   }
   function showMorning() {
@@ -4316,10 +4318,14 @@ function rearUI() {
   }
   // délig az első belépéskor akkor is köszönünk, ha az éjszakai termést már máshol beszedted
   function greet() {
-    if (!S.intro) return; const now = Date.now(), late = hourOf(now) >= 9; S.greetDay = dayKey(now); save();
+    if (!S.intro) return; const now = Date.now(), late = hourOf(now) >= 9;
+    // ha ma még nem volt éjszakai elszámolás, most pótoljuk: az utolsó látogatás óta eltelt éjszaka termése jár
+    if (!S.night && (!S.lastNight || S.lastNight.day !== dayKey(now))) { const seen = Math.max(seenPrev, S.seenAt || 0) || now - 14 * 3600e3, gap = lastNightIn(Math.min(seen, now - 60e3), now); if (gap && gap[1] - gap[0] >= 45 * 60e3) { startNight(gap[0]); S.night.e = gap[2]; morning(false); return; } }
+    S.greetDay = dayKey(now); save(); const ln = S.lastNight && S.lastNight.day === dayKey(now) ? S.lastNight : null;
     modal(`${X_BTN}<div class="inner hvn">
       <span class="eyebrow">${tr(late ? 'KÉSŐI ÉBREDÉS' : 'ÚJ NAP VIRRADT')}</span><h2>${tr(late ? 'Jó reggelt, álomszuszék!' : 'Jó reggelt!')}</h2>
       <div class="samu-say"><img src="img/${G.img}_reggel.png" alt=""><div class="bubble"><b>${tr(G.name)}</b>${tr(pickL(late ? GREET_LATE : GREET))}</div></div>
+      ${ln ? `<div class="hvn-box"><b>${trf('Az éjszakai műszak termése · {0} óra · már a raktárban', String(ln.hrs).replace('.', ','))}</b><div class="hvn-chips">${Object.keys(ln.got || {}).length ? chips(ln.got) : `<span class="muted">${tr('Az éjjel csend volt, egyik műhely sem dolgozott.')}</span>`}</div></div>` : ''}
       <div class="row" style="justify-content:flex-end"><button class="btn coral" type="button" id="hvnGo">${tr('Kezdődjön a nap!')}</button></div></div>`, '', 'nightgreet');
     $('hvnGo').onclick = closeModal;
   }
@@ -4339,7 +4345,7 @@ function rearUI() {
   // ---- a nap ritmusa ----
   function check() {
     if (typeof S === 'undefined' || !S || window.__netWait) return; const now = Date.now(), vis = !document.hidden;
-    if (vis) { markSeen(); if (!S.seenAt || now - S.seenAt > 60e3) S.seenAt = now; }
+    if (vis && awayDone) { markSeen(); if (!S.seenAt || now - S.seenAt > 60e3) S.seenAt = now; }
     // el nem olvasott reggeli jelentés: újra feldobjuk
     if (S.morningMsg && !S.night) { if (vis && !openModal) showMorning(); renderBar(); return; }
     if (S.night) {
@@ -4464,7 +4470,7 @@ function rearUI() {
   setInterval(() => { try { updReady(); } catch (e) {} }, 1000);
 
   // a szerveres mentés letöltése után számoljuk, különben az újratöltés elvinné a reggeli ablakot
-  const afterSync = () => { if (window.__netWait) { setTimeout(afterSync, 400); return; } try { fromAway(); } catch (e) {} try { check(); } catch (e) {} };
+  const afterSync = () => { if (window.__netWait) { setTimeout(afterSync, 400); return; } try { fromAway(); } catch (e) {} awayDone = true; try { check(); } catch (e) {} };
   afterSync();
   markSeen(); renderBar();
   setInterval(() => { try { check(); } catch (e) {} }, 15000);
@@ -6697,6 +6703,7 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
 })();
 </script>
 <script>(function(){var pe=3,n=0,M={1:'e01.html',2:'e02.html',3:'e03.html',4:'e04.html',5:'e05.html',6:'e06.html',7:'e07.html'};var iv=setInterval(function(){n++;if(n>40)clearInterval(iv);try{if(/[?&]e\d/.test(location.search))return;var er=+localStorage.getItem("panelvar-era")||0;if(er>pe&&er<=7&&M[er]){clearInterval(iv);location.replace(M[er]);}}catch(e){}},1500);})();</script>
+<script>(function(){var pe=3,n=0,M={1:'e01.html',2:'e02.html',3:'e03.html',4:'e04.html',5:'e05.html',6:'e06.html',7:'e07.html'};var iv=setInterval(function(){n++;if(n>40)clearInterval(iv);try{if(/[?&]e\d/.test(location.search))return;var er=+localStorage.getItem("panelvar-era")||0;for(var q=7;q>er;q--){var sv=localStorage.getItem("panelvar-e0"+q+"-v1");if(sv&&sv.length>200){er=q;localStorage.setItem("panelvar-era",String(q));break;}}if(er>pe&&er<=7&&M[er]){clearInterval(iv);location.replace(M[er]);}}catch(e){}},1500);})();</script>
 <script>(function(){var pe=3,n=0,M={1:'e01.html',2:'e02.html',3:'e03.html',4:'e04.html',5:'e05.html',6:'e06.html',7:'e07.html'};var iv=setInterval(function(){n++;if(n>40)clearInterval(iv);try{if(/[?&]e\d/.test(location.search))return;var er=+localStorage.getItem("panelvar-era")||0;for(var q=7;q>er;q--){var sv=localStorage.getItem("panelvar-e0"+q+"-v1");if(sv&&sv.length>200){er=q;localStorage.setItem("panelvar-era",String(q));break;}}if(er>pe&&er<=7&&M[er]){clearInterval(iv);location.replace(M[er]);}}catch(e){}},1500);})();</script>
 <script>(function(){var pe=3,n=0,M={1:'e01.html',2:'e02.html',3:'e03.html',4:'e04.html',5:'e05.html',6:'e06.html',7:'e07.html'};var iv=setInterval(function(){n++;if(n>40)clearInterval(iv);try{if(/[?&]e\d/.test(location.search))return;var er=+localStorage.getItem("panelvar-era")||0;for(var q=7;q>er;q--){var sv=localStorage.getItem("panelvar-e0"+q+"-v1");if(sv&&sv.length>200){er=q;localStorage.setItem("panelvar-era",String(q));break;}}if(er>pe&&er<=7&&M[er]){clearInterval(iv);location.replace(M[er]);}}catch(e){}},1500);})();</script>
 <script>(function(){var pe=3,n=0,M={1:'e01.html',2:'e02.html',3:'e03.html',4:'e04.html',5:'e05.html',6:'e06.html',7:'e07.html'};var iv=setInterval(function(){n++;if(n>40)clearInterval(iv);try{if(/[?&]e\d/.test(location.search))return;var er=+localStorage.getItem("panelvar-era")||0;for(var q=7;q>er;q--){var sv=localStorage.getItem("panelvar-e0"+q+"-v1");if(sv&&sv.length>200){er=q;localStorage.setItem("panelvar-era",String(q));break;}}if(er>pe&&er<=7&&M[er]){clearInterval(iv);location.replace(M[er]);}}catch(e){}},1500);})();</script>
