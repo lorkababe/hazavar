@@ -4187,7 +4187,7 @@ function spriteRect(b) {
   const d = DEF[b.type]; const [w, h] = dimsB(b); const k = Math.min(3, Math.max(w, h));
   const gbB = !b.ruined && b.until && S.gt < b.until; // a nagy emlékhely épülés közben a saját képét mutatja, alulról színesedve
   const temp = b.ruined;
-  const name = b.ruined ? 'kozos_rom_' + k + 'x' + k : d.stages ? d.stages[Math.min(2, Math.floor(gbLvl(b.type) / 4))] : d.img; const im = IMG[name]; if (!im) return null;
+  const name = b.ruined ? 'kozos_rom_' + k + 'x' + k : d.stages ? d.stages[Math.min(2, Math.max(0, gbLvl(b.type) || 0))] : d.img; const im = IMG[name]; if (!im) return null;
   const flip = !!b.rot && !temp; const mk = maskFor(name); const dw = Math.max(1, mk.maxX - mk.minX); const s = (w + h) * TW / 2 / dw;
   const L = tileTop(b.i, b.j + h), R = tileTop(b.i + w, b.j), B = tileTop(b.i + w, b.j + h);
   const leftX = flip ? mk.w - mk.maxX : mk.minX, leftY = temp ? mk.vY : flip ? (mk.rY != null ? mk.rY : mk.vY) : (mk.lY != null ? mk.lY : mk.vY);
@@ -7117,7 +7117,7 @@ function fx(id, l) {
   Object.entries(g.base.prod || {}).forEach(([k, v]) => { o.prod[k] = g.per.mul ? Math.round(v * (1 + g.per.mul * l)) : v + ((g.per.add || {})[k] || 0) * l; });
   return o;
 }
-const imgOf = id => { const g = GBC[id]; if (g.stages) return g.stages[Math.min(2, Math.floor(lvl(id) / 4))]; return (IMG[g.img] || !g.alt) ? g.img : g.alt; };
+const imgOf = id => { const g = GBC[id]; if (g.stages) return g.stages[Math.min(2, Math.max(0, lvl(id)))]; return (IMG[g.img] || !g.alt) ? g.img : g.alt; };
 function apply() {
   MINE.forEach(id => {
     const g = GBC[id], o = fx(id, lvl(id));
@@ -7362,7 +7362,7 @@ function showGb() {
   }).join('');
   const nb = neighbours().map(({ b, real, gbs }) => Object.entries(gbs).filter(([id]) => GBC[id]).map(([id, g]) => {
     const n = g.need || need(g.lvl), you = real ? 0 : g.mine || 0;
-    return `<div class="gbn"><img src="img/${GBC[id].stages ? GBC[id].stages[Math.min(2, Math.floor(g.lvl / 4))] : (IMG[GBC[id].img] ? GBC[id].img : GBC[id].alt || GBC[id].img)}.png" alt=""><div class="gbi"><b>${esc(b.name)} · ${GBC[id].name}</b><small>${trf('{0}. szint', g.lvl)}${you ? ' · ' + trf('te már {0}-t tettél bele', you) : ''}</small>
+    return `<div class="gbn"><img src="img/${GBC[id].stages ? GBC[id].stages[Math.min(2, Math.max(0, g.lvl || 0))] : (IMG[GBC[id].img] ? GBC[id].img : GBC[id].alt || GBC[id].img)}.png" alt=""><div class="gbi"><b>${esc(b.name)} · ${GBC[id].name}</b><small>${trf('{0}. szint', g.lvl)}${you ? ' · ' + trf('te már {0}-t tettél bele', you) : ''}</small>
       <div class="hvgbar sm"><i style="width:${Math.min(100, g.pts / n * 100)}%"></i><span>${g.pts} / ${n}</span></div>
       <div class="row"><button class="btn teal" type="button" data-gbc="${b.id}|${id}|10" ${(S.res.hirnev || 0) >= 10 ? '' : 'disabled'}>${tr('+10 Hírnév · tervrajz')}</button><button class="btn ghost" type="button" data-gbc="${b.id}|${id}|30" ${(S.res.hirnev || 0) >= 30 ? '' : 'disabled'}>+30</button></div></div></div>`;
   }).join('')).join('');
@@ -9247,6 +9247,7 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
 })();
 </script>
 <script>(function(){var pe=5,n=0,M={1:'e01.html',2:'e02.html',3:'e03.html',4:'e04.html',5:'e05.html',6:'e06.html',7:'e07.html'};var iv=setInterval(function(){n++;if(n>40)clearInterval(iv);try{if(/[?&]e\d/.test(location.search))return;var er=+localStorage.getItem("panelvar-era")||0;if(er>pe&&er<=7&&M[er]){clearInterval(iv);location.replace(M[er]);}}catch(e){}},1500);})();</script>
+<script>(function(){var pe=5,n=0,M={1:'e01.html',2:'e02.html',3:'e03.html',4:'e04.html',5:'e05.html',6:'e06.html',7:'e07.html'};var iv=setInterval(function(){n++;if(n>40)clearInterval(iv);try{if(/[?&]e\d/.test(location.search))return;var er=+localStorage.getItem("panelvar-era")||0;for(var q=7;q>er;q--){var sv=localStorage.getItem("panelvar-e0"+q+"-v1");if(sv&&sv.length>200){er=q;localStorage.setItem("panelvar-era",String(q));break;}}if(er>pe&&er<=7&&M[er]){clearInterval(iv);location.replace(M[er]);}}catch(e){}},1500);})();</script>
 <script>(function(){var pe=5,n=0,M={1:'e01.html',2:'e02.html',3:'e03.html',4:'e04.html',5:'e05.html',6:'e06.html',7:'e07.html'};var iv=setInterval(function(){n++;if(n>40)clearInterval(iv);try{if(/[?&]e\d/.test(location.search))return;var er=+localStorage.getItem("panelvar-era")||0;for(var q=7;q>er;q--){var sv=localStorage.getItem("panelvar-e0"+q+"-v1");if(sv&&sv.length>200){er=q;localStorage.setItem("panelvar-era",String(q));break;}}if(er>pe&&er<=7&&M[er]){clearInterval(iv);location.replace(M[er]);}}catch(e){}},1500);})();</script>
 <script>(function(){var pe=5,n=0,M={1:'e01.html',2:'e02.html',3:'e03.html',4:'e04.html',5:'e05.html',6:'e06.html',7:'e07.html'};var iv=setInterval(function(){n++;if(n>40)clearInterval(iv);try{if(/[?&]e\d/.test(location.search))return;var er=+localStorage.getItem("panelvar-era")||0;for(var q=7;q>er;q--){var sv=localStorage.getItem("panelvar-e0"+q+"-v1");if(sv&&sv.length>200){er=q;localStorage.setItem("panelvar-era",String(q));break;}}if(er>pe&&er<=7&&M[er]){clearInterval(iv);location.replace(M[er]);}}catch(e){}},1500);})();</script>
 <script>(function(){var pe=5,n=0,M={1:'e01.html',2:'e02.html',3:'e03.html',4:'e04.html',5:'e05.html',6:'e06.html',7:'e07.html'};var iv=setInterval(function(){n++;if(n>40)clearInterval(iv);try{if(/[?&]e\d/.test(location.search))return;var er=+localStorage.getItem("panelvar-era")||0;for(var q=7;q>er;q--){var sv=localStorage.getItem("panelvar-e0"+q+"-v1");if(sv&&sv.length>200){er=q;localStorage.setItem("panelvar-era",String(q));break;}}if(er>pe&&er<=7&&M[er]){clearInterval(iv);location.replace(M[er]);}}catch(e){}},1500);})();</script>
