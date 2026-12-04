@@ -4365,7 +4365,7 @@ function spriteRect(b) {
   const flip = !!b.rot && !temp; const mk = maskFor(name); const dw = Math.max(1, mk.maxX - mk.minX); const s = (w + h) * TW / 2 / dw;
   const L = tileTop(b.i, b.j + h), R = tileTop(b.i + w, b.j), B = tileTop(b.i + w, b.j + h);
   const leftX = flip ? mk.w - mk.maxX : mk.minX, leftY = temp ? mk.vY : flip ? (mk.rY != null ? mk.rY : mk.vY) : (mk.lY != null ? mk.lY : mk.vY);
-  const x = L[0] - leftX * s, y = mk.bY != null ? B[1] - mk.bY * s : L[1] - leftY * s, iw = im.naturalWidth * s, ih = im.naturalHeight * s;
+  const sy = (!temp && mk.bY != null && mk.bY - leftY > 4) ? Math.max(0.82, Math.min(1.18, (B[1] - L[1]) / ((mk.bY - leftY) * s))) : 1; const x = L[0] - leftX * s, y = mk.bY != null ? B[1] - mk.bY * s * sy : L[1] - leftY * s, iw = im.naturalWidth * s, ih = im.naturalHeight * s * sy;
   const f = d.inset ? 1 - d.inset : 1, gx = (L[0] + R[0]) / 2, gy = (L[1] + R[1]) / 2;
   return { name, im, x: gx + (x - gx) * f, y: gy + (y - gy) * f, w: iw * f, h: ih * f, cx: (L[0] + R[0]) / 2, L, R, B, flip, gbB: !!gbB, prog: gbB ? Math.max(0, Math.min(1, 1 - (b.until - S.gt) / (b.dur || d.buildTime || d.bt || 1))) : 1 };
 }
@@ -8331,7 +8331,7 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
   .dz-stamp{position:absolute;z-index:6;width:clamp(70px,14%,120px);left:50%;top:6%;transform:translate(-50%,-140%) rotate(-12deg);opacity:0;pointer-events:none;filter:drop-shadow(0 8px 6px rgba(0,0,0,.45))}
   .dz-stamp.go{animation:dzStamp .75s cubic-bezier(.3,.0,.4,1) forwards}
   @keyframes dzStamp{0%{opacity:0;transform:translate(-50%,-160%) rotate(-14deg) scale(1.25)}35%{opacity:1;transform:translate(-50%,-10%) rotate(0) scale(1.05)}45%{transform:translate(-50%,0) rotate(0) scale(.92)}60%{transform:translate(-50%,-6%) scale(1)}100%{opacity:0;transform:translate(-50%,-150%) rotate(10deg) scale(1.1)}}
-  .dz-seal{position:absolute;right:10px;bottom:-14px;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#F0605A,#B3261E 55%,#6E1410);box-shadow:0 3px 0 #5A100C,inset 0 0 0 4px rgba(255,255,255,.12);color:#FFD9A0;font-size:28px;line-height:54px;text-align:center;overflow:hidden;animation:dzSeal .35s ease-out}
+  .dz-seal{position:absolute;left:50%;top:50%;margin:-27px 0 0 -27px;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#F0605A,#B3261E 55%,#6E1410);box-shadow:0 3px 0 #5A100C,inset 0 0 0 4px rgba(255,255,255,.12);color:#FFD9A0;font-size:28px;line-height:54px;text-align:center;overflow:hidden;animation:dzSeal .35s ease-out}
   .dz-seal img{width:100%;height:100%;object-fit:contain}
   .dz-seal::after{content:'';position:absolute;inset:-20%;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.85) 50%,transparent 65%);transform:translateX(-120%);animation:dzGlint .7s .2s ease-out forwards}
   @keyframes dzSeal{0%{transform:scale(1.8);opacity:0}70%{transform:scale(.9);opacity:1}100%{transform:scale(1)}}@keyframes dzGlint{to{transform:translateX(120%)}}
@@ -8395,12 +8395,22 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
   // ---------- 1. Dobzse pecsételése ----------
   const DOCS = [
     ['Új iskola a bányavárosban', true], ['Javítsuk meg a Garam hídját', true], ['Pénz a végvárak katonáinak', true], ['Gabona a falvaknak rossz termés után', true], ['Ágyúk öntése Budán', true], ['Patika a szegényeknek', true], ['Kút a piactérre', true],
-    ['Egy főúr ne fizessen adót soha többé', false], ['A király kincstárát adjuk kölcsön egy grófnak, örökre', false], ['A végvárak katonái hazamehetnek, majd jövőre jönnek', false], ['Minden vám egy báróé legyen', false], ['Adjuk el a koronázási palástot', false], ['A tanács ne üljön össze többé', false], ['Egy herceg kapja meg a rézbányákat ingyen', false]
+    ['Erősítsük meg Nándorfehérvár falait', true], ['Követet küldünk Velencébe szövetségért', true], ['Új tárna nyitása Besztercebányán', true], ['Gát a Duna mellé az árvíz ellen', true], ['Orvost hívunk a járvány ellen', true], ['Hajóhíd Buda és Pest között', true],
+    ['A kémek jelentsék, mit tervez a szultán', true], ['Számoljuk meg a kincstár bevételeit', true], ['Tanítómester a kis Lajos királyfinak', true], ['Könyveket veszünk a királyi könyvtárba', true],
+    ['Egy főúr ne fizessen adót soha többé', false], ['A király kincstárát adjuk kölcsön egy grófnak, örökre', false], ['A végvárak katonái hazamehetnek, majd jövőre jönnek', false], ['Minden vám egy báróé legyen', false], ['Adjuk el a koronázási palástot', false], ['A tanács ne üljön össze többé', false], ['Egy herceg kapja meg a rézbányákat ingyen', false],
+    ['A végvári ágyúkat adjuk el egy hercegnek', false], ['A bányászok bérét felezzük meg', false], ['A határon ne legyen őrség, úgyis béke van', false], ['Az iskolák bezárnak, tanuljon mindenki magától', false], ['A só ára legyen háromszoros', false], ['A hídpénzt egy gróf tegye zsebre', false], ['A koronát adjuk zálogba egy lakomáért', false]
+  ];
+  // néha maga a király kérdez: ilyenkor a két gomb a két válasz
+  const DZQ = [
+    ['Melyik városban állt a királyi palota?', 'Budán', 'Bécsben'], ['Mit mondott Ulászló szinte mindenre?', 'Dobzse', 'Nem és nem'], ['Melyik a réz híres bányavárosa?', 'Besztercebánya', 'Velence'],
+    ['Ki írta a Hármaskönyvet?', 'Werbőczy István', 'Mátyás király'], ['Kinek a fia II. Lajos?', 'II. Ulászlóé', 'Hunyadi Mátyásé'], ['Melyik család volt Thurzó János üzlettársa?', 'A Fuggerek', 'A Mediciek'],
+    ['Melyik vár őrizte a déli határt?', 'Nándorfehérvár', 'Visegrád'], ['Ki vezette az 1514-es parasztfelkelést?', 'Dózsa György', 'Kinizsi Pál'], ['Melyik érsek kápolnája vörös márványból épült?', 'Bakócz Tamásé', 'Vitéz Jánosé'],
+    ['Hány éves volt II. Lajos, amikor király lett?', 'Tíz', 'Harminc'], ['Hová vitték a felvidéki rezet hajón?', 'Danzigon át Antwerpenbe', 'Rómába']
   ];
   function playDobzse() {
     if (!miniStart('dobzse')) return;
     let score = 0, miss = 0, n = 0, over = false, cur = null, T = 6.5, left = 0, sleepy = false, last = performance.now();
-    const ROUNDS = 16;
+    const ROUNDS = 16; let deck = [], qdeck = DZQ.slice().sort(() => Math.random() - 0.5);
     modal(`${X_BTN}<div class="inner"><span class="eyebrow">${tr('BUDA, A TRÓNTEREMBEN')}</span><h2>${tr('Dobzse pecsételése')}</h2>
       <p>${tr('II. Ulászló mindenre azt mondja, dobzse. Te vigyázz helyette! A jó iratot pecsételd le, a rosszat dobd a kandallóba. Ha a király elalszik, koppints a terembe, hogy felébredjen.')}</p>
       <div class="ag-hud"><span id="dzS"></span><span id="dzN"></span></div>
@@ -8410,21 +8420,25 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
     let kingSleep = null, kingAwake = I('e07_dobzse.png'), fireFlare = null, sealImg = null; opt('e07_dobzse_alszik.png', u => kingSleep = u); opt('e07_mg_viaszpecset.png', u => sealImg = u);
     const setSleep = on => { $('dzDim').classList.toggle('on', on); $('dzK').classList.toggle('sleep', on && !kingSleep); $('dzZs').classList.toggle('on', on); $('dzW').classList.toggle('on', on); if (kingSleep) $('dzK').src = on ? kingSleep : kingAwake; };
     const sparks = (x, y, n, cls) => { for (let k = 0; k < n; k++) { const e = document.createElement('i'); e.className = cls; const a = Math.random() * 6.28, r = 40 + Math.random() * 60; e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.setProperty('--dx', (cls === 'dz-ember' ? (Math.random() - 0.5) * 60 : Math.cos(a) * r) + 'px'); e.style.setProperty('--dy', Math.sin(a) * r + 'px'); e.style.animationDelay = (Math.random() * 0.25) + 's'; host.appendChild(e); setTimeout(() => e.remove(), 1500); } };
-    const doStamp = () => { const p = $('dzP'), d = $('dzD'); p.classList.remove('go'); void p.offsetWidth; p.classList.add('go');
-      setTimeout(() => { if (!alive('dzSt')) return; const sl = document.createElement('span'); sl.className = 'dz-seal'; sl.innerHTML = sealImg ? `<img src="${sealImg}" alt="">` : '⚜'; d.appendChild(sl); const r = d.getBoundingClientRect(), h = host.getBoundingClientRect(); sparks(r.right - h.left - 37, r.bottom - h.top - 2, 14, 'dz-spark'); }, 300);
+    const doStamp = () => { const p = $('dzP'), d = $('dzD'); { const r = d.getBoundingClientRect(), h = host.getBoundingClientRect(); p.style.top = (r.top - h.top + r.height / 2 - p.offsetHeight * 0.92) + 'px'; } p.classList.remove('go'); void p.offsetWidth; p.classList.add('go');
+      setTimeout(() => { if (!alive('dzSt')) return; const sl = document.createElement('span'); sl.className = 'dz-seal'; sl.innerHTML = sealImg ? `<img src="${sealImg}" alt="">` : '⚜'; d.appendChild(sl); const r = d.getBoundingClientRect(), h = host.getBoundingClientRect(); sparks(r.left + r.width / 2 - h.left, r.top + r.height / 2 - h.top, 14, 'dz-spark'); }, 300);
       setTimeout(() => { if (alive('dzSt')) d.classList.add('ok'); }, 950); };
     const doBurn = () => { const d = $('dzD'), f = $('dzF'), r = d.getBoundingClientRect(), fr = f.getBoundingClientRect(); d.style.setProperty('--fx', (fr.left + fr.width / 2 - (r.left + r.width / 2)) + 'px'); d.style.setProperty('--fy', (fr.top + fr.height * 0.6 - (r.top + r.height / 2)) + 'px'); d.classList.add('burn');
       setTimeout(() => { if (!alive('dzSt')) return; f.classList.remove('flare'); void f.offsetWidth; f.classList.add('flare'); const g = $('dzGl'); g.classList.remove('on'); void g.offsetWidth; g.classList.add('on'); const h = host.getBoundingClientRect(); sparks(fr.left + fr.width / 2 - h.left, fr.top + fr.height * 0.5 - h.top, 16, 'dz-ember'); }, 600); };
     const host = $('dzSt'), hud = () => { $('dzS').textContent = trf('{0} jó döntés', score); $('dzN').textContent = trf('{0} / {1} irat', Math.min(n, ROUNDS), ROUNDS); };
-    const deal = () => { if (n >= ROUNDS) { finish(); return; } n++; hud(); cur = DOCS[Math.floor(Math.random() * DOCS.length)]; const d = $('dzD'); d.className = 'dz-doc'; d.innerHTML = `<img src="${I('e07_mg_irat.png')}" alt=""><small>${tr('KIRÁLYI IRAT')}</small>${tr(cur[0])}`; left = Math.max(2.4, T - n * 0.25);
+    const deal = () => { if (n >= ROUNDS) { finish(); return; } n++; hud(); if (!deck.length) deck = DOCS.slice().sort(() => Math.random() - 0.5); const d = $('dzD'); d.className = 'dz-doc';
+      if (n > 2 && n % 4 === 0 && qdeck.length) { const q = qdeck.pop(), sw = Math.random() < 0.5; cur = { q: 1, ok: !sw }; d.innerHTML = `<small>${tr('A KIRÁLY KÉRDEZ')}</small>${tr(q[0])}`; $('dzOk').textContent = tr(sw ? q[2] : q[1]); $('dzNo').textContent = tr(sw ? q[1] : q[2]); }
+      else { cur = deck.pop(); $('dzOk').textContent = tr('Lepecsételem'); $('dzNo').textContent = tr('A kandallóba'); d.innerHTML = `<img src="${I('e07_mg_irat.png')}" alt=""><small>${tr('KIRÁLYI IRAT')}</small>${tr(cur[0])}`; } left = Math.max(2.4, T - n * 0.25);
       sleepy = n > 3 && Math.random() < 0.25; setSleep(sleepy); };
     const judge = stamp => { if (over || !cur) return; if (sleepy) { pop(host, host.clientWidth / 2, host.clientHeight * 0.5, tr('Előbb ébreszd fel!'), 'bad'); return; }
+      if (cur.q) { const right = stamp === cur.ok; if (right) { score++; try { sfxCollect(); } catch (e) {} pop(host, host.clientWidth / 2, host.clientHeight * 0.3, tr('Okos válasz!')); } else { miss++; pop(host, host.clientWidth / 2, host.clientHeight * 0.3, tr('Nem egészen!'), 'bad'); }
+        $('dzD').classList.add('ok'); cur = null; hud(); setTimeout(() => { if (alive('dzSt')) deal(); }, 900); return; }
       const right = stamp === cur[1]; if (right) { score++; try { sfxCollect(); } catch (e) {} pop(host, host.clientWidth / 2, host.clientHeight * 0.3, stamp ? tr('Dobzse!') : tr('Hamuba vele!')); } else { miss++; pop(host, host.clientWidth / 2, host.clientHeight * 0.3, tr('Hoppá!'), 'bad'); }
       if (stamp) doStamp(); else doBurn(); cur = null; hud(); setTimeout(() => { if (alive('dzSt')) deal(); }, stamp ? 1250 : 1300); };
     $('dzOk').onclick = () => judge(true); $('dzNo').onclick = () => judge(false);
     host.style.cursor = 'pointer';
     host.onpointerdown = () => { if (sleepy) { sleepy = false; setSleep(false); const k = $('dzK'); k.classList.remove('jolt'); void k.offsetWidth; k.classList.add('jolt'); pop(host, host.clientWidth / 2, host.clientHeight * 0.4, tr('Hm? Dobzse!')); } };
-    const loop = t => { if (!alive('dzSt') || over) return; const dt = Math.min(0.1, (t - last) / 1000); last = t; if (cur && !sleepy) { left -= dt; if (left <= 0) { miss++; pop(host, host.clientWidth / 2, host.clientHeight * 0.3, tr('A király aláírta magától!'), 'bad'); if (!cur[1]) score = Math.max(0, score - 1); $('dzD').classList.add('ok'); cur = null; setTimeout(() => { if (alive('dzSt')) deal(); }, 420); } }
+    const loop = t => { if (!alive('dzSt') || over) return; const dt = Math.min(0.1, (t - last) / 1000); last = t; if (cur && !sleepy) { left -= dt; if (left <= 0) { miss++; pop(host, host.clientWidth / 2, host.clientHeight * 0.3, tr('A király aláírta magától!'), 'bad'); if (!cur.q && !cur[1]) score = Math.max(0, score - 1); $('dzD').classList.add('ok'); cur = null; setTimeout(() => { if (alive('dzSt')) deal(); }, 420); } }
       $('dzT').style.width = (cur ? Math.max(0, left / Math.max(2.4, T - n * 0.25)) * 100 : 0) + '%'; requestAnimationFrame(loop); };
     deal(); requestAnimationFrame(loop);
     function finish() { over = true; const good = score >= 12, rew = { penz: 300 + score * 60, hirnev: good ? 3 : score >= 8 ? 2 : 1 };
@@ -8566,8 +8580,8 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
       const hid = CITIES.filter(x => !st.open[x.id] && ROADS.some(r => (r[0] === x.id && st.open[r[1]]) || (r[1] === x.id && st.open[r[0]])));
       const ev = Math.random();
       if (hid.length && (st.trips === 2 || (st.trips > 2 && ev < 0.3)) && (hid[0].id !== 'antwerpen' || id === 'danzig' || st.open.augsburg)) { const h = hid[0]; st.open[h.id] = true; fresh = h.id; news = tr(h.why); }
-      else if (ev < 0.5 && vis.length) { const x = rnd(vis); st.price[x.id] += 2; news = trf('Hír jött: {0} városában ágyút öntenek a török ellen, kell a réz! Ott most 2 arannyal többet adnak.', tr(x.name)); }
-      else if (ev < 0.68 && vis.length) { const x = rnd(vis); st.price[x.id] = Math.max(1, st.price[x.id] - 2); news = trf('{0} piacára svéd réz érkezett, ezért ott 2 arannyal olcsóbb lett.', tr(x.name)); }
+      else if (ev < 0.5 && vis.length) { const x = rnd(vis); st.price[x.id] += 2; news = trf(rnd(['Hír jött: {0} városában ágyút öntenek a török ellen, kell a réz! Ott most 2 arannyal többet adnak.', '{0} városában új templomot fednek rézlemezzel. Ott most 2 arannyal többet adnak.', '{0} kikötőjében új hajókat építenek, a szögekhez réz kell. Ott most 2 arannyal többet adnak.', '{0} pénzverdéje rézpénzt ver, ezért ott most 2 arannyal többet adnak.']), tr(x.name)); }
+      else if (ev < 0.68 && vis.length) { const x = rnd(vis); st.price[x.id] = Math.max(1, st.price[x.id] - 2); news = trf(rnd(['{0} piacára svéd réz érkezett, ezért ott 2 arannyal olcsóbb lett.', '{0} városában járvány van, kevesen vásárolnak. Ott 2 arannyal olcsóbb lett a réz.', '{0} raktárai tele vannak rézzel, ott most 2 arannyal kevesebbet adnak.']), tr(x.name)); }
       else if (ev < 0.82) { const rs = ROADS.filter(r => st.open[r[0]] && st.open[r[1]] && !st.slow[rk(r)]); if (rs.length) { const r = rnd(rs); st.slow[rk(r)] = 2; news = trf('Megáradtak a folyók: a {0} és {1} közötti út 2 nappal hosszabb lett.', tr(C(r[0]).name), tr(C(r[1]).name)); } }
       else if (ev < 0.92 && st.load > 1) { st.load--; news = tr('Vámszedő állt a hídon, és 1 mázsa rezet elvitt vámba.'); }
       st.news = news; draw(fresh); if (news) try { sfxClick(); } catch (e) {} checkEnd();
@@ -8613,8 +8627,11 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
   // a Tripartitum tényleges felépítése: I. rész a nemesek jogai és a birtok, II. rész a bíróság és a perek, III. rész a városok, a jobbágyok és a társországok
   const RULES = [
     ['Minden nemes egyenlő szabadsággal bír', 0], ['A nemest nem lehet bírói ítélet nélkül elfogni', 0], ['A nemes csak a királynak tartozik engedelmességgel', 0], ['A nemes nem fizet adót', 0], ['A nemesi birtok a családban öröklődik', 0], ['A nemes háború idején fegyvert fog az országért', 0],
+    ['A nemes nem fizet vámot a saját termése után', 0], ['A nemesek ott vannak az országgyűlésen', 0], ['Ha a nemes család kihal, a birtok a királyra száll', 0], ['A nemes leánya is örökölhet a birtokból', 0],
     ['Hogyan kell valakit bíróság elé idézni', 1], ['Mennyi idő után nem lehet már pert indítani', 1], ['Ki lehet tanú a bíróságon', 1], ['Hogyan kell fellebbezni egy ítélet ellen', 1], ['Mit tegyen a bíró, ha a vádlott nem jön el', 1],
-    ['A szabad királyi városok maguk választják a bírájukat', 2], ['A jobbágy dolgozik a földesúr földjén', 2], ['A jobbágy a földesúrnak adót ad terményben', 2], ['Erdélynek és Szlavóniának saját szokásai vannak', 2], ['A városi polgár a városi bíró elé áll', 2]
+    ['Mi a büntetése annak, aki hamisan esküszik', 1], ['Hogyan kell bejárni egy birtok határát', 1], ['Hogyan kell megbecsülni egy birtok értékét', 1], ['Mikor lehet egy pert elhalasztani', 1],
+    ['A szabad királyi városok maguk választják a bírájukat', 2], ['A jobbágy dolgozik a földesúr földjén', 2], ['A jobbágy a földesúrnak adót ad terményben', 2], ['Erdélynek és Szlavóniának saját szokásai vannak', 2], ['A városi polgár a városi bíró elé áll', 2],
+    ['A jobbágy kilencedet ad a földesúrnak', 2], ['A szabad királyi városok a királynak adóznak', 2], ['A városi polgár szabadon kereskedhet a városában', 2], ['Horvátország a saját szokásai szerint ítélkezik', 2], ['A jobbágy nem költözhet el szabadon', 2]
   ];
   function playHarmas() {
     if (!miniStart('harmaskonyv')) return;
@@ -9215,6 +9232,8 @@ window.NOGO=new Set(["-1,-4","-1,24","-1,25","-1,26","-1,27","-1,28","-1,29","-1
 })();
 </script>
 <script>(function(){var pe=7,n=0,M={1:'e01.html',2:'e02.html',3:'e03.html',4:'e04.html',5:'e05.html',6:'e06.html',7:'e07.html'};var iv=setInterval(function(){n++;if(n>40)clearInterval(iv);try{if(/[?&]e\d/.test(location.search))return;var er=+localStorage.getItem("panelvar-era")||0;if(er>pe&&er<=7&&M[er]){clearInterval(iv);location.replace(M[er]);}}catch(e){}},1500);})();</script>
+<script>(function(){var pe=7,n=0,M={1:'e01.html',2:'e02.html',3:'e03.html',4:'e04.html',5:'e05.html',6:'e06.html',7:'e07.html'};var iv=setInterval(function(){n++;if(n>40)clearInterval(iv);try{if(/[?&]e\d/.test(location.search))return;var er=+localStorage.getItem("panelvar-era")||0;for(var q=7;q>er;q--){var sv=localStorage.getItem("panelvar-e0"+q+"-v1");if(sv&&sv.length>200){er=q;localStorage.setItem("panelvar-era",String(q));break;}}if(er>pe&&er<=7&&M[er]){clearInterval(iv);location.replace(M[er]);}}catch(e){}},1500);})();</script>
+<script>(function(){var pe=7,n=0,M={1:'e01.html',2:'e02.html',3:'e03.html',4:'e04.html',5:'e05.html',6:'e06.html',7:'e07.html'};var iv=setInterval(function(){n++;if(n>40)clearInterval(iv);try{if(/[?&]e\d/.test(location.search))return;var er=+localStorage.getItem("panelvar-era")||0;for(var q=7;q>er;q--){var sv=localStorage.getItem("panelvar-e0"+q+"-v1");if(sv&&sv.length>200){er=q;localStorage.setItem("panelvar-era",String(q));break;}}if(er>pe&&er<=7&&M[er]){clearInterval(iv);location.replace(M[er]);}}catch(e){}},1500);})();</script>
 <script>(function(){var pe=7,n=0,M={1:'e01.html',2:'e02.html',3:'e03.html',4:'e04.html',5:'e05.html',6:'e06.html',7:'e07.html'};var iv=setInterval(function(){n++;if(n>40)clearInterval(iv);try{if(/[?&]e\d/.test(location.search))return;var er=+localStorage.getItem("panelvar-era")||0;for(var q=7;q>er;q--){var sv=localStorage.getItem("panelvar-e0"+q+"-v1");if(sv&&sv.length>200){er=q;localStorage.setItem("panelvar-era",String(q));break;}}if(er>pe&&er<=7&&M[er]){clearInterval(iv);location.replace(M[er]);}}catch(e){}},1500);})();</script>
 <script>(function(){var pe=7,n=0,M={1:'e01.html',2:'e02.html',3:'e03.html',4:'e04.html',5:'e05.html',6:'e06.html',7:'e07.html'};var iv=setInterval(function(){n++;if(n>40)clearInterval(iv);try{if(/[?&]e\d/.test(location.search))return;var er=+localStorage.getItem("panelvar-era")||0;for(var q=7;q>er;q--){var sv=localStorage.getItem("panelvar-e0"+q+"-v1");if(sv&&sv.length>200){er=q;localStorage.setItem("panelvar-era",String(q));break;}}if(er>pe&&er<=7&&M[er]){clearInterval(iv);location.replace(M[er]);}}catch(e){}},1500);})();</script>
 <script>(function(){var pe=7,n=0,M={1:'e01.html',2:'e02.html',3:'e03.html',4:'e04.html',5:'e05.html',6:'e06.html',7:'e07.html'};var iv=setInterval(function(){n++;if(n>40)clearInterval(iv);try{if(/[?&]e\d/.test(location.search))return;var er=+localStorage.getItem("panelvar-era")||0;for(var q=7;q>er;q--){var sv=localStorage.getItem("panelvar-e0"+q+"-v1");if(sv&&sv.length>200){er=q;localStorage.setItem("panelvar-era",String(q));break;}}if(er>pe&&er<=7&&M[er]){clearInterval(iv);location.replace(M[er]);}}catch(e){}},1500);})();</script>
