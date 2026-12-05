@@ -9310,7 +9310,7 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
     const rk = Object.keys(S.roads).sort((a, b) => { const [ai, aj] = a.split(',').map(Number), [bi, bj] = b.split(',').map(Number); return Math.hypot(ai - fo.i, aj - fo.j) - Math.hypot(bi - fo.i, bj - fo.j); });
     const stones = roadItems.filter(r => r.type === 'kout').length; rk.forEach((k, n) => { S.roads[k] = n < stones ? 2 : 1; });
     const extra = Math.max(0, rk.length - roadItems.length), spare = Math.max(0, roadItems.length - rk.length);
-    let paid = true; if (extra && DEF.ut && DEF.ut.cost) { const c = Object.fromEntries(Object.entries(DEF.ut.cost).map(([k, v]) => [k, v * extra])); if (canPay(c)) pay(c); else paid = false; }
+    let paid = true; if (extra && DEF.ut && DEF.ut.cost) { const c = Object.fromEntries(Object.entries(DEF.ut.cost).map(([k, v]) => [k, v * extra])); if (canPay(c)) { pay(c); REAR.apPaid = c; } else paid = false; }
     REAR.tray = last.concat(roadItems.slice(0, spare)); REAR.cur = null; REAR.curType = null; tool = null; hover = null; rearDirty(); rearUI();
     report(placed.length, rk.length, extra, paid, last);
   }
@@ -9329,6 +9329,8 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
     const ok = $('apOk'); if (ok) ok.onclick = closeModal;
   }
   window.__autoPlanRun = () => { toast(tr('Tervezem a várost, egy pillanat…')); setTimeout(() => { try { plan(); } catch (e) { try { noteErr(e); } catch (x) {} toast(tr('A tervezés most nem sikerült, minden maradt a régiben.')); try { rearCancel(); } catch (x) {} } }, 60); };
+  // ha a Mégse-t nyomod, a tervhez vett utak árát is visszaadjuk
+  const cancel0 = rearCancel; rearCancel = function () { try { if (REAR && REAR.apPaid) give(REAR.apPaid); } catch (e) {} return cancel0.apply(this, arguments); };
   const ui0 = rearUI;
   rearUI = function () { ui0.apply(this, arguments); const bar = document.getElementById('rearBar'); if (!bar || bar.querySelector('#rbAuto')) return; const all = bar.querySelector('#rbAll'); if (!all) return;
     const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'rbAuto'; btn.className = 'btn ghost rb-auto'; btn.textContent = tr('✨ Automatikus terv'); btn.title = tr('A gép a lehető legjobban összepakolja a várost, a környék-hatásokat is figyelembe véve'); btn.onclick = () => window.__autoPlanRun(); all.after(btn); };
