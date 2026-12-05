@@ -6208,7 +6208,12 @@ window.playDur = function (m) {
     const after = measure();
     report(placed.length, rk.length, extra, paid, last, before, after, spare);
   }
-  function suggestions() { const out = []; S.buildings.concat(REAR ? REAR.tray.filter(b => !b.road) : []).forEach(b => { const d = DEF[b.type] || {}; if (d.old && !special(d)) out.push(b); }); return out; }
+  function suggestions() {
+    const all = S.buildings.concat(REAR ? REAR.tray.filter(b => !b.road) : []), tot = {}, byType = {};
+    all.forEach(b => { const d = DEF[b.type] || {}; Object.entries(d.prod || {}).forEach(([r, v]) => { if (typeof v !== 'number' || v <= 0) return; tot[r] = (tot[r] || 0) + v; byType[b.type] = byType[b.type] || {}; byType[b.type][r] = (byType[b.type][r] || 0) + v; }); });
+    // csak azt javasoljuk eladásra, ami nélkül egyik erőforrásból sem esik vissza a termelés 15%-nál jobban
+    const okType = t => Object.entries(byType[t] || {}).every(([r, v]) => !tot[r] || v / tot[r] < 0.15);
+    return all.filter(b => { const d = DEF[b.type] || {}; return d.old && !special(d) && okType(b.type); }); }
   function report(n, roads, extra, paid, last, before, after, spare) {
     const cnt = o => { const c = {}; o.forEach(b => { c[b.type] = (c[b.type] || 0) + 1; }); return c; };
     const li = o => Object.entries(o).map(([t, k]) => `<li><b>${String(DEF[t].name)}</b>${k > 1 ? ' ×' + k : ''}</li>`).join('');
@@ -6217,6 +6222,7 @@ window.playDur = function (m) {
     let cmp = ''; if (before) { const rs = Object.keys(Object.assign({}, before.out, after.out)).filter(r => RES[r] && ((before.out[r] || 0) > 0 || (after.out[r] || 0) > 0));
       const rows = rs.map(r => { const a = before.out[r] || 0, b = after.out[r] || 0, p = a ? Math.round((b / a - 1) * 100) : null; return { r, p }; }).filter(x => x.p !== 0);
       cmp = `<div class="hvn-box"><b>${tr('A régi városhoz képest')}</b><div class="hvn-chips">${rows.length ? rows.map(x => `<span class="hvn-chip ${x.p < 0 ? 'neg' : ''}"><img src="img/${RES[x.r].file || RES[x.r].icon + '.png'}" alt="">${x.p == null ? tr('új') + ' ' : (x.p > 0 ? '+' : '') + x.p + '% '}${String(RES[x.r].name)}</span>`).join('') : `<span class="muted">${tr('Ugyanannyit termel, mint eddig.')}</span>`}</div>
+        ${rows.some(x => x.p != null && x.p <= -5) ? `<p><b>${trf('Figyelem: ebből kevesebb lesz: {0}. Ha ez fontos, nyomd meg a Mégse gombot.', rows.filter(x => x.p != null && x.p <= -5).map(x => String(RES[x.r].name)).join(', '))}</b></p>` : ''}
         <p>${after.dead ? trf('{0} épülethez nem ér el út.', after.dead) : tr('Minden épület be van kötve, és működik.')}${before.dead ? ' ' + trf('Eddig {0} épület állt út nélkül.', before.dead) : ''}</p></div>`; }
     try { const bar = document.getElementById('rearBar'); if (bar) bar.style.display = 'none'; } catch (e) {}
     modal(`${X_BTN}<div class="inner"><span class="eyebrow">${tr('AUTOMATIKUS VÁROSTERV')}</span><h2>${tr('Kész a terv!')}</h2>
@@ -6236,9 +6242,17 @@ window.playDur = function (m) {
   window.__autoPlanRun = () => { toast(tr('Tervezem a várost, egy pillanat…')); setTimeout(() => { try { plan(); } catch (e) { try { noteErr(e); } catch (x) {} toast(tr('A tervezés most nem sikerült, minden maradt a régiben.')); try { rearCancel(); } catch (x) {} } }, 60); };
   // Mégse: a tervhez vett utak ára visszajár, az eladott épületek ára pedig visszamegy, hiszen az épületek is visszakerülnek
   const cancel0 = rearCancel; rearCancel = function () { try { if (REAR && REAR.apPaid) give(REAR.apPaid); if (REAR && REAR.apGot) Object.entries(REAR.apGot).forEach(([k, v]) => { S.res[k] = Math.max(0, (S.res[k] || 0) - v); }); } catch (e) {} return cancel0.apply(this, arguments); };
+  // átrendezés közben az utak az épületek fölött is látszanak, a be nem kötött épületek piros keretet kapnak
+  try { if (typeof draw === 'function' && typeof tileTop === 'function') { const draw0 = draw; draw = function () { const r = draw0.apply(this, arguments); try { if (REAR && REAR.showRoads !== false && typeof ctx !== 'undefined') {
+    const W = (typeof DPR !== 'undefined' ? DPR : 1); ctx.save(); ctx.setTransform(W, 0, 0, W, 0, 0); const X = (x, y) => [(x - camX) * scale, (y - camY) * scale];
+    const dia = (i, j, w, h) => { const P = [tileTop(i, j), tileTop(i + w, j), tileTop(i + w, j + h), tileTop(i, j + h)].map(([x, y]) => X(x, y)); ctx.beginPath(); P.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); };
+    ctx.fillStyle = 'rgba(214,170,96,.62)'; ctx.strokeStyle = 'rgba(120,78,30,.75)'; ctx.lineWidth = 1; Object.keys(S.roads || {}).forEach(k => { const [i, j] = k.split(',').map(Number); dia(i, j, 1, 1); ctx.fill(); ctx.stroke(); });
+    connCache = null; ctx.strokeStyle = '#E0402A'; ctx.lineWidth = 3; S.buildings.forEach(b => { const d = DEF[b.type] || {}; if (!d.road || b.type === 'fo' || connected(b)) return; const [w, h] = dB(b); dia(b.i, b.j, w, h); ctx.stroke(); });
+    ctx.restore(); } } catch (e) {} return r; }; } } catch (e) {}
   const ui0 = rearUI;
   rearUI = function () { ui0.apply(this, arguments); const bar = document.getElementById('rearBar'); if (!bar || bar.querySelector('#rbAuto')) return; const all = bar.querySelector('#rbAll'); if (!all) return;
-    const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'rbAuto'; btn.className = 'btn ghost rb-auto'; btn.textContent = tr('✨ Automatikus terv'); btn.title = tr('A gép a lehető legjobban összepakolja a várost, a környék-hatásokat is figyelembe véve'); btn.onclick = () => window.__autoPlanRun(); all.after(btn); };
+    const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'rbAuto'; btn.className = 'btn ghost rb-auto'; btn.textContent = tr('✨ Automatikus terv'); btn.title = tr('A gép a lehető legjobban összepakolja a várost, a környék-hatásokat is figyelembe véve'); btn.onclick = () => window.__autoPlanRun(); all.after(btn);
+    const rv = document.createElement('button'); rv.type = 'button'; rv.id = 'rbRoads'; rv.className = 'btn ghost'; rv.textContent = REAR && REAR.showRoads === false ? tr('Utak · ki') : tr('Utak · be'); rv.onclick = () => { REAR.showRoads = REAR.showRoads === false; rearUI(); }; btn.after(rv); };
   try { const st = document.createElement('style'); st.textContent = '#rearBar .btn.rb-auto{background:linear-gradient(#FFE58A,#E8B84A)!important;color:#5A3A0A!important;border-color:#E8B84A!important;font-weight:900}.modal ul{margin:6px 0 6px 18px;padding:0}#apSell{margin-top:8px}'; document.head.appendChild(st); } catch (e) {}
 })();
 
