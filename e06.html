@@ -9082,6 +9082,9 @@ window.NOGO=new Set(["-1,22","-1,23","-1,24","-1,25","-1,26","-1,27","-1,28","-1
     return { out, dead };
   }
   let OC = null; const inv = () => { OC = null; };
+  // három cél: tomor = a legkevesebb üres kocka, jov = a legtöbb termelés, gazd = jó termelés a legkevesebb új kiadással
+  let MODE = 'tomor'; const WT = { tomor: { a: 0.4, t: 0.05, d: 0.02 }, jov: { a: 3, t: 0.01, d: 0.004 }, gazd: { a: 1.5, t: 0.03, d: 0.01 } };
+  const MODE_NAME = { tomor: 'Legtömörebb város', jov: 'Legjövedelmezőbb város', gazd: 'Leggazdaságosabb város' };
   function plan() { const occ0 = occ; occ = () => OC || (OC = occ0()); try { return plan2(); } finally { occ = occ0; OC = null; connCache = null; } }
   function plan2() {
     if (!REAR) rearStart();
@@ -9100,7 +9103,7 @@ window.NOGO=new Set(["-1,22","-1,23","-1,24","-1,25","-1,26","-1,27","-1,28","-1
     const score = b => { let s = 0; placed.forEach(x => { s += f(x, b) + f(b, x); });
       const [w, h] = dB(b); let touch = 0; const m = occ();
       for (let p = -1; p <= w; p++) for (let q = -1; q <= h; q++) { if (p >= 0 && p < w && q >= 0 && q < h) continue; const k = K(b.i + p, b.j + q); if (m[k] || S.roads[k] || !ownSet.has(k)) touch++; }
-      return s + touch * 0.02 - Math.hypot(b.i + w / 2 - fo.i - fw / 2, b.j + h / 2 - fo.j - fh / 2) * 0.008; };
+      const W = WT[MODE]; return s * W.a + touch * W.t - Math.hypot(b.i + w / 2 - fo.i - fw / 2, b.j + h / 2 - fo.j - fh / 2) * W.d; };
     const put = (b, p) => { b.i = p.i; b.j = p.j; b.rot = p.rot; S.buildings.push(b); placed.push(b); inv(); };
     const tryPlace = (b, roadOk) => { let best = null, lim = Infinity;
       for (const [i, j, dd] of ownD) { if (dd > lim) break; for (const rot of rotsOf(b.type)) {
@@ -9171,9 +9174,12 @@ window.NOGO=new Set(["-1,22","-1,23","-1,24","-1,25","-1,26","-1,27","-1,28","-1
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; S.buildings.forEach(b => { const [w, h] = dB(b); x0 = Math.min(x0, b.i); y0 = Math.min(y0, b.j); x1 = Math.max(x1, b.i + w); y1 = Math.max(y1, b.j + h); });
     const m = occ(); let empty = 0; own.forEach(([i, j]) => { if (i >= x0 && i < x1 && j >= y0 && j < y1 && !m[K(i, j)]) empty++; });
     const roadsN = Object.keys(S.roads).length, gbLost = last.filter(b => (DEF[b.type] || {}).gb).length;
-    return { SP, cost: gbLost * 1e6 + last.length * 1000 + empty + roadsN * 0.5, pos: S.buildings.map(b => [b, b.i, b.j, b.rot || 0]), roads: Object.assign({}, S.roads), last: last.slice(), placedN: placed.length };
+    const pm = measure(), rsK = Object.keys(Object.assign({}, pm.out, before ? before.out : {})); let prodN = 0; rsK.forEach(r => { prodN += (pm.out[r] || 0) / Math.max(1e-9, (before && before.out[r]) || pm.out[r] || 1); }); prodN = rsK.length ? prodN / rsK.length : 1;
+    const extraR = Math.max(0, roadsN - roadItems.length), base = gbLost * 1e6 + last.length * 1000 + pm.dead * 500;
+    const cost = MODE === 'tomor' ? base + empty + roadsN * 0.5 : MODE === 'jov' ? base - prodN * 1000 + empty * 0.05 : base - prodN * 300 + extraR * 8 + empty * 0.3;
+    return { SP, cost, pos: S.buildings.map(b => [b, b.i, b.j, b.rot || 0]), roads: Object.assign({}, S.roads), last: last.slice(), placedN: placed.length };
     };
-    let bestR = null; for (const SP of [5, 6, 7]) { const r = attempt(SP); if (!bestR || r.cost < bestR.cost) bestR = r; }
+    let bestR = null; for (const SP of [4, 5, 6, 7]) { const r = attempt(SP); if (!bestR || r.cost < bestR.cost) bestR = r; }
     S.buildings = bestR.pos.map(([b, i, j, rot]) => { b.i = i; b.j = j; b.rot = rot; return b; }); S.roads = bestR.roads; connCache = null; computeConn(); inv();
     const last = bestR.last, placed = { length: bestR.placedN };
     if (last.some(b => (DEF[b.type] || {}).gb)) { rearCancel(); toast(tr('Ebbe a területbe nem tudtam úgy összerakni a várost, hogy minden nevezetes elférjen, ezért minden maradt a régi helyén. Nyiss új területet, és próbáld újra!')); return; }
@@ -9203,7 +9209,7 @@ window.NOGO=new Set(["-1,22","-1,23","-1,24","-1,25","-1,26","-1,27","-1,28","-1
         ${rows.some(x => x.p != null && x.p <= -5) ? `<p><b>${trf('Figyelem: ebből kevesebb lesz: {0}. Ha ez fontos, nyomd meg a Mégse gombot.', rows.filter(x => x.p != null && x.p <= -5).map(x => String(RES[x.r].name)).join(', '))}</b></p>` : ''}
         <p>${after.dead ? trf('{0} épülethez nem ér el út.', after.dead) : tr('Minden épület be van kötve, és működik.')}${before.dead ? ' ' + trf('Eddig {0} épület állt út nélkül.', before.dead) : ''}</p></div>`; }
     try { const bar = document.getElementById('rearBar'); if (bar) bar.style.display = 'none'; } catch (e) {}
-    modal(`${X_BTN}<div class="inner"><span class="eyebrow">${tr('AUTOMATIKUS VÁROSTERV')}</span><h2>${tr('Kész a terv!')}</h2>
+    modal(`${X_BTN}<div class="inner"><span class="eyebrow">${tr('AUTOMATIKUS VÁROSTERV')}</span><h2>${tr(MODE_NAME[MODE])}</h2>
       <p>${trf('{0} épületet raktam le, {1} útdarab köti össze őket.', n, roads)}${extra ? ' ' + (paid ? trf('Ehhez {0} új útdarab kellett, ezt kifizettem.', extra) : trf('Ehhez {0} új útdarab kellett, ezt most ingyen adom.', extra)) : ''}${spare ? ' ' + trf('{0} útdarab megmaradt, a Kész gombnál az árukat visszakapod.', spare) : ''}</p>
       ${cmp}
       ${last.length ? `<div class="hvn-box bad"><b>${tr('Ezek nem fértek el')}</b><ul>${li(cnt(last))}</ul><p>${tr('A tálcán maradtak. Nyiss új területet, vagy add el őket.')}</p></div>` : ''}
@@ -9217,7 +9223,19 @@ window.NOGO=new Set(["-1,22","-1,23","-1,24","-1,25","-1,26","-1,27","-1,28","-1
       S.buildings = S.buildings.filter(b => !sug.includes(b)); REAR.tray = REAR.tray.filter(b => !sug.includes(b)); try { give(got); } catch (e) {}
       REAR.apGot = Object.fromEntries(Object.entries(got).map(([k, v]) => [k, (REAR.apGot && REAR.apGot[k] || 0) + v])); close(); window.__autoPlanRun(); };
   }
-  window.__autoPlanRun = () => { toast(tr('Tervezem a várost, egy pillanat…')); setTimeout(() => { try { plan(); } catch (e) { try { noteErr(e); } catch (x) {} toast(tr('A tervezés most nem sikerült, minden maradt a régiben.')); try { rearCancel(); } catch (x) {} } }, 60); };
+  const go = m => { MODE = m; toast(tr('Tervezem a várost, egy pillanat…')); setTimeout(() => { try { plan(); } catch (e) { try { noteErr(e); } catch (x) {} toast(tr('A tervezés most nem sikerült, minden maradt a régiben.')); try { rearCancel(); } catch (x) {} } }, 60); };
+  window.__autoPlanAsk = () => { try { const bar = document.getElementById('rearBar'); if (bar) bar.style.display = 'none'; } catch (e) {}
+    const opt = (m, ic, t, d) => `<button type="button" class="ap-opt" data-m="${m}"><span class="ap-ic">${ic}</span><b>${tr(t)}</b><small>${tr(d)}</small></button>`;
+    modal(`${X_BTN}<div class="inner"><span class="eyebrow">${tr('AUTOMATIKUS VÁROSTERV')}</span><h2>${tr('Mire tervezzek?')}</h2><div class="ap-opts">
+      ${opt('tomor', '▦', 'Legtömörebb', 'A legkevesebb üres kocka és út. Annyi hely marad, amennyi csak lehet, új épületeknek.')}
+      ${opt('jov', '⚒', 'Legjövedelmezőbb', 'A hely nem számít: minden épület oda kerül, ahol a legtöbbet termeli, a környék-hatásokat maximálisan kihasználva.')}
+      ${opt('gazd', '⚖', 'Leggazdaságosabb', 'Jó termelés a lehető legkevesebb új kiadással: a meglévő utakból gazdálkodik, és nem pazarolja a helyet.')}
+      </div><p class="muted">${tr('Mindegyiknél minden épület utcára néz, és a nevezetesek mind elférnek. A végén megmutatom, mennyivel termel többet vagy kevesebbet a régi városhoz képest.')}</p></div>`, '', 'autoplan');
+    const back = () => { try { const bar = document.getElementById('rearBar'); if (bar) bar.style.display = ''; } catch (e) {} };
+    const x = $('modalRoot') && $('modalRoot').querySelector('.close'); if (x) x.onclick = () => { closeModal(); back(); };
+    document.querySelectorAll('.ap-opt').forEach(b => b.onclick = () => { closeModal(); back(); go(b.dataset.m); }); };
+  window.__autoPlanRun = () => go(MODE);
+  window.__autoPlanRunOld = () => { toast(tr('Tervezem a várost, egy pillanat…')); setTimeout(() => { try { plan(); } catch (e) { try { noteErr(e); } catch (x) {} toast(tr('A tervezés most nem sikerült, minden maradt a régiben.')); try { rearCancel(); } catch (x) {} } }, 60); };
   // Mégse: a tervhez vett utak ára visszajár, az eladott épületek ára pedig visszamegy, hiszen az épületek is visszakerülnek
   const cancel0 = rearCancel; rearCancel = function () { try { if (REAR && REAR.apPaid) give(REAR.apPaid); if (REAR && REAR.apGot) Object.entries(REAR.apGot).forEach(([k, v]) => { S.res[k] = Math.max(0, (S.res[k] || 0) - v); }); } catch (e) {} return cancel0.apply(this, arguments); };
   // átrendezés közben az utak az épületek fölött is látszanak, a be nem kötött épületek piros keretet kapnak
@@ -9229,9 +9247,9 @@ window.NOGO=new Set(["-1,22","-1,23","-1,24","-1,25","-1,26","-1,27","-1,28","-1
     ctx.restore(); } } catch (e) {} return r; }; } } catch (e) {}
   const ui0 = rearUI;
   rearUI = function () { ui0.apply(this, arguments); const bar = document.getElementById('rearBar'); if (!bar || bar.querySelector('#rbAuto')) return; const all = bar.querySelector('#rbAll'); if (!all) return;
-    const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'rbAuto'; btn.className = 'btn ghost rb-auto'; btn.textContent = tr('✨ Automatikus terv'); btn.title = tr('A gép a lehető legjobban összepakolja a várost, a környék-hatásokat is figyelembe véve'); btn.onclick = () => window.__autoPlanRun(); all.after(btn);
+    const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'rbAuto'; btn.className = 'btn ghost rb-auto'; btn.textContent = tr('✨ Automatikus terv'); btn.title = tr('A gép a lehető legjobban összepakolja a várost, a környék-hatásokat is figyelembe véve'); btn.onclick = () => window.__autoPlanAsk(); all.after(btn);
     const rv = document.createElement('button'); rv.type = 'button'; rv.id = 'rbRoads'; rv.className = 'btn ghost'; rv.textContent = REAR && REAR.showRoads === false ? tr('Utak · ki') : tr('Utak · be'); rv.onclick = () => { REAR.showRoads = REAR.showRoads === false; rearUI(); }; btn.after(rv); };
-  try { const st = document.createElement('style'); st.textContent = '#rearBar .btn.rb-auto{background:linear-gradient(#FFE58A,#E8B84A)!important;color:#5A3A0A!important;border-color:#E8B84A!important;font-weight:900}.modal ul{margin:6px 0 6px 18px;padding:0}#apSell{margin-top:8px}'; document.head.appendChild(st); } catch (e) {}
+  try { const st = document.createElement('style'); st.textContent = '#rearBar .btn.rb-auto{background:linear-gradient(#FFE58A,#E8B84A)!important;color:#5A3A0A!important;border-color:#E8B84A!important;font-weight:900}.modal ul{margin:6px 0 6px 18px;padding:0}#apSell{margin-top:8px}.ap-opts{display:grid;gap:10px;margin:10px 0}.ap-opt{display:grid;grid-template-columns:44px 1fr;gap:2px 12px;align-items:center;text-align:left;border:0;border-radius:14px;padding:12px 14px;background:#FFF6E2;box-shadow:0 3px 0 rgba(0,0,0,.2);cursor:pointer;font:inherit;color:#3A2410}.ap-opt:hover{background:#FFE9A8}.ap-ic{grid-row:1/3;font-size:28px;text-align:center}.ap-opt b{font-size:17px}.ap-opt small{font-size:13.5px;opacity:.85}'; document.head.appendChild(st); } catch (e) {}
 })();
 
 /*SOCIAL-END*/
