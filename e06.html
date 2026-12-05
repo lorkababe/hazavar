@@ -9070,7 +9070,7 @@ window.NOGO=new Set(["-1,22","-1,23","-1,24","-1,25","-1,26","-1,27","-1,28","-1
   const hits = (a, s, x) => { const [sw, sh] = dB(s), [dw, dh] = dB(x); const gi = Math.max(0, s.i - (x.i + dw), x.i - (s.i + sw)), gj = Math.max(0, s.j - (x.j + dh), x.j - (s.j + sh)); return Math.max(gi, gj) < a.r; };
   const f = (s, x) => { const a = auraOf(s.type); return a && fits(a, x.type) && hits(a, s, x) ? a.mul : 0; };
   // a tervben minden épület utcára néz, a kis díszeken kívül (a játék csak egy részüknél követeli meg, de így rendezett és mindenhová el lehet jutni)
-  const needRoad = t => { const d = DEF[t] || {}; return !!(d.road || d.gb || d.prod || d.cat === 'lak' || (d.size || 1) >= 2); };
+  let STRICT = true; const needRoad = t => { const d = DEF[t] || {}; return STRICT ? !!(d.road || d.gb || d.prod || d.cat === 'lak' || (d.size || 1) >= 2) : !!d.road; };
   const mustRoad = t => !!(DEF[t] || {}).road;
   const special = d => d.gb || d.secret || d.b4 || d.cat === 'emlek' || d.unique || d.free;
   const rotsOf = t => { const [w, h] = dimsT2(t, 0); return w === h ? [0] : [0, 1]; };
@@ -9081,6 +9081,8 @@ window.NOGO=new Set(["-1,22","-1,23","-1,24","-1,25","-1,26","-1,27","-1,28","-1
       Object.entries(d.prod).forEach(([r, v]) => { if (typeof v !== 'number' || v <= 0) return; let m = 1; try { m = auraMul(b, r); } catch (e) {} out[r] = (out[r] || 0) + v * m; }); });
     return { out, dead };
   }
+  // szigorú bekötés: az épület oldala közvetlenül egy, a főépülethez csatlakozó útra néz
+  const touch = c => { if (!connCache) computeConn(); if (!STRICT) return connected(c); const [w, h] = dB(c); for (let a = 0; a < w; a++) { if (connCache.has(K(c.i + a, c.j - 1)) || connCache.has(K(c.i + a, c.j + h))) return true; } for (let q = 0; q < h; q++) { if (connCache.has(K(c.i - 1, c.j + q)) || connCache.has(K(c.i + w, c.j + q))) return true; } return false; };
   let OC = null; const inv = () => { OC = null; };
   // három cél: tomor = a legkevesebb üres kocka, jov = a legtöbb termelés, gazd = jó termelés a legkevesebb új kiadással
   let MODE = 'tomor'; const WT = { tomor: { a: 0.4, t: 0.05, d: 0.02 }, jov: { a: 3, t: 0.01, d: 0.004 }, gazd: { a: 1.5, t: 0.03, d: 0.01 } };
@@ -9108,38 +9110,40 @@ window.NOGO=new Set(["-1,22","-1,23","-1,24","-1,25","-1,26","-1,27","-1,28","-1
     const tryPlace = (b, roadOk) => { let best = null, lim = Infinity;
       for (const [i, j, dd] of ownD) { if (dd > lim) break; for (const rot of rotsOf(b.type)) {
         if (!free(b.type, i, j, null, rot)) continue; const c = { type: b.type, i, j, rot };
-        if (roadOk && needRoad(b.type) && !connected(c)) continue;
+        if (roadOk === 'game' ? (mustRoad(b.type) && !connected(c)) : (roadOk && needRoad(b.type) && !touch(c))) continue;
         const sc = score(c); if (!best || sc > best.sc) best = { i, j, rot, sc }; if (lim === Infinity) lim = dd + 7; } }
       if (!best) return false; put(b, best); return true; };
     // rövid ösvény egy épülettől a meglévő úthálózatig (a főépület is végpont)
     const foRing = new Set(); for (let a = -1; a <= fw; a++) for (let c = -1; c <= fh; c++) if (a < 0 || a === fw || c < 0 || c === fh) foRing.add(K(fo.i + a, fo.j + c));
     const pathFrom = (c, maxLen) => { const [w, h] = dB(c), m = occ(), prev = new Map(), q = [];
-      for (let p = -1; p <= w; p++) for (let r = -1; r <= h; r++) { if (p >= 0 && p < w && r >= 0 && r < h) continue; const x = c.i + p, y = c.j + r, k = K(x, y); if (connCache.has(k)) return []; if (ownSet.has(k) && !m[k] && free('ut', x, y)) { prev.set(k, null); q.push([x, y, 0]); } }
+      for (let p = -1; p <= w; p++) for (let r = -1; r <= h; r++) { if (p >= 0 && p < w && r >= 0 && r < h) continue; if ((p < 0 || p === w) && (r < 0 || r === h)) continue; const x = c.i + p, y = c.j + r, k = K(x, y); if (connCache.has(k)) return []; if (ownSet.has(k) && !m[k] && free('ut', x, y)) { prev.set(k, null); q.push([x, y, 0]); } }
       for (let n = 0; n < q.length && n < 1500; n++) { const [x, y, dd] = q[n], k = K(x, y);
         if (connCache.has(k) || foRing.has(k)) { const path = []; for (let z = k; z; z = prev.get(z)) if (!S.roads[z]) path.push(z); return path; }
         if (dd >= maxLen) continue;
         for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, nk = K(nx, ny); if (prev.has(nk)) continue; if (nx >= c.i && nx < c.i + w && ny >= c.j && ny < c.j + h) continue; const ok = connCache.has(nk) || foRing.has(nk) || (ownSet.has(nk) && !m[nk] && free('ut', nx, ny)); if (!ok) continue; prev.set(nk, k); q.push([nx, ny, dd + 1]); } }
       return null; };
     const lay = path => { path.forEach(k => { S.roads[k] = 1; }); connCache = null; computeConn(); inv(); };
-    const spur = (b, maxLen) => { let best = null, tried = 0, lim = Infinity;
-      outer: for (const [i, j, dd] of ownD) { if (dd > lim || tried > 40) break; for (const rot of rotsOf(b.type)) { if (!free(b.type, i, j, null, rot)) continue; tried++; const p = pathFrom({ type: b.type, i, j, rot }, maxLen); if (!p) continue;
+    const spur = (b, maxLen, cap) => { let best = null, tried = 0, calls = 0, lim = Infinity; cap = cap || 40;
+      outer: for (const [i, j, dd] of ownD) { if (dd > lim || tried > 12) break; for (const rot of rotsOf(b.type)) { if (!free(b.type, i, j, null, rot)) continue; if (++calls > cap) break outer; const p = pathFrom({ type: b.type, i, j, rot }, maxLen); if (!p) continue; tried++;
         if (!best || p.length < best.p.length) best = { i, j, rot, p }; if (lim === Infinity) lim = dd + 5; if (best.p.length <= 1) break outer; } }
       if (!best) return false; put(b, best); lay(best.p); return true; };
     // 1. a nevezetesek és a nagy épületek kerülnek le elsőnek, a főépület köré, hogy biztosan elférjenek
     const isBig = b => { const d = DEF[b.type] || {}, [w, h] = dimsT2(b.type, 0); return d.gb || Math.max(w, h) >= 4; };
     const big = items.filter(isBig).sort((a, b) => { const [aw, ah] = dimsT2(a.type, 0), [bw, bh] = dimsT2(b.type, 0); return bw * bh - aw * ah; }), rest = items.filter(b => !isBig(b));
     // a nagyokat csak olyan helyre tesszük, ahonnan rövid út vezet a főépülethez, és azt az utat rögtön meg is húzzuk
-    const placeBig = b => { let best = null, lim = Infinity;
+    const placeBig = b => { let best = null, lim = Infinity, calls = 0;
       for (const [i, j, dd] of ownD) { if (dd > lim) break; for (const rot of rotsOf(b.type)) { if (!free(b.type, i, j, null, rot)) continue; const c = { type: b.type, i, j, rot };
-        const p = needRoad(b.type) ? pathFrom(c, 30) : []; if (!p) continue; const sc = score(c) - p.length * 0.01; if (!best || sc > best.sc) best = { i, j, rot, sc, p }; if (lim === Infinity) lim = dd + 6; } }
+        if (++calls > 150 && best) break; const p = needRoad(b.type) ? pathFrom(c, 30) : []; if (!p) continue; const sc = score(c) - p.length * 0.01; if (!best || sc > best.sc) best = { i, j, rot, sc, p }; if (lim === Infinity) lim = dd + 6; } }
       if (!best) return false; put(b, best); if (best.p.length) lay(best.p); return true; };
     const left = []; big.forEach(b => { if (!placeBig(b)) left.push(b); });
     // 2. utcahálózat ötösével a főépülettől indulva, a nagy épületeket kikerülve; csak ami a főépülethez csatlakozik, az marad
     const mi = ((fo.i + fw) % SP + SP) % SP, mj = ((fo.j + fh) % SP + SP) % SP;
-    own.forEach(([i, j]) => { if ((((i % SP) + SP) % SP === mi || ((j % SP) + SP) % SP === mj) && free('ut', i, j)) S.roads[K(i, j)] = 1; }); inv();
+    // utcák csak akkora körben, amekkora a városnak kell (az épületek területe + az utak helye), nem az egész birtokon
+    const needA = items.reduce((a, b) => { const [w, h] = dimsT2(b.type, 0); return a + w * h; }, fw * fh), R = ownD[Math.min(ownD.length - 1, Math.ceil(needA * (1 + 2 / SP) * 1.15))][2] + 1;
+    ownD.forEach(([i, j, dd]) => { if (dd <= R && (((i % SP) + SP) % SP === mi || ((j % SP) + SP) % SP === mj) && free('ut', i, j)) S.roads[K(i, j)] = 1; }); inv();
     connCache = null; computeConn(); Object.keys(S.roads).forEach(k => { if (!connCache.has(k)) delete S.roads[k]; }); connCache = null; computeConn(); inv();
     // a nagy épületek bekötése, ha az utca nem éri el őket
-    placed.slice().forEach(b => { if (!needRoad(b.type) || connected(b)) return; const p = pathFrom(b, 30); if (p) lay(p); else { S.buildings = S.buildings.filter(x => x !== b); placed.splice(placed.indexOf(b), 1); inv(); if (!spur(b, 30)) left.push(b); } });
+    placed.slice().forEach(b => { if (!needRoad(b.type) || touch(b)) return; const p = pathFrom(b, 30); if (p) lay(p); else { S.buildings = S.buildings.filter(x => x !== b); placed.splice(placed.indexOf(b), 1); inv(); if (!spur(b, 30)) left.push(b); } });
     // 3. a többiek: előbb akiknek környék-hatása van, aztán a többi, a házak a végén, hogy a serkentők mellé kerüljenek
     const rank = b => { const d = DEF[b.type] || {}, [w, h] = dimsT2(b.type, 0); return w * h * 10 + (d.aura ? (d.aura.mul > 0 ? 5 : 8) : 0) + (d.cat === 'lak' ? -3 : 0); };
     rest.sort((a, b) => rank(b) - rank(a)).forEach(b => { if (!tryPlace(b, true) && !(needRoad(b.type) && spur(b, 8)) && !(!needRoad(b.type) && tryPlace(b, false))) left.push(b); });
@@ -9148,7 +9152,7 @@ window.NOGO=new Set(["-1,22","-1,23","-1,24","-1,25","-1,26","-1,27","-1,28","-1
     for (let round = 0; round < 3; round++) { let swaps = 0;
       for (let x = 0; x < placed.length; x++) for (let y = x + 1; y < placed.length; y++) { const a = placed[x], b = placed[y]; if (a.type === b.type) continue; const [aw, ah] = dB(a), [bw, bh] = dB(b); if (aw !== bw || ah !== bh) continue; if (!auraOf(a.type) && !auraOf(b.type) && !(DEF[a.type].cat === 'lak') && !(DEF[b.type].cat === 'lak')) continue;
         const s0 = pair(a, b); [a.i, b.i] = [b.i, a.i]; [a.j, b.j] = [b.j, a.j]; [a.rot, b.rot] = [b.rot, a.rot];
-        const ok = (!needRoad(a.type) || connected(a)) && (!needRoad(b.type) || connected(b)) && terrOk(a.type, a.i, a.j, a.rot || 0) && terrOk(b.type, b.i, b.j, b.rot || 0);
+        const ok = (!needRoad(a.type) || touch(a)) && (!needRoad(b.type) || touch(b)) && terrOk(a.type, a.i, a.j, a.rot || 0) && terrOk(b.type, b.i, b.j, b.rot || 0);
         if (!ok || pair(a, b) <= s0 + 1e-9) { [a.i, b.i] = [b.i, a.i]; [a.j, b.j] = [b.j, a.j]; [a.rot, b.rot] = [b.rot, a.rot]; } else swaps++; }
       inv(); if (!swaps) break; }
     // 4b. tömörítés: kívülről befelé minden épületet megpróbálunk közelebb húzni, ha ott is utcára néz, és nem lesz rosszabb
@@ -9156,20 +9160,20 @@ window.NOGO=new Set(["-1,22","-1,23","-1,24","-1,25","-1,26","-1,27","-1,28","-1
       placed.slice().sort((a, b) => Math.hypot(b.i - fo.i, b.j - fo.j) - Math.hypot(a.i - fo.i, a.j - fo.j)).forEach(b => {
         const d0 = Math.hypot(b.i - fo.i, b.j - fo.j); S.buildings = S.buildings.filter(x => x !== b); placed.splice(placed.indexOf(b), 1); inv();
         const cur = { i: b.i, j: b.j, rot: b.rot || 0 }; const s0 = score({ type: b.type, i: cur.i, j: cur.j, rot: cur.rot }); let best = null;
-        for (const [i, j, dd] of ownD) { if (dd >= d0 - 0.5) break; for (const rot of rotsOf(b.type)) { if (!free(b.type, i, j, null, rot)) continue; const c = { type: b.type, i, j, rot }; if (needRoad(b.type) && !connected(c)) continue; const sc = score(c); if (sc > s0 + 1e-6 && (!best || sc > best.sc)) best = { i, j, rot, sc }; } }
+        for (const [i, j, dd] of ownD) { if (dd >= d0 - 0.5) break; for (const rot of rotsOf(b.type)) { if (!free(b.type, i, j, null, rot)) continue; const c = { type: b.type, i, j, rot }; if (needRoad(b.type) && !touch(c)) continue; const sc = score(c); if (sc > s0 + 1e-6 && (!best || sc > best.sc)) best = { i, j, rot, sc }; } }
         put(b, best || cur); if (best) moved++; });
       if (!moved) break; }
     // 5. fölösleges utak lebontása kívülről befelé, ha nélkülük is minden bekötve marad
     const needers = () => S.buildings.filter(b => needRoad(b.type) && b.type !== 'fo');
-    const okAll = () => needers().every(b => connected(b));
+    const okAll = () => needers().every(b => touch(b));
     Object.keys(S.roads).sort((a, b) => { const [ai, aj] = a.split(',').map(Number), [bi, bj] = b.split(',').map(Number); return Math.hypot(bi - fo.i, bj - fo.j) - Math.hypot(ai - fo.i, aj - fo.j); }).forEach(k => {
       const v = S.roads[k]; delete S.roads[k]; connCache = null; computeConn(); if (!okAll()) { S.roads[k] = v; connCache = null; computeConn(); } });
     inv();
     // 6. a felszabadult helyre még egyszer a kimaradtak, a nevezeteseket bármi áron
-    const last = []; left.forEach(b => { if (!tryPlace(b, true) && !spur(b, 20) && !(DEF[b.type].gb && tryPlace(b, false) && (() => { const p = pathFrom(b, 80); if (p) lay(p); return true; })())) last.push(b); });
+    const last = []; left.forEach(b => { if (!tryPlace(b, true) && !spur(b, 12, 25) && !tryPlace(b, 'game') && !(DEF[b.type].gb && tryPlace(b, false) && (() => { const p = pathFrom(b, 80); if (p) lay(p); return true; })())) last.push(b); });
     // 7. végső ellenőrzés: minden útigényes épülethez út kell; ha nincs, húzunk, ha nem lehet, a tálcára kerül (a nevezetes marad)
     connCache = null; computeConn(); inv();
-    S.buildings.slice().forEach(b => { if (b.type === 'fo' || !needRoad(b.type) || connected(b)) return; const p = pathFrom(b, 80); if (p) { lay(p); if (connected(b)) return; }
+    S.buildings.slice().forEach(b => { if (b.type === 'fo' || !needRoad(b.type) || touch(b)) return; const p = pathFrom(b, 80); if (p) { lay(p); if (touch(b)) return; }
       if ((DEF[b.type] || {}).gb) return; S.buildings = S.buildings.filter(x => x !== b); const k = placed.indexOf(b); if (k >= 0) placed.splice(k, 1); last.push(b); inv(); });
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; S.buildings.forEach(b => { const [w, h] = dB(b); x0 = Math.min(x0, b.i); y0 = Math.min(y0, b.j); x1 = Math.max(x1, b.i + w); y1 = Math.max(y1, b.j + h); });
     const m = occ(); let empty = 0; own.forEach(([i, j]) => { if (i >= x0 && i < x1 && j >= y0 && j < y1 && !m[K(i, j)]) empty++; });
@@ -9179,7 +9183,10 @@ window.NOGO=new Set(["-1,22","-1,23","-1,24","-1,25","-1,26","-1,27","-1,28","-1
     const cost = MODE === 'tomor' ? base + empty + roadsN * 0.5 : MODE === 'jov' ? base - prodN * 1000 + empty * 0.05 : base - prodN * 300 + extraR * 8 + empty * 0.3;
     return { SP, cost, pos: S.buildings.map(b => [b, b.i, b.j, b.rot || 0]), roads: Object.assign({}, S.roads), last: last.slice(), placedN: placed.length };
     };
-    let bestR = null; for (const SP of [4, 5, 6, 7]) { const r = attempt(SP); if (!bestR || r.cost < bestR.cost) bestR = r; }
+    let bestR = null; STRICT = true; for (const SP of [4, 5, 6, 7]) { const r = attempt(SP); r.strict = true; if (!bestR || r.cost < bestR.cost) bestR = r; }
+    // ha szigorúan (minden épület utcára néz) nem fér el minden, megpróbáljuk úgy is, hogy csak az kapjon utat, akinek a játék szerint kell
+    if (bestR.last.length) { STRICT = false; for (const SP of [5, 6]) { const r = attempt(SP); r.strict = false; if (r.cost < bestR.cost) bestR = r; } }
+    STRICT = bestR.strict;
     S.buildings = bestR.pos.map(([b, i, j, rot]) => { b.i = i; b.j = j; b.rot = rot; return b; }); S.roads = bestR.roads; connCache = null; computeConn(); inv();
     const last = bestR.last, placed = { length: bestR.placedN };
     if (last.some(b => (DEF[b.type] || {}).gb)) { rearCancel(); toast(tr('Ebbe a területbe nem tudtam úgy összerakni a várost, hogy minden nevezetes elférjen, ezért minden maradt a régi helyén. Nyiss új területet, és próbáld újra!')); return; }
@@ -9190,7 +9197,7 @@ window.NOGO=new Set(["-1,22","-1,23","-1,24","-1,25","-1,26","-1,27","-1,28","-1
     let paid = true; if (extra && DEF.ut && DEF.ut.cost) { const c = Object.fromEntries(Object.entries(DEF.ut.cost).map(([k, v]) => [k, v * extra])); if (canPay(c)) { pay(c); REAR.apPaid = Object.fromEntries(Object.entries(c).map(([k, v]) => [k, (REAR.apPaid && REAR.apPaid[k] || 0) + v])); } else paid = false; }
     REAR.tray = last.concat(roadItems.slice(0, spare)); REAR.cur = null; REAR.curType = null; tool = null; hover = null; rearDirty(); rearUI();
     const after = measure();
-    report(placed.length, rk.length, extra, paid, last, before, after, spare);
+    report(placed.length, rk.length, extra, paid, last, before, after, spare); STRICT = true;
   }
   function suggestions() {
     const all = S.buildings.concat(REAR ? REAR.tray.filter(b => !b.road) : []), tot = {}, byType = {};
@@ -9207,11 +9214,15 @@ window.NOGO=new Set(["-1,22","-1,23","-1,24","-1,25","-1,26","-1,27","-1,28","-1
       const rows = rs.map(r => { const a = before.out[r] || 0, b = after.out[r] || 0, p = a ? Math.round((b / a - 1) * 100) : null; return { r, p }; }).filter(x => x.p !== 0);
       cmp = `<div class="hvn-box"><b>${tr('A régi városhoz képest')}</b><div class="hvn-chips">${rows.length ? rows.map(x => `<span class="hvn-chip ${x.p < 0 ? 'neg' : ''}"><img src="img/${RES[x.r].file || RES[x.r].icon + '.png'}" alt="">${x.p == null ? tr('új') + ' ' : (x.p > 0 ? '+' : '') + x.p + '% '}${String(RES[x.r].name)}</span>`).join('') : `<span class="muted">${tr('Ugyanannyit termel, mint eddig.')}</span>`}</div>
         ${rows.some(x => x.p != null && x.p <= -5) ? `<p><b>${trf('Figyelem: ebből kevesebb lesz: {0}. Ha ez fontos, nyomd meg a Mégse gombot.', rows.filter(x => x.p != null && x.p <= -5).map(x => String(RES[x.r].name)).join(', '))}</b></p>` : ''}
-        <p>${after.dead ? trf('{0} épülethez nem ér el út.', after.dead) : tr('Minden épület be van kötve, és működik.')}${before.dead ? ' ' + trf('Eddig {0} épület állt út nélkül.', before.dead) : ''}</p></div>`; }
+        <p>${after.dead ? trf('{0} épülethez nem ér el út.', after.dead) : tr('Minden épület utcára néz, be van kötve, és működik.')}${before.dead ? ' ' + trf('Eddig {0} épület állt út nélkül.', before.dead) : ''}</p></div>`; }
+    // ami az Átrendezés eleje óta eltűnt (eladtad), azt külön megmutatjuk, mert ettől esik vissza a termelés, nem a tervtől
+    let gone = ''; try { const snap = JSON.parse(REAR.snap).b, now = {}, was = {}; S.buildings.concat(REAR.tray.filter(b => !b.road)).forEach(b => { now[b.type] = (now[b.type] || 0) + 1; }); snap.forEach(b => { if (b.type !== 'fo') was[b.type] = (was[b.type] || 0) + 1; });
+      const miss = {}; Object.keys(was).forEach(t => { const d = was[t] - (now[t] || 0); if (d > 0 && DEF[t]) miss[t] = d; });
+      if (Object.keys(miss).length) gone = `<div class="hvn-box bad"><b>${tr('Ezeket az Átrendezés közben eladtad')}</b><ul>${li(miss)}</ul><p>${tr('A termelés emiatt esik vissza, nem a terv miatt. Ha vissza akarod kapni őket, nyomd meg a Mégse gombot: minden visszakerül, az eladásért kapott pénzt pedig visszaadod. Utána újra kérhetsz tervet, eladás nélkül.')}</p></div>`; } catch (e) {}
     try { const bar = document.getElementById('rearBar'); if (bar) bar.style.display = 'none'; } catch (e) {}
     modal(`${X_BTN}<div class="inner"><span class="eyebrow">${tr('AUTOMATIKUS VÁROSTERV')}</span><h2>${tr(MODE_NAME[MODE])}</h2>
       <p>${trf('{0} épületet raktam le, {1} útdarab köti össze őket.', n, roads)}${extra ? ' ' + (paid ? trf('Ehhez {0} új útdarab kellett, ezt kifizettem.', extra) : trf('Ehhez {0} új útdarab kellett, ezt most ingyen adom.', extra)) : ''}${spare ? ' ' + trf('{0} útdarab megmaradt, a Kész gombnál az árukat visszakapod.', spare) : ''}</p>
-      ${cmp}
+      ${STRICT ? '' : `<p><b>${tr('A városod szűkös, ezért nem kapott minden épület saját utcát: csak azok, amelyeknek a játék szerint út kell. Így fér el minden.')}</b></p>`}${gone}${cmp}
       ${last.length ? `<div class="hvn-box bad"><b>${tr('Ezek nem fértek el')}</b><ul>${li(cnt(last))}</ul><p>${tr('A tálcán maradtak. Nyiss új területet, vagy add el őket.')}</p></div>` : ''}
       ${sug.length ? `<div class="hvn-box"><b>${tr('Eladásra javaslom')}</b><ul>${li(cnt(sug))}</ul><p>${tr('Ezek régi korszakból maradt épületek, kevesebbet termelnek, mint az új kor épületei. Ha eladod őket, a költségük fele visszajár, és a helyükre újraépíthetsz.')}</p><button class="btn coral" type="button" id="apSell">${trf('Eladom ezt a {0} épületet, és újratervezek', sug.length)}</button></div>` : ''}
       ${Object.keys(bad).length ? `<div class="hvn-box"><b>${tr('Erre figyelj')}</b><ul>${li(bad)}</ul><p>${tr('Ezek zajosak, és nem fértek el úgy, hogy egy ház se legyen a közelükben.')}</p></div>` : ''}
@@ -9223,7 +9234,7 @@ window.NOGO=new Set(["-1,22","-1,23","-1,24","-1,25","-1,26","-1,27","-1,28","-1
       S.buildings = S.buildings.filter(b => !sug.includes(b)); REAR.tray = REAR.tray.filter(b => !sug.includes(b)); try { give(got); } catch (e) {}
       REAR.apGot = Object.fromEntries(Object.entries(got).map(([k, v]) => [k, (REAR.apGot && REAR.apGot[k] || 0) + v])); close(); window.__autoPlanRun(); };
   }
-  const go = m => { MODE = m; toast(tr('Tervezem a várost, egy pillanat…')); setTimeout(() => { try { plan(); } catch (e) { try { noteErr(e); } catch (x) {} toast(tr('A tervezés most nem sikerült, minden maradt a régiben.')); try { rearCancel(); } catch (x) {} } }, 60); };
+  const go = m => { MODE = m; toast(tr('Tervezem a várost, több változatot is kipróbálok. Ez 5-20 másodperc is lehet.')); setTimeout(() => { try { plan(); } catch (e) { try { noteErr(e); } catch (x) {} toast(tr('A tervezés most nem sikerült, minden maradt a régiben.')); try { rearCancel(); } catch (x) {} } }, 60); };
   window.__autoPlanAsk = () => { try { const bar = document.getElementById('rearBar'); if (bar) bar.style.display = 'none'; } catch (e) {}
     const opt = (m, ic, t, d) => `<button type="button" class="ap-opt" data-m="${m}"><span class="ap-ic">${ic}</span><b>${tr(t)}</b><small>${tr(d)}</small></button>`;
     modal(`${X_BTN}<div class="inner"><span class="eyebrow">${tr('AUTOMATIKUS VÁROSTERV')}</span><h2>${tr('Mire tervezzek?')}</h2><div class="ap-opts">
@@ -9235,7 +9246,7 @@ window.NOGO=new Set(["-1,22","-1,23","-1,24","-1,25","-1,26","-1,27","-1,28","-1
     const x = $('modalRoot') && $('modalRoot').querySelector('.close'); if (x) x.onclick = () => { closeModal(); back(); };
     document.querySelectorAll('.ap-opt').forEach(b => b.onclick = () => { closeModal(); back(); go(b.dataset.m); }); };
   window.__autoPlanRun = () => go(MODE);
-  window.__autoPlanRunOld = () => { toast(tr('Tervezem a várost, egy pillanat…')); setTimeout(() => { try { plan(); } catch (e) { try { noteErr(e); } catch (x) {} toast(tr('A tervezés most nem sikerült, minden maradt a régiben.')); try { rearCancel(); } catch (x) {} } }, 60); };
+  window.__autoPlanRunOld = () => { toast(tr('Tervezem a várost, több változatot is kipróbálok. Ez 5-20 másodperc is lehet.')); setTimeout(() => { try { plan(); } catch (e) { try { noteErr(e); } catch (x) {} toast(tr('A tervezés most nem sikerült, minden maradt a régiben.')); try { rearCancel(); } catch (x) {} } }, 60); };
   // Mégse: a tervhez vett utak ára visszajár, az eladott épületek ára pedig visszamegy, hiszen az épületek is visszakerülnek
   const cancel0 = rearCancel; rearCancel = function () { try { if (REAR && REAR.apPaid) give(REAR.apPaid); if (REAR && REAR.apGot) Object.entries(REAR.apGot).forEach(([k, v]) => { S.res[k] = Math.max(0, (S.res[k] || 0) - v); }); } catch (e) {} return cancel0.apply(this, arguments); };
   // átrendezés közben az utak az épületek fölött is látszanak, a be nem kötött épületek piros keretet kapnak
@@ -9243,7 +9254,7 @@ window.NOGO=new Set(["-1,22","-1,23","-1,24","-1,25","-1,26","-1,27","-1,28","-1
     const W = (typeof DPR !== 'undefined' ? DPR : 1); ctx.save(); ctx.setTransform(W, 0, 0, W, 0, 0); const X = (x, y) => [(x - camX) * scale, (y - camY) * scale];
     const dia = (i, j, w, h) => { const P = [tileTop(i, j), tileTop(i + w, j), tileTop(i + w, j + h), tileTop(i, j + h)].map(([x, y]) => X(x, y)); ctx.beginPath(); P.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); };
     ctx.fillStyle = 'rgba(214,170,96,.62)'; ctx.strokeStyle = 'rgba(120,78,30,.75)'; ctx.lineWidth = 1; Object.keys(S.roads || {}).forEach(k => { const [i, j] = k.split(',').map(Number); dia(i, j, 1, 1); ctx.fill(); ctx.stroke(); });
-    connCache = null; ctx.strokeStyle = '#E0402A'; ctx.lineWidth = 3; S.buildings.forEach(b => { const d = DEF[b.type] || {}; if (!d.road || b.type === 'fo' || connected(b)) return; const [w, h] = dB(b); dia(b.i, b.j, w, h); ctx.stroke(); });
+    connCache = null; ctx.strokeStyle = '#E0402A'; ctx.lineWidth = 3; S.buildings.forEach(b => { const d = DEF[b.type] || {}; if (!needRoad(b.type) || b.type === 'fo' || touch(b)) return; const [w, h] = dB(b); dia(b.i, b.j, w, h); ctx.stroke(); });
     ctx.restore(); } } catch (e) {} return r; }; } } catch (e) {}
   const ui0 = rearUI;
   rearUI = function () { ui0.apply(this, arguments); const bar = document.getElementById('rearBar'); if (!bar || bar.querySelector('#rbAuto')) return; const all = bar.querySelector('#rbAll'); if (!all) return;
