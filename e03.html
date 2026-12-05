@@ -6724,7 +6724,9 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
   const fits = (a, t) => { const d = DEF[t] || {}; if (!a) return false; if (a.to === 'lak') return d.cat === 'lak'; return !!(d.prod && d.prod[a.to]); };
   const hits = (a, s, x) => { const [sw, sh] = dB(s), [dw, dh] = dB(x); const gi = Math.max(0, s.i - (x.i + dw), x.i - (s.i + sw)), gj = Math.max(0, s.j - (x.j + dh), x.j - (s.j + sh)); return Math.max(gi, gj) < a.r; };
   const f = (s, x) => { const a = auraOf(s.type); return a && fits(a, x.type) && hits(a, s, x) ? a.mul : 0; };
-  const needRoad = t => !!(DEF[t] || {}).road;
+  // a tervben minden épület utcára néz, a kis díszeken kívül (a játék csak egy részüknél követeli meg, de így rendezett és mindenhová el lehet jutni)
+  const needRoad = t => { const d = DEF[t] || {}; return !!(d.road || d.gb || d.prod || d.cat === 'lak' || (d.size || 1) >= 2); };
+  const mustRoad = t => !!(DEF[t] || {}).road;
   const special = d => d.gb || d.secret || d.b4 || d.cat === 'emlek' || d.unique || d.free;
   const rotsOf = t => { const [w, h] = dimsT2(t, 0); return w === h ? [0] : [0, 1]; };
   // a város termelése erőforrásonként, a játék saját szabályai szerint (környék-hatás, útbekötés)
@@ -6745,12 +6747,15 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
     const items = REAR.tray.filter(b => !b.road), roadItems = REAR.tray.filter(b => b.road);
     const [fw, fh] = dB(fo);
     const own = areaTiles(), ownD = own.map(([i, j]) => [i, j, Math.hypot(i - fo.i - fw / 2, j - fo.j - fh / 2)]).sort((a, b) => a[2] - b[2]), ownSet = new Set(own.map(([i, j]) => K(i, j)));
+    // több utcatávolsággal is kipróbáljuk, és azt választjuk, ahol a legkevesebb az üres kocka és a fölösleges út
+    const attempt = SP => {
+    S.buildings = [fo]; items.forEach(b => { delete b.i; delete b.j; });
     S.roads = {}; connCache = null; computeConn();
     const placed = [];
     const score = b => { let s = 0; placed.forEach(x => { s += f(x, b) + f(b, x); });
       const [w, h] = dB(b); let touch = 0; const m = occ();
       for (let p = -1; p <= w; p++) for (let q = -1; q <= h; q++) { if (p >= 0 && p < w && q >= 0 && q < h) continue; const k = K(b.i + p, b.j + q); if (m[k] || S.roads[k] || !ownSet.has(k)) touch++; }
-      return s + touch * 0.006 - Math.hypot(b.i + w / 2 - fo.i - fw / 2, b.j + h / 2 - fo.j - fh / 2) * 0.003; };
+      return s + touch * 0.02 - Math.hypot(b.i + w / 2 - fo.i - fw / 2, b.j + h / 2 - fo.j - fh / 2) * 0.008; };
     const put = (b, p) => { b.i = p.i; b.j = p.j; b.rot = p.rot; S.buildings.push(b); placed.push(b); inv(); };
     const tryPlace = (b, roadOk) => { let best = null, lim = Infinity;
       for (const [i, j, dd] of ownD) { if (dd > lim) break; for (const rot of rotsOf(b.type)) {
@@ -6762,15 +6767,15 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
     const foRing = new Set(); for (let a = -1; a <= fw; a++) for (let c = -1; c <= fh; c++) if (a < 0 || a === fw || c < 0 || c === fh) foRing.add(K(fo.i + a, fo.j + c));
     const pathFrom = (c, maxLen) => { const [w, h] = dB(c), m = occ(), prev = new Map(), q = [];
       for (let p = -1; p <= w; p++) for (let r = -1; r <= h; r++) { if (p >= 0 && p < w && r >= 0 && r < h) continue; const x = c.i + p, y = c.j + r, k = K(x, y); if (connCache.has(k)) return []; if (ownSet.has(k) && !m[k] && free('ut', x, y)) { prev.set(k, null); q.push([x, y, 0]); } }
-      for (let n = 0; n < q.length && n < 3000; n++) { const [x, y, dd] = q[n], k = K(x, y);
+      for (let n = 0; n < q.length && n < 1500; n++) { const [x, y, dd] = q[n], k = K(x, y);
         if (connCache.has(k) || foRing.has(k)) { const path = []; for (let z = k; z; z = prev.get(z)) if (!S.roads[z]) path.push(z); return path; }
         if (dd >= maxLen) continue;
         for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, nk = K(nx, ny); if (prev.has(nk)) continue; if (nx >= c.i && nx < c.i + w && ny >= c.j && ny < c.j + h) continue; const ok = connCache.has(nk) || foRing.has(nk) || (ownSet.has(nk) && !m[nk] && free('ut', nx, ny)); if (!ok) continue; prev.set(nk, k); q.push([nx, ny, dd + 1]); } }
       return null; };
     const lay = path => { path.forEach(k => { S.roads[k] = 1; }); connCache = null; computeConn(); inv(); };
-    const spur = (b, maxLen) => { let best = null;
-      for (const [i, j] of ownD) for (const rot of rotsOf(b.type)) { if (!free(b.type, i, j, null, rot)) continue; const p = pathFrom({ type: b.type, i, j, rot }, maxLen); if (!p) continue;
-        if (!best || p.length < best.p.length) best = { i, j, rot, p }; if (best.p.length <= 1) break; }
+    const spur = (b, maxLen) => { let best = null, tried = 0, lim = Infinity;
+      outer: for (const [i, j, dd] of ownD) { if (dd > lim || tried > 40) break; for (const rot of rotsOf(b.type)) { if (!free(b.type, i, j, null, rot)) continue; tried++; const p = pathFrom({ type: b.type, i, j, rot }, maxLen); if (!p) continue;
+        if (!best || p.length < best.p.length) best = { i, j, rot, p }; if (lim === Infinity) lim = dd + 5; if (best.p.length <= 1) break outer; } }
       if (!best) return false; put(b, best); lay(best.p); return true; };
     // 1. a nevezetesek és a nagy épületek kerülnek le elsőnek, a főépület köré, hogy biztosan elférjenek
     const isBig = b => { const d = DEF[b.type] || {}, [w, h] = dimsT2(b.type, 0); return d.gb || Math.max(w, h) >= 4; };
@@ -6782,8 +6787,8 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
       if (!best) return false; put(b, best); if (best.p.length) lay(best.p); return true; };
     const left = []; big.forEach(b => { if (!placeBig(b)) left.push(b); });
     // 2. utcahálózat ötösével a főépülettől indulva, a nagy épületeket kikerülve; csak ami a főépülethez csatlakozik, az marad
-    const mi = ((fo.i + fw) % 5 + 5) % 5, mj = ((fo.j + fh) % 5 + 5) % 5;
-    own.forEach(([i, j]) => { if ((((i % 5) + 5) % 5 === mi || ((j % 5) + 5) % 5 === mj) && free('ut', i, j)) S.roads[K(i, j)] = 1; }); inv();
+    const mi = ((fo.i + fw) % SP + SP) % SP, mj = ((fo.j + fh) % SP + SP) % SP;
+    own.forEach(([i, j]) => { if ((((i % SP) + SP) % SP === mi || ((j % SP) + SP) % SP === mj) && free('ut', i, j)) S.roads[K(i, j)] = 1; }); inv();
     connCache = null; computeConn(); Object.keys(S.roads).forEach(k => { if (!connCache.has(k)) delete S.roads[k]; }); connCache = null; computeConn(); inv();
     // a nagy épületek bekötése, ha az utca nem éri el őket
     placed.slice().forEach(b => { if (!needRoad(b.type) || connected(b)) return; const p = pathFrom(b, 30); if (p) lay(p); else { S.buildings = S.buildings.filter(x => x !== b); placed.splice(placed.indexOf(b), 1); inv(); if (!spur(b, 30)) left.push(b); } });
@@ -6798,6 +6803,14 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
         const ok = (!needRoad(a.type) || connected(a)) && (!needRoad(b.type) || connected(b)) && terrOk(a.type, a.i, a.j, a.rot || 0) && terrOk(b.type, b.i, b.j, b.rot || 0);
         if (!ok || pair(a, b) <= s0 + 1e-9) { [a.i, b.i] = [b.i, a.i]; [a.j, b.j] = [b.j, a.j]; [a.rot, b.rot] = [b.rot, a.rot]; } else swaps++; }
       inv(); if (!swaps) break; }
+    // 4b. tömörítés: kívülről befelé minden épületet megpróbálunk közelebb húzni, ha ott is utcára néz, és nem lesz rosszabb
+    for (let round = 0; round < 2; round++) { let moved = 0;
+      placed.slice().sort((a, b) => Math.hypot(b.i - fo.i, b.j - fo.j) - Math.hypot(a.i - fo.i, a.j - fo.j)).forEach(b => {
+        const d0 = Math.hypot(b.i - fo.i, b.j - fo.j); S.buildings = S.buildings.filter(x => x !== b); placed.splice(placed.indexOf(b), 1); inv();
+        const cur = { i: b.i, j: b.j, rot: b.rot || 0 }; const s0 = score({ type: b.type, i: cur.i, j: cur.j, rot: cur.rot }); let best = null;
+        for (const [i, j, dd] of ownD) { if (dd >= d0 - 0.5) break; for (const rot of rotsOf(b.type)) { if (!free(b.type, i, j, null, rot)) continue; const c = { type: b.type, i, j, rot }; if (needRoad(b.type) && !connected(c)) continue; const sc = score(c); if (sc > s0 + 1e-6 && (!best || sc > best.sc)) best = { i, j, rot, sc }; } }
+        put(b, best || cur); if (best) moved++; });
+      if (!moved) break; }
     // 5. fölösleges utak lebontása kívülről befelé, ha nélkülük is minden bekötve marad
     const needers = () => S.buildings.filter(b => needRoad(b.type) && b.type !== 'fo');
     const okAll = () => needers().every(b => connected(b));
@@ -6810,6 +6823,14 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
     connCache = null; computeConn(); inv();
     S.buildings.slice().forEach(b => { if (b.type === 'fo' || !needRoad(b.type) || connected(b)) return; const p = pathFrom(b, 80); if (p) { lay(p); if (connected(b)) return; }
       if ((DEF[b.type] || {}).gb) return; S.buildings = S.buildings.filter(x => x !== b); const k = placed.indexOf(b); if (k >= 0) placed.splice(k, 1); last.push(b); inv(); });
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; S.buildings.forEach(b => { const [w, h] = dB(b); x0 = Math.min(x0, b.i); y0 = Math.min(y0, b.j); x1 = Math.max(x1, b.i + w); y1 = Math.max(y1, b.j + h); });
+    const m = occ(); let empty = 0; own.forEach(([i, j]) => { if (i >= x0 && i < x1 && j >= y0 && j < y1 && !m[K(i, j)]) empty++; });
+    const roadsN = Object.keys(S.roads).length, gbLost = last.filter(b => (DEF[b.type] || {}).gb).length;
+    return { SP, cost: gbLost * 1e6 + last.length * 1000 + empty + roadsN * 0.5, pos: S.buildings.map(b => [b, b.i, b.j, b.rot || 0]), roads: Object.assign({}, S.roads), last: last.slice(), placedN: placed.length };
+    };
+    let bestR = null; for (const SP of [5, 6, 7]) { const r = attempt(SP); if (!bestR || r.cost < bestR.cost) bestR = r; }
+    S.buildings = bestR.pos.map(([b, i, j, rot]) => { b.i = i; b.j = j; b.rot = rot; return b; }); S.roads = bestR.roads; connCache = null; computeConn(); inv();
+    const last = bestR.last, placed = { length: bestR.placedN };
     if (last.some(b => (DEF[b.type] || {}).gb)) { rearCancel(); toast(tr('Ebbe a területbe nem tudtam úgy összerakni a várost, hogy minden nevezetes elférjen, ezért minden maradt a régi helyén. Nyiss új területet, és próbáld újra!')); return; }
     // utak: a meglévő útdarabokat használjuk fel, a kőutakat a főépület közelébe
     const rk = Object.keys(S.roads).sort((a, b) => { const [ai, aj] = a.split(',').map(Number), [bi, bj] = b.split(',').map(Number); return Math.hypot(ai - fo.i, aj - fo.j) - Math.hypot(bi - fo.i, bj - fo.j); });
