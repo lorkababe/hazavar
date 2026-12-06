@@ -8377,7 +8377,7 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
   .ru-dest{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;width:100%;border:0;border-radius:10px;background:#FFF8E8;margin-top:6px;padding:7px 10px;font:800 14px Nunito,sans-serif;color:#3A2410;cursor:pointer;text-align:left;box-shadow:0 2px 0 rgba(0,0,0,.18)}
   .ru-dest small{grid-column:1/-1;font-weight:700;opacity:.8}.ru-dest b.g{color:#2F7A2A}.ru-dest.best{background:#FFE9A8;box-shadow:0 0 0 2px #E0A526,0 2px 0 rgba(0,0,0,.18)}.ru-dest:disabled{opacity:.45;cursor:default}
   .ru-news{margin-top:8px;padding:8px 10px;border-radius:10px;background:#3A2618;color:#FFF4DF;font-size:13.5px;font-weight:700;animation:ruNews .5s ease-out}@keyframes ruNews{from{transform:translateY(-6px);opacity:0}}
-  .ru-sold{margin-top:6px;padding:8px 10px;border-radius:10px;background:#E6F2D6;color:#24502A;font-weight:800}
+  .ru-sell{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.ru-sell .btn{min-height:34px;padding:0 10px;font-size:13px}.ru-sold{margin-top:6px;padding:8px 10px;border-radius:10px;background:#E6F2D6;color:#24502A;font-weight:800}
   /* Kápolna */
   .kp-wrap{display:grid;gap:3px;margin:0 auto;width:min(100%,640px);aspect-ratio:2/1;background:#3A2410;border-radius:10px;padding:3px;transition:gap .5s,padding .5s}.kp-wrap.done{gap:0;padding:0}.kp-wrap.done .kp-t{border-radius:0;box-shadow:none}
   .kp-fact{min-height:40px;margin-top:10px;font-size:14px;line-height:1.35}
@@ -8532,7 +8532,7 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
   function playRezut() {
     if (!miniStart('rezut')) return;
     const C = id => CITIES.find(c => c.id === id), LOAD = 10;
-    const st = { at: 'beszt', days: 24, gold: 0, load: LOAD, trips: 0, sold: 0, busy: false, price: {}, open: {}, slow: {}, news: '', last: '' };
+    const st = { cnt: {}, at: 'beszt', days: 24, gold: 0, load: LOAD, trips: 0, sold: 0, busy: false, price: {}, open: {}, slow: {}, news: '', last: '' };
     CITIES.forEach(c => { st.price[c.id] = c.p || 0; st.open[c.id] = !c.hidden; });
     const rk = r => r[0] + '-' + r[1], roadsOf = id => ROADS.filter(r => (r[0] === id || r[1] === id) && st.open[r[0]] && st.open[r[1]]);
     const other = (r, id) => r[0] === id ? r[1] : r[0], roadBetween = (a, b) => ROADS.find(r => ((r[0] === a && r[1] === b) || (r[0] === b && r[1] === a)) && st.open[r[0]] && st.open[r[1]]);
@@ -8542,7 +8542,7 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
     const homeDays = id => { const D = { [id]: 0 }, Q = [id]; while (Q.length) { Q.sort((a, b) => D[a] - D[b]); const x = Q.shift(); roadsOf(x).forEach(r => { const y = other(r, x), d = D[x] + daysOf(r); if (D[y] == null || d < D[y]) { D[y] = d; Q.push(y); } }); } return D.beszt; };
     const COIN = I('e05_ikon_arany.png');
     modal(`${X_BTN}<div class="inner"><span class="eyebrow">${tr('RÉZ EURÓPÁBA')}</span><h2>${tr('A rézút')}</h2>
-      <p>${tr('Thurzó szekere Besztercebányáról indul 10 mázsa rézzel. Válassz egy várost: a szekér odagurul, és a rakományt ott eladja azon az áron, amit az a város fizet. Utána gyere haza újra rakodni. Ahol sokat adsz el, ott lejjebb megy az ár, és útközben hírek is jönnek. 24 napod van, gyűjts minél több aranyat!')}</p>
+      <p>${tr('Thurzó szekere Besztercebányáról indul 10 mázsa rézzel. Minden városban te döntöd el, mennyit adsz el, a maradékkal pedig továbbmehetsz. Egy város csak az első pár mázsáért fizet jól, minden második eladott mázsa után 1 arannyal lejjebb megy az ár. Ezért megéri a rakományt elosztani több város között, és a távoli, jól fizető helyekre is elvinni belőle. Ha kiürült a szekér, gyere haza újra rakodni. 24 napod van, gyűjts minél több aranyat!')}</p>
       <div class="ag-hud"><span id="ruD"></span><span id="ruL"></span><span id="ruG"></span></div>
       <div class="ag-stage ru-stage" id="ruSt"><svg class="ru-svg" id="ruV" viewBox="0 0 100 100" preserveAspectRatio="none"></svg><img class="ru-wag" id="ruW" src="${I('e07_mg_kocsi.png')}" alt="${tr('a szekér')}"></div>
       <div class="ru-panel"><div class="ru-box" id="ruHere"></div><div class="ru-box" id="ruTo"></div></div>
@@ -8550,8 +8550,11 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
     const host = $('ruSt'), svg = $('ruV'), wagEl = $('ruW');
     const placeWag = (x, y, flip) => { wagEl.style.left = x + '%'; wagEl.style.top = y + '%'; if (flip != null) wagEl.style.transform = `translate(-50%,-80%) scaleX(${flip ? -1 : 1})`; };
     const coins = (x, y, n) => { for (let k = 0; k < n; k++) { const e = document.createElement('img'); e.className = 'ru-gold'; e.src = COIN; e.style.left = x + '%'; e.style.top = y + '%'; e.style.setProperty('--dx', (Math.random() - 0.5) * 80 + 'px'); e.style.animationDelay = k * 0.06 + 's'; host.appendChild(e); setTimeout(() => e.remove(), 1600); } };
+    // eladás: minden második mázsa után 1 arannyal lejjebb megy az ár abban a városban
+    const worth = (id, n) => { let p = st.price[id], c = st.cnt[id] || 0, g = 0; for (let k = 0; k < n; k++) { g += Math.max(1, p); c++; if (c % 2 === 0) p--; } return g; };
+    const sell = n => { const id = st.at, c = C(id); n = Math.min(n, st.load); if (!n || c.home || st.busy) return; let g = 0; for (let k = 0; k < n; k++) { g += Math.max(1, st.price[id]); st.cnt[id] = (st.cnt[id] || 0) + 1; if (st.cnt[id] % 2 === 0) st.price[id] = Math.max(1, st.price[id] - 1); } st.gold += g; st.sold += n; st.load -= n; st.last = trf('Eladtál {0} mázsa rezet, {1} aranyat kaptál érte!', n, g); coins(c.x * 100, c.y * 100, Math.min(10, 2 + n)); try { sfxCollect(); } catch (e) {} draw(); checkEnd(); };
     // ajánlatok innen: mennyit hoz és mennyi idő, haza is beleszámolva
-    const offers = () => roadsOf(st.at).map(r => { const id = other(r, st.at), c = C(id), d = daysOf(r); const gain = c.home ? 0 : st.load * st.price[id]; const back = c.home ? 0 : homeDays(id) || 0; return { r, id, c, d, gain, back, rate: gain / Math.max(1, d + back + 1) }; });
+    const offers = () => roadsOf(st.at).map(r => { const id = other(r, st.at), c = C(id), d = daysOf(r); const gain = c.home ? 0 : worth(id, st.load); const back = c.home ? 0 : homeDays(id) || 0; return { r, id, c, d, gain, back, rate: gain / Math.max(1, d + back + 1) }; });
     const draw = fresh => {
       const opts = offers(), near = new Set(opts.map(o => o.id)), best = st.load ? opts.filter(o => !o.c.home && o.d <= st.days).sort((a, b) => b.rate - a.rate)[0] : opts.find(o => o.c.home);
       svg.innerHTML = ROADS.filter(r => st.open[r[0]] && st.open[r[1]]).map(r => { const on = r[0] === st.at || r[1] === st.at, sea = r[4];
@@ -8562,9 +8565,10 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
         const pr = st.price[c.id], d = pr - (c.p || 0); b.innerHTML = `<span class="pin"></span><span class="tag">${tr(c.name)}${c.home ? ` <em>${tr('itthon')}</em>` : ` <img src="${COIN}" alt=""><em class="${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${pr}${d > 0 ? '▲' : d < 0 ? '▼' : ''}</em>`}</span>`; b.onclick = () => go(c.id); host.appendChild(b); });
       const c = C(st.at); if (!st.busy) placeWag(c.x * 100, c.y * 100);
       $('ruD').textContent = trf('{0} nap van hátra', st.days); $('ruL').textContent = st.load ? trf('A szekéren {0} mázsa réz', st.load) : tr('A szekér üres'); $('ruG').textContent = trf('{0} arany', st.gold);
-      $('ruHere').innerHTML = `<h4>${trf('Itt vagy: {0}', tr(c.name))}</h4>` + (st.last ? `<div class="ru-sold">${st.last}</div>` : '') + `<div>${c.home ? (st.load ? tr('Megraktuk a szekeret. Válaszd ki, hova vigyük!') : tr('Itthon vagy.')) : st.load ? tr('Innen továbbmehetsz egy másik városba, ott adod el.') : tr('A szekér üres. Gyere haza Besztercebányára, ott újra megrakjuk.')}</div>` + (st.news ? `<div class="ru-news">${st.news}</div>` : '');
-      $('ruTo').innerHTML = `<h4>${tr('Merre tovább?')}</h4>` + opts.sort((a, b) => (b === best) - (a === best) || b.rate - a.rate).map(o => `<button type="button" class="ru-dest${best && best.id === o.id ? ' best' : ''}" data-go="${o.id}" ${o.d > st.days || st.busy ? 'disabled' : ''}><span>${best && best.id === o.id ? '★ ' : ''}${tr(o.c.name)}</span>${o.c.home ? `<b>${tr('rakodás')}</b><small>${trf('{0} nap az út, és újra 10 mázsa réz kerül a szekérre', o.d)}</small>` : st.load ? `<b class="g">+${o.gain} ${tr('arany')}</b><small>${trf('{0} nap odáig, onnan haza még {1} nap', o.d, o.back)}</small>` : `<b>${tr('üres szekérrel')}</b><small>${trf('{0} nap, de nincs mit eladni', o.d)}</small>`}</button>`).join('');
+      $('ruHere').innerHTML = `<h4>${trf('Itt vagy: {0}', tr(c.name))}</h4>` + (st.last ? `<div class="ru-sold">${st.last}</div>` : '') + `<div>${c.home ? (st.load ? tr('Megraktuk a szekeret. Válaszd ki, hova vigyük!') : tr('Itthon vagy.')) : st.load ? trf('Itt most {0} aranyat adnak egy mázsáért. Mennyit adsz el? Ami marad, azt viheted tovább.', Math.max(1, st.price[st.at])) : tr('A szekér üres. Gyere haza Besztercebányára, ott újra megrakjuk.')}</div>` + (!c.home && st.load ? `<div class="ru-sell">${[1, 3, 5].filter(n => n < st.load).map(n => `<button type="button" class="btn ghost" data-sell="${n}" ${st.busy ? 'disabled' : ''}>${trf('{0} mázsa · +{1}', n, worth(st.at, n))}</button>`).join('')}<button type="button" class="btn teal" data-sell="${st.load}" ${st.busy ? 'disabled' : ''}>${trf('Mind a {0} · +{1}', st.load, worth(st.at, st.load))}</button></div>` : '') + (st.news ? `<div class="ru-news">${st.news}</div>` : '');
+      $('ruTo').innerHTML = `<h4>${tr('Merre tovább?')}</h4>` + opts.sort((a, b) => (b === best) - (a === best) || b.rate - a.rate).map(o => `<button type="button" class="ru-dest${best && best.id === o.id ? ' best' : ''}" data-go="${o.id}" ${o.d > st.days || st.busy ? 'disabled' : ''}><span>${best && best.id === o.id ? '★ ' : ''}${tr(o.c.name)}</span>${o.c.home ? `<b>${tr('rakodás')}</b><small>${trf('{0} nap az út, és újra 10 mázsa réz kerül a szekérre', o.d)}</small>` : st.load ? `<b class="g">${trf('{0} arany/mázsa', Math.max(1, st.price[o.id]))}</b><small>${trf('{0} nap odáig, a teljes rakomány ott {1} aranyat érne', o.d, o.gain)}</small>` : `<b>${tr('üres szekérrel')}</b><small>${trf('{0} nap, de nincs mit eladni', o.d)}</small>`}</button>`).join('');
       $('ruTo').querySelectorAll('[data-go]').forEach(x => x.onclick = () => go(x.dataset.go));
+      $('ruHere').querySelectorAll('[data-sell]').forEach(x => x.onclick = () => sell(+x.dataset.sell));
     };
     // utazás: a szekér végiggördül az úton
     function go(id) {
@@ -8582,8 +8586,8 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
     function arrive(id) {
       const c = C(id), rnd = a => a[Math.floor(Math.random() * a.length)];
       if (c.home) { if (st.load < LOAD && st.days >= 1) { st.load = LOAD; st.days -= 1; st.last = tr('A bányászok megrakták a szekeret, 10 mázsa réz vár indulásra. Ez 1 napba telt.'); } }
-      else if (st.load) { const g = st.load * st.price[id]; st.gold += g; st.sold += st.load; st.last = trf('Eladtad a {0} mázsa rezet, {1} aranyat kaptál érte!', st.load, g); st.load = 0; coins(c.x * 100, c.y * 100, 8); try { sfxCollect(); } catch (e) {} st.price[id] = Math.max(1, st.price[id] - 2); }
-      CITIES.forEach(x => { if (x.p && st.price[x.id] < x.p && x.id !== id && Math.random() < 0.6) st.price[x.id]++; });
+      else if (st.load) { st.last = trf('Megérkeztél {0} városába. Itt {1} aranyat adnak egy mázsáért.', tr(c.name), Math.max(1, st.price[id])); }
+      CITIES.forEach(x => { if (x.p && st.price[x.id] < x.p && x.id !== id && Math.random() < 0.6) st.price[x.id]++; if (x.id !== id) st.cnt[x.id] = 0; });
       let news = '', fresh = null; const vis = CITIES.filter(x => st.open[x.id] && !x.home && x.id !== id);
       const hid = CITIES.filter(x => !st.open[x.id] && ROADS.some(r => (r[0] === x.id && st.open[r[1]]) || (r[1] === x.id && st.open[r[0]])));
       const ev = Math.random();
@@ -8594,7 +8598,7 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
       else if (ev < 0.92 && st.load > 1) { st.load--; news = tr('Vámszedő állt a hídon, és 1 mázsa rezet elvitt vámba.'); }
       st.news = news; draw(fresh); checkEnd();
     }
-    function checkEnd() { const can = roadsOf(st.at).some(r => daysOf(r) <= st.days); if (!can || st.days <= 0) setTimeout(finish, 1400); }
+    function checkEnd() { const can = roadsOf(st.at).some(r => daysOf(r) <= st.days), sellHere = st.load && !C(st.at).home; if ((!can || st.days <= 0) && !sellHere) setTimeout(finish, 1400); }
     $('ruEnd').onclick = finish; draw();
     function finish() { if (!alive('ruSt') || st.done) return; st.done = 1; const g = st.gold, good = g >= 150, rew = { forint: Math.max(1, Math.round(g / 18)), penz: 200 + g * 9 };
       done(good ? 'NAGY ÜZLET' : 'HAZAÉRT A SZEKÉR', good ? tr('A Fuggerek is irigykednek') : tr('Jövőre ügyesebben kereskedünk'), [trf('{0} arany bevétel, {1} mázsa eladott réz, {2} úton.', g, st.sold, st.trips)], 'rezut', rew,
