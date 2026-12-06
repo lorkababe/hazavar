@@ -6109,7 +6109,7 @@ window.playDur = function (m) {
     let gone = ''; try { const snap = JSON.parse(REAR.snap).b, now = {}, was = {}; S.buildings.concat(REAR.tray.filter(b => !b.road)).forEach(b => { now[b.type] = (now[b.type] || 0) + 1; }); snap.forEach(b => { if (b.type !== 'fo') was[b.type] = (was[b.type] || 0) + 1; });
       const miss = {}; Object.keys(was).forEach(t => { const d = was[t] - (now[t] || 0); if (d > 0 && DEF[t]) miss[t] = d; });
       if (Object.keys(miss).length) gone = `<div class="hvn-box bad"><b>${tr('Ezeket az Átrendezés közben eladtad')}</b><ul>${li(miss)}</ul><p>${tr('A termelés emiatt esik vissza, nem a terv miatt. Ha vissza akarod kapni őket, nyomd meg a Mégse gombot: minden visszakerül, az eladásért kapott pénzt pedig visszaadod. Utána újra kérhetsz tervet, eladás nélkül.')}</p></div>`; } catch (e) {}
-    try { const bar = document.getElementById('rearBar'); if (bar) bar.style.display = 'none'; } catch (e) {}
+    try { document.body.classList.add('pv-apopen'); } catch (e) {}
     modal(`${X_BTN}<div class="inner"><span class="eyebrow">${tr('AUTOMATIKUS VÁROSTERV')}</span><h2>${tr(MODE_NAME[MODE])}</h2>
       <p>${trf('{0} épületet raktam le, {1} útdarab köti össze őket.', n, roads)}${extra ? ' ' + (paid ? trf('Ehhez {0} új útdarab kellett, ezt kifizettem.', extra) : trf('Ehhez {0} új útdarab kellett, ezt most ingyen adom.', extra)) : ''}${spare ? ' ' + trf('{0} útdarab megmaradt, a Kész gombnál az árukat visszakapod.', spare) : ''}</p>
       ${STRICT ? '' : `<p><b>${tr('A városod szűkös, ezért nem kapott minden épület saját utcát: csak azok, amelyeknek a játék szerint út kell. Így fér el minden.')}</b></p>`}${gone}${cmp}
@@ -6118,21 +6118,21 @@ window.playDur = function (m) {
       ${Object.keys(bad).length ? `<div class="hvn-box"><b>${tr('Erre figyelj')}</b><ul>${li(bad)}</ul><p>${tr('Ezek zajosak, és nem fértek el úgy, hogy egy ház se legyen a közelükben.')}</p></div>` : ''}
       <p class="muted">${tr('Nézd meg a térképen! Ha tetszik, nyomd meg a Kész gombot, ha nem, a Mégse mindent visszatesz a régi helyére.')}</p>
       <div class="row" style="justify-content:flex-end"><button class="btn ghost" type="button" id="apOk">${tr('Megnézem a térképen')}</button></div></div>`, '', 'autoplan');
-    const close = () => { closeModal(); try { const bar = document.getElementById('rearBar'); if (bar) bar.style.display = ''; } catch (e) {} };
+    const close = () => { closeModal(); try { document.body.classList.remove('pv-apopen'); } catch (e) {} };
     const ok = $('apOk'); if (ok) ok.onclick = close; const x = $('modalRoot') && $('modalRoot').querySelector('.close'); if (x) x.onclick = close;
     const sl = $('apSell'); if (sl) sl.onclick = () => { const got = {}; sug.forEach(b => { const d = DEF[b.type] || {}; Object.entries(d.cost || {}).forEach(([k, v]) => { got[k] = (got[k] || 0) + Math.floor(v / 2); }); });
       S.buildings = S.buildings.filter(b => !sug.includes(b)); REAR.tray = REAR.tray.filter(b => !sug.includes(b)); try { give(got); } catch (e) {}
       REAR.apGot = Object.fromEntries(Object.entries(got).map(([k, v]) => [k, (REAR.apGot && REAR.apGot[k] || 0) + v])); close(); window.__autoPlanRun(); };
   }
   const go = m => { MODE = m; toast(tr('Tervezem a várost, több változatot is kipróbálok. Ez 5-20 másodperc is lehet.')); setTimeout(() => { try { plan(); } catch (e) { try { noteErr(e); } catch (x) {} toast(tr('A tervezés most nem sikerült, minden maradt a régiben.')); try { rearCancel(); } catch (x) {} } }, 60); };
-  window.__autoPlanAsk = () => { try { const bar = document.getElementById('rearBar'); if (bar) bar.style.display = 'none'; } catch (e) {}
+  window.__autoPlanAsk = () => { try { document.body.classList.add('pv-apopen'); } catch (e) {}
     const opt = (m, ic, t, d) => `<button type="button" class="ap-opt" data-m="${m}"><span class="ap-ic">${ic}</span><b>${tr(t)}</b><small>${tr(d)}</small></button>`;
     modal(`${X_BTN}<div class="inner"><span class="eyebrow">${tr('AUTOMATIKUS VÁROSTERV')}</span><h2>${tr('Mire tervezzek?')}</h2><div class="ap-opts">
       ${opt('tomor', '▦', 'Legtömörebb', 'A legkevesebb üres kocka és út. Annyi hely marad, amennyi csak lehet, új épületeknek.')}
       ${opt('jov', '⚒', 'Legjövedelmezőbb', 'A hely nem számít: minden épület oda kerül, ahol a legtöbbet termeli, a környék-hatásokat maximálisan kihasználva.')}
       ${opt('gazd', '⚖', 'Leggazdaságosabb', 'Jó termelés a lehető legkevesebb új kiadással: a meglévő utakból gazdálkodik, és nem pazarolja a helyet.')}
       </div><p class="muted">${tr('Mindegyiknél minden épület utcára néz, és a nevezetesek mind elférnek. A végén megmutatom, mennyivel termel többet vagy kevesebbet a régi városhoz képest.')}</p></div>`, '', 'autoplan');
-    const back = () => { try { const bar = document.getElementById('rearBar'); if (bar) bar.style.display = ''; } catch (e) {} };
+    const back = () => { try { document.body.classList.remove('pv-apopen'); } catch (e) {} };
     const x = $('modalRoot') && $('modalRoot').querySelector('.close'); if (x) x.onclick = () => { closeModal(); back(); };
     document.querySelectorAll('.ap-opt').forEach(b => b.onclick = () => { closeModal(); back(); go(b.dataset.m); }); };
   window.__autoPlanRun = () => go(MODE);
@@ -6146,6 +6146,9 @@ window.playDur = function (m) {
     if (REAR.showRoads === true) { ctx.strokeStyle = 'rgba(255,236,190,.9)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); Object.keys(S.roads || {}).forEach(k => { const [i, j] = k.split(',').map(Number); dia(i, j, 1, 1); ctx.stroke(); }); ctx.setLineDash([]); }
     connCache = null; ctx.strokeStyle = '#E0402A'; ctx.lineWidth = 3; S.buildings.forEach(b => { const d = DEF[b.type] || {}; if (!needRoad(b.type) || b.type === 'fo' || touch(b)) return; const [w, h] = dB(b); dia(b.i, b.j, w, h); ctx.stroke(); });
     ctx.restore(); } } catch (e) {} return r; }; } } catch (e) {}
+  // ha az ablakot nem a gombbal zárják be (Esc, mellékattintás), az Átrendezés sávja akkor is jöjjön vissza
+  setInterval(() => { try { const mr = document.getElementById('modalRoot'), open = mr && mr.innerHTML.trim().length > 0; if (!open) { document.body.classList.remove('pv-apopen'); const bar = document.getElementById('rearBar'); if (bar && bar.style.display === 'none') bar.style.display = ''; } } catch (e) {} }, 600);
+  try { const st = document.createElement('style'); st.textContent = 'body.pv-apopen #rearBar{display:none!important}'; document.head.appendChild(st); } catch (e) {}
   const ui0 = rearUI;
   rearUI = function () { ui0.apply(this, arguments); const bar = document.getElementById('rearBar'); if (!bar || bar.querySelector('#rbAuto')) return; const all = bar.querySelector('#rbAll'); if (!all) return;
     const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'rbAuto'; btn.className = 'btn ghost rb-auto'; btn.textContent = tr('✨ Automatikus terv'); btn.title = tr('A gép a lehető legjobban összepakolja a várost, a környék-hatásokat is figyelembe véve'); btn.onclick = () => window.__autoPlanAsk(); all.after(btn);
@@ -6183,7 +6186,7 @@ window.playDur = function (m) {
   const ui1 = rearUI; rearUI = function () { ui1.apply(this, arguments); const bar = document.getElementById('rearBar'); if (!bar || bar.querySelector('#rbDiag')) return; const all = bar.querySelector('#rbAll'); if (!all) return;
     const b = document.createElement('button'); b.type = 'button'; b.id = 'rbDiag'; b.className = 'btn ghost'; b.textContent = tr('🔎 Mi termel?'); b.onclick = () => window.__pvDiagShow(); bar.querySelector('#rbNo') ? bar.querySelector('#rbNo').before(b) : all.after(b); };
   // a beállítások mellé is kitesszük, egy kis gombként
-  setTimeout(() => { try { if (document.getElementById('pvDiagBtn')) return; const b = document.createElement('button'); b.id = 'pvDiagBtn'; b.type = 'button'; b.textContent = '🔎'; b.title = tr('Termelés-ellenőrzés'); b.style.cssText = 'position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:40;width:44px;height:44px;border-radius:50%;border:0;background:#FFF4DF;box-shadow:0 3px 0 rgba(0,0,0,.3);font-size:20px;cursor:pointer'; b.onclick = () => window.__pvDiagShow(); document.body.appendChild(b); } catch (e) {} }, 3000);
+  setTimeout(() => { try { if (document.getElementById('pvDiagBtn')) return; const b = document.createElement('button'); b.id = 'pvDiagBtn'; b.type = 'button'; b.textContent = '🔎'; b.title = tr('Termelés-ellenőrzés'); b.onclick = () => window.__pvDiagShow(); const z = document.querySelector('.zoom'); if (z && getComputedStyle(z).display !== 'none') { b.className = 'ibtn stone'; b.style.cssText = 'font-size:20px;cursor:pointer'; z.prepend(b); } else { b.style.cssText = 'position:fixed;right:max(14px,env(safe-area-inset-right,0px));top:calc(140px + env(safe-area-inset-top,0px));z-index:40;width:44px;height:44px;border-radius:50%;border:0;background:#FFF4DF;box-shadow:0 3px 0 rgba(0,0,0,.3);font-size:20px;cursor:pointer'; document.body.appendChild(b); } } catch (e) {} }, 3000);
 })();
 
 /*SOCIAL-END*/
