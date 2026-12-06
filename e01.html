@@ -6153,6 +6153,39 @@ window.playDur = function (m) {
   try { const st = document.createElement('style'); st.textContent = '#rearBar .btn.rb-auto{background:linear-gradient(#FFE58A,#E8B84A)!important;color:#5A3A0A!important;border-color:#E8B84A!important;font-weight:900}.modal ul{margin:6px 0 6px 18px;padding:0}#apSell{margin-top:8px}.ap-opts{display:grid;gap:10px;margin:10px 0}.ap-opt{display:grid;grid-template-columns:44px 1fr;gap:2px 12px;align-items:center;text-align:left;border:0;border-radius:14px;padding:12px 14px;background:#FFF6E2;box-shadow:0 3px 0 rgba(0,0,0,.2);cursor:pointer;font:inherit;color:#3A2410}.ap-opt:hover{background:#FFE9A8}.ap-ic{grid-row:1/3;font-size:28px;text-align:center}.ap-opt b{font-size:17px}.ap-opt small{font-size:13.5px;opacity:.85}'; document.head.appendChild(st); } catch (e) {}
 })();
 
+// ---------- termelés-ellenőrzés és mentés az átrendezés előtti városról ----------
+(function prodDiag() {
+  if (typeof rearStart !== 'function' || window.__pvDiag) return; window.__pvDiag = 1;
+  const BK = () => 'pv-rear-backup-' + (typeof SAVE_KEY !== 'undefined' ? SAVE_KEY : 'x');
+  // az Átrendezés indításakor eltesszük a régi várost, 14 napig vissza lehet állítani
+  const st0 = rearStart; rearStart = function () { try { if (!REAR) localStorage.setItem(BK(), JSON.stringify({ at: Date.now(), b: S.buildings, r: S.roads })); } catch (e) {} return st0.apply(this, arguments); };
+  const why = b => { const d = DEF[b.type] || {}; if (b.ruined) return 'romos'; if (b.until && S.gt < b.until) return 'épül még'; if (d.road && !connected(b)) return 'nem ér el hozzá út'; if (d.input && b.fed === false) return 'nincs elég alapanyag'; return ''; };
+  window.__pvDiagShow = () => {
+    const rows = {}; S.buildings.forEach(b => { const d = DEF[b.type] || {}; if (!d.prod || b.type === 'fo') return; const w = why(b), k = b.type + '|' + w; rows[k] = rows[k] || { t: b.type, w, n: 0 }; rows[k].n++; });
+    const bad = Object.values(rows).filter(r => r.w), good = Object.values(rows).filter(r => !r.w);
+    const prodRes = {}; good.forEach(r => Object.keys(DEF[r.t].prod || {}).forEach(k => { prodRes[k] = 1; }));
+    let bk = null; try { bk = JSON.parse(localStorage.getItem(BK()) || 'null'); } catch (e) {} if (bk && Date.now() - bk.at > 14 * 864e5) bk = null;
+    const missing = {}; if (bk) { const now = {}; S.buildings.forEach(b => { now[b.type] = (now[b.type] || 0) + 1; }); const was = {}; bk.b.forEach(b => { was[b.type] = (was[b.type] || 0) + 1; }); Object.keys(was).forEach(t => { if (DEF[t] && was[t] > (now[t] || 0)) missing[t] = was[t] - (now[t] || 0); }); }
+    const nm = t => String((DEF[t] || {}).name || t);
+    modal(`${X_BTN}<div class="inner"><span class="eyebrow">${tr('TERMELÉS-ELLENŐRZÉS')}</span><h2>${tr('Mi termel, és mi nem?')}</h2>
+      ${bad.length ? `<div class="hvn-box bad"><b>${tr('Ezek most nem termelnek')}</b><ul>${bad.map(r => `<li><b>${nm(r.t)}</b>${r.n > 1 ? ' ×' + r.n : ''} · ${tr(r.w)}</li>`).join('')}</ul></div>` : `<div class="hvn-box"><b>${tr('Minden termelő épületed működik.')}</b></div>`}
+      ${Object.keys(missing).length ? `<div class="hvn-box bad"><b>${tr('Ezek az utolsó Átrendezés óta eltűntek a városból')}</b><ul>${Object.entries(missing).map(([t, n]) => `<li><b>${nm(t)}</b>${n > 1 ? ' ×' + n : ''}</li>`).join('')}</ul><p>${tr('Ha nem akartad eladni őket, visszaállíthatod a régi várost. Az épületek a régi helyükre kerülnek, a nyersanyagaid maradnak.')}</p><button class="btn coral" type="button" id="dgRestore">${tr('Visszaállítom az Átrendezés előtti városomat')}</button></div>` : ''}
+      <div class="hvn-box"><b>${tr('Ezek működnek')}</b><ul>${good.map(r => `<li>${nm(r.t)}${r.n > 1 ? ' ×' + r.n : ''}</li>`).join('')}</ul></div>
+      <div class="row" style="justify-content:flex-end"><button class="btn ghost" type="button" id="dgOk">${tr('Rendben')}</button></div></div>`, '', 'pvdiag');
+    $('dgOk').onclick = closeModal;
+    const rs = $('dgRestore'); if (rs) rs.onclick = () => { if (REAR) { try { rearCancel(); } catch (e) {} }
+      // a régi épületeket visszahozzuk; ami azóta épült, az is megmarad, ha elfér
+      const keepNew = S.buildings.filter(b => !bk.b.some(o => o.id === b.id));
+      S.buildings = bk.b.slice(); S.roads = Object.assign({}, bk.r); keepNew.forEach(b => { try { if (free(b.type, b.i, b.j, null, b.rot || 0)) S.buildings.push(b); else { const sp = freeSpot(b.type); if (sp) { b.i = sp[0]; b.j = sp[1]; S.buildings.push(b); } } } catch (e) {} });
+      try { connCache = null; shadowCache = null; roadCache = null; } catch (e) {} save(); closeModal(); toast(tr('Visszaállítottam az Átrendezés előtti városodat.')); };
+  };
+  // gomb az Átrendezés sávjában is
+  const ui1 = rearUI; rearUI = function () { ui1.apply(this, arguments); const bar = document.getElementById('rearBar'); if (!bar || bar.querySelector('#rbDiag')) return; const all = bar.querySelector('#rbAll'); if (!all) return;
+    const b = document.createElement('button'); b.type = 'button'; b.id = 'rbDiag'; b.className = 'btn ghost'; b.textContent = tr('🔎 Mi termel?'); b.onclick = () => window.__pvDiagShow(); bar.querySelector('#rbNo') ? bar.querySelector('#rbNo').before(b) : all.after(b); };
+  // a beállítások mellé is kitesszük, egy kis gombként
+  setTimeout(() => { try { if (document.getElementById('pvDiagBtn')) return; const b = document.createElement('button'); b.id = 'pvDiagBtn'; b.type = 'button'; b.textContent = '🔎'; b.title = tr('Termelés-ellenőrzés'); b.style.cssText = 'position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:40;width:44px;height:44px;border-radius:50%;border:0;background:#FFF4DF;box-shadow:0 3px 0 rgba(0,0,0,.3);font-size:20px;cursor:pointer'; b.onclick = () => window.__pvDiagShow(); document.body.appendChild(b); } catch (e) {} }, 3000);
+})();
+
 /*SOCIAL-END*/
 })();
 </script>
