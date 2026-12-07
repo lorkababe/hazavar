@@ -6809,7 +6809,7 @@ function rearUI() {
   let lastAct = Date.now(), nA = 0, busy = false;
   const seenPrev = (() => { try { return +localStorage.getItem(SEEN_KEY) || 0; } catch (e) { return 0; } })();
   // csak akkor jegyezzük fel, hogy itt voltál, ha már kiszámoltuk az éjszakát; különben egy reggeli újratöltés (például gépváltáskor) elvinné az éjszakai termést
-  let awayDone = false;
+  let awayDone = false, lastTick = 0;
   const markSeen = () => { if (!awayDone) return; try { localStorage.setItem(SEEN_KEY, String(Date.now())); } catch (e) {} };
   ['pointerdown', 'keydown', 'wheel'].forEach(ev => addEventListener(ev, () => { lastAct = Date.now(); }, { passive: true, capture: true }));
   const spd = () => S.speed || 1;
@@ -6907,6 +6907,8 @@ function rearUI() {
   // ---- a nap ritmusa ----
   function check() {
     if (typeof S === 'undefined' || !S || window.__netWait) return; const now = Date.now(), vis = !document.hidden;
+    // ha a gép aludt (lecsukott laptop), a lap nem vette észre, hogy közben éjszaka volt: ébredéskor pótoljuk
+    if (awayDone && !S.night && lastTick && now - lastTick > 30 * 60e3) { const gap = lastNightIn(lastTick, now); if (gap && gap[1] - gap[0] >= 45 * 60e3) { startNight(gap[0]); S.night.e = gap[2]; save(); } } lastTick = now;
     if (vis && awayDone) { markSeen(); if (!S.seenAt || now - S.seenAt > 60e3) S.seenAt = now; }
     // el nem olvasott reggeli jelentés: újra feldobjuk
     if (S.morningMsg && !S.night) { if (vis && !openModal) showMorning(); renderBar(); return; }
