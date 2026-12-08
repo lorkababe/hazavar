@@ -6748,7 +6748,8 @@ function rearUI() {
   function greet() {
     if (!S.intro) return; const now = Date.now(), late = hourOf(now) >= 9; nlog('greet', snapSeen);
     // ha ma még nem volt éjszakai elszámolás, most pótoljuk: az utolsó látogatás óta eltelt éjszaka termése jár
-    if (!S.night && (!S.lastNight || S.lastNight.day !== dayKey(now))) { const seen = snapSeen || now - 14 * 3600e3, gap = lastNightIn(Math.min(seen, now - 60e3), now); if (gap && gap[1] - gap[0] >= 45 * 60e3) { startNight(gap[0]); S.night.e = gap[2]; morning(false); return; } }
+    if (!S.night && (!S.lastNight || S.lastNight.day !== dayKey(now))) { const seen = snapSeen || now - 14 * 3600e3, gap = lastNightIn(Math.min(seen, now - 60e3), now); if (gap && gap[1] - gap[0] >= 45 * 60e3) { S.nightChk = dayKey(now); startNight(gap[0]); S.night.e = gap[2]; morning(false); return; } }
+    S.nightChk = dayKey(now); if (hourOf(now) >= 12) { save(); return; }
     S.greetDay = dayKey(now); save(); const ln = S.lastNight && S.lastNight.day === dayKey(now) ? S.lastNight : null;
     modal(`${X_BTN}<div class="inner hvn">
       <span class="eyebrow">${tr(late ? 'KÉSŐI ÉBREDÉS' : 'ÚJ NAP VIRRADT')}</span><h2>${tr(late ? 'Jó reggelt, álomszuszék!' : 'Jó reggelt!')}</h2>
@@ -6787,7 +6788,9 @@ function rearUI() {
       renderBar(); return;
     }
     if (!isNight(now)) { if (S.nightAsk) S.nightAsk = null;
-      const h = hourOf(now); if (h >= 5 && h < 12 && S.greetDay !== dayKey(now) && vis && !openModal) greet();
+      const h = hourOf(now), owed = awayDone && S.nightChk !== dayKey(now) && (!S.lastNight || S.lastNight.day !== dayKey(now)) && snapSeen && snapSeen < at(now, NIGHT_TO);
+      // bárhol és bármikor lépsz be aznap először, a reggeli termés jár: ha valamiért még nem kaptad meg, most megkapod
+      if (vis && !openModal && ((h >= 5 && h < 12 && S.greetDay !== dayKey(now)) || owed)) greet();
       renderBar(); return; }
     // hajnalban (4 és 7 között) már nem fekszünk le: aki ilyenkor játszik, az épp felkelt
     { const h = hourOf(now); if (h >= 4 && h < NIGHT_TO) { if (S.nightAsk) S.nightAsk = null; if (h >= 5 && S.greetDay !== dayKey(now) && vis && !openModal) greet(); renderBar(); return; } }
