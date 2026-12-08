@@ -6847,7 +6847,8 @@ function rearUI() {
   let lastAct = Date.now(), nA = 0, busy = false;
   const seenPrev = (() => { try { return +localStorage.getItem(SEEN_KEY) || 0; } catch (e) { return 0; } })();
   // csak akkor jegyezzük fel, hogy itt voltál, ha már kiszámoltuk az éjszakát; különben egy reggeli újratöltés (például gépváltáskor) elvinné az éjszakai termést
-  let awayDone = false, lastTick = 0;
+  let awayDone = false, lastTick = 0, snapS = null, snapSeen = 0;
+  const nlog = (w, x) => { try { const L = JSON.parse(localStorage.getItem('hv-nlog') || '[]'); L.push([new Date().toISOString().slice(5, 16), ERA, w, x ? new Date(x).toISOString().slice(5, 16) : '', S && S.night ? 'N' : '-']); localStorage.setItem('hv-nlog', JSON.stringify(L.slice(-30))); } catch (e) {} };
   const COMP = true;
   const markSeen = () => { if (!awayDone) return; try { localStorage.setItem(SEEN_KEY, String(Date.now())); } catch (e) {} };
   ['pointerdown', 'keydown', 'wheel'].forEach(ev => addEventListener(ev, () => { lastAct = Date.now(); }, { passive: true, capture: true }));
@@ -6859,7 +6860,7 @@ function rearUI() {
   const chips = o => Object.entries(o).filter(([, v]) => Math.round(v)).map(([k, v]) => `<span class="hvn-chip ${v < 0 ? 'neg' : ''}"><img src="img/${RES[k].file || RES[k].icon + '.png'}" alt="">${v > 0 ? '+' : ''}${num(Math.round(v))} ${nm(k)}</span>`).join('');
 
   function startNight(s, test) {
-    if (S.night) return; const now = Date.now(); s = Math.min(s || now, now);
+    if (S.night) return; nlog('start', s); const now = Date.now(); s = Math.min(s || now, now);
     S.night = { s, e: test ? now + 8 * 3600e3 : bounds(isNight(s) ? s : now)[1], gt0: S.gt - (now - s) / 1000 * spd(), test: !!test };
     S.nightAsk = null; save(); if (openModal === 'nightask') closeModal(); renderBar();
   }
@@ -6919,9 +6920,9 @@ function rearUI() {
   }
   // délig az első belépéskor akkor is köszönünk, ha az éjszakai termést már máshol beszedted
   function greet() {
-    if (!S.intro) return; const now = Date.now(), late = hourOf(now) >= 9;
+    if (!S.intro) return; const now = Date.now(), late = hourOf(now) >= 9; nlog('greet', snapSeen);
     // ha ma még nem volt éjszakai elszámolás, most pótoljuk: az utolsó látogatás óta eltelt éjszaka termése jár
-    if (!S.night && (!S.lastNight || S.lastNight.day !== dayKey(now))) { const seen = Math.max(seenPrev, S.seenAt || 0) || now - 14 * 3600e3, gap = lastNightIn(Math.min(seen, now - 60e3), now); if (gap && gap[1] - gap[0] >= 45 * 60e3) { startNight(gap[0]); S.night.e = gap[2]; morning(false); return; } }
+    if (!S.night && (!S.lastNight || S.lastNight.day !== dayKey(now))) { const seen = snapSeen || now - 14 * 3600e3, gap = lastNightIn(Math.min(seen, now - 60e3), now); if (gap && gap[1] - gap[0] >= 45 * 60e3) { startNight(gap[0]); S.night.e = gap[2]; morning(false); return; } }
     S.greetDay = dayKey(now); save(); const ln = S.lastNight && S.lastNight.day === dayKey(now) ? S.lastNight : null;
     modal(`${X_BTN}<div class="inner hvn">
       <span class="eyebrow">${tr(late ? 'KÉSŐI ÉBREDÉS' : 'ÚJ NAP VIRRADT')}</span><h2>${tr(late ? 'Jó reggelt, álomszuszék!' : 'Jó reggelt!')}</h2>
@@ -6949,7 +6950,9 @@ function rearUI() {
     // ha a gép aludt (lecsukott laptop), a lap nem vette észre, hogy közben éjszaka volt: ébredéskor pótoljuk
     if (awayDone && !S.night && lastTick && now - lastTick > 30 * 60e3) { const gap = lastNightIn(lastTick, now); if (gap && gap[1] - gap[0] >= 45 * 60e3) { startNight(gap[0]); S.night.e = gap[2]; save(); } } lastTick = now;
     // egyszeri pótlás: 2026. december 7-én reggel egy alvó gép miatt elmaradt az éjszakai termés
-    if (COMP && !S.comp1207 && now < Date.UTC(2026, 11, 10) && awayDone && vis && !openModal && !S.night && !S.morningMsg) { S.comp1207 = 1; startNight(now - 8 * 3600e3, true); morning(false); if (S.morningMsg) { S.morningMsg.line = 'Bocsánat, ma reggel elmaradt az éjszakai termés, mert a gép aludt, és a város nem vette észre, hogy éjszaka van. Itt a pótlás, mintha végigaludtuk volna az éjszakát.'; save(); closeModal(); showMorning(); } return; }
+    if (COMP && !S.comp1208 && now < Date.UTC(2026, 11, 11) && awayDone && vis && !openModal && !S.night && !S.morningMsg) { S.comp1208 = 1; startNight(now - 8 * 3600e3, true); morning(false); if (S.morningMsg) { S.morningMsg.line = 'Bocsánat, ma reggel megint elmaradt az éjszakai termés. Megtaláltam a hibát, és kijavítottam. Itt a pótlás, mintha végigaludtuk volna az éjszakát.'; save(); closeModal(); showMorning(); } return; }
+    // mielőtt felülírnánk, megjegyezzük, mikor jártál itt utoljára (a szerverről letöltött mentésnél is)
+    if (S !== snapS) { snapS = S; snapSeen = Math.max(seenPrev, S.seenAt || 0); nlog('snap', snapSeen); }
     if (vis && awayDone) { markSeen(); if (!S.seenAt || now - S.seenAt > 60e3) S.seenAt = now; }
     // el nem olvasott reggeli jelentés: újra feldobjuk
     if (S.morningMsg && !S.night) { if (vis && !openModal) showMorning(); renderBar(); return; }
@@ -6976,7 +6979,7 @@ function rearUI() {
   }
   // ha zárva volt a játék, és közben éjszaka lett, az a rész éjszakai műszaknak számít
   function fromAway() {
-    const seen = Math.max(seenPrev, (S && S.seenAt) || 0); if (S.night || !seen) return; const gap = lastNightIn(seen, Date.now());
+    const seen = Math.max(seenPrev, (S && S.seenAt) || 0); nlog('away', seen); if (S.night || !seen) return; const gap = lastNightIn(seen, Date.now());
     if (gap && gap[1] - gap[0] >= 45 * 60e3) { startNight(gap[0]); S.night.e = gap[2]; save(); }
   }
 
