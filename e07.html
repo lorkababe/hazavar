@@ -6869,6 +6869,7 @@ function rearUI() {
     const before = Object.assign({}, S.res), keep = { sfx: sfxCollect, toast }, hadDaily = typeof dailyHit === 'function' ? dailyHit : null, f0 = floats.length;
     sfxCollect = () => {}; toast = () => {}; if (hadDaily) dailyHit = () => {};
     try {
+      try { connCache = null; computeConn(); } catch (e) {} // a szerverről letöltött mentésnél a régi úthálózat maradhatott a gyorsítótárban
       const list = S.buildings.filter(b => { const d = DEF[b.type]; return d && d.prod && working(b) && !b.dry && !(b.until && S.gt < b.until) && !(d.prod.tudas && Object.keys(d.prod).length === 1); });
       // miért nem dolgozott valamelyik műhely éjjel: ezt a reggeli jelentés megmutatja
       const why = {}; const note = (b, r) => { const n = tr(DEF[b.type].name); why[r] = why[r] || {}; why[r][n] = (why[r][n] || 0) + 1; };
@@ -6962,9 +6963,9 @@ function rearUI() {
     // ha a gép aludt (lecsukott laptop), a lap nem vette észre, hogy közben éjszaka volt: ébredéskor pótoljuk
     if (awayDone && !S.night && lastTick && now - lastTick > 30 * 60e3) { const gap = lastNightIn(lastTick, now); if (gap && gap[1] - gap[0] >= 45 * 60e3) { startNight(gap[0]); S.night.e = gap[2]; save(); } } lastTick = now;
     // egyszeri pótlás: 2026. december 7-én reggel egy alvó gép miatt elmaradt az éjszakai termés
-    if (COMP && !S.comp1209 && now < Date.UTC(2026, 11, 12) && awayDone && vis && !openModal && !S.night && !S.morningMsg) { S.comp1209 = 1; startNight(now - 8 * 3600e3, true); morning(false); if (S.morningMsg) { S.morningMsg.line = 'Bocsánat, ma éjjel a nyersanyagot termelő műhelyek nem kaptak semmit, csak a pénzverők dolgoztak. Megtaláltam a hibát, és kijavítottam. Itt a pótlás egy teljes éjszakára.'; save(); closeModal(); showMorning(); } return; }
+    if (COMP && !S.comp1209b && now < Date.UTC(2026, 11, 12) && awayDone && vis && !openModal && !S.night && !S.morningMsg) { S.comp1209b = 1; startNight(now - 8 * 3600e3, true); morning(false); if (S.morningMsg) { S.morningMsg.line = 'Megvan a hiba! Reggel a játék egy régi úttérképpel számolt, ezért azt hitte, a műhelyeidnek nincs útjuk. Kijavítottam, itt a teljes éjszakai termés pótlása.'; save(); closeModal(); showMorning(); } return; }
     // mielőtt felülírnánk, megjegyezzük, mikor jártál itt utoljára (a szerverről letöltött mentésnél is)
-    if (S !== snapS) { snapS = S; snapSeen = Math.max(seenPrev, S.seenAt || 0); nlog('snap', snapSeen); }
+    if (S !== snapS) { try { connCache = null; } catch (e) {} snapS = S; snapSeen = Math.max(seenPrev, S.seenAt || 0); nlog('snap', snapSeen); }
     if (vis && awayDone) { markSeen(); if (!S.seenAt || now - S.seenAt > 60e3) S.seenAt = now; }
     // el nem olvasott reggeli jelentés: újra feldobjuk
     if (S.morningMsg && !S.night) { if (vis && !openModal) showMorning(); renderBar(); return; }
