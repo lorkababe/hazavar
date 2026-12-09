@@ -4273,7 +4273,7 @@ function rearUI() {
     sfxCollect = () => {}; toast = () => {}; if (hadDaily) dailyHit = () => {};
     try {
       const list = S.buildings.filter(b => { const d = DEF[b.type]; return d && d.prod && working(b) && !b.dry && !(b.until && S.gt < b.until) && !(d.prod.tudas && Object.keys(d.prod).length === 1); });
-      const cyc = new Map(); list.forEach(b => { const T = bt(b); if (!T) return; let c = Math.min(Math.floor(nGt / T) + 1, 1 + Math.ceil(nGt / 3600)); if (!test && !DEF[b.type].input) c = Math.min(c, Math.floor((S.gt - b.t0) / T)); cyc.set(b, Math.max(0, c)); });
+      const cyc = new Map(); list.forEach(b => { const T = bt(b); if (!T) return; let c = Math.min(Math.floor(nGt / T) + 1, 1 + Math.ceil(nGt / 3600)); cyc.set(b, Math.max(0, c)); });
       const max = Math.max(0, ...cyc.values()), raw = list.filter(b => !DEF[b.type].input), proc = list.filter(b => DEF[b.type].input);
       for (let r = 0; r < max; r++) {
         raw.forEach(b => { if (cyc.get(b) > r && !b.dry) collect(b); });
@@ -4298,7 +4298,7 @@ function rearUI() {
   const pickL = a => a[Math.floor(Math.random() * a.length)];
   function morning(early) {
     if (!S.night || busy) return; busy = true;
-    const n = S.night, now = Date.now(), nGt = n.test ? 8 * 3600 : Math.max(0, Math.min(S.gt - n.gt0, (Math.min(now, n.e) - n.s) / 1000 * spd()));
+    const n = S.night, now = Date.now(), dawn = !n.test && now < n.e && hourOf(now) >= 5, nGt = n.test ? 8 * 3600 : dawn ? Math.max(0, (n.e - n.s) / 1000 * spd()) : Math.max(0, Math.min(S.gt - n.gt0, (Math.min(now, n.e) - n.s) / 1000 * spd()));
     S.night = null; S.nightAsk = { next: now + ASK_AGAIN };
     let got = {}; try { got = harvest(nGt, n.test); } catch (e) { try { noteErr(e); } catch (x) {} }
     const ev = nGt > 3600 ? pickEvent(got, n.test) : null; let extra = {};
@@ -4306,7 +4306,7 @@ function rearUI() {
       Object.entries(extra).forEach(([k, v]) => { S.res[k] = (S.res[k] || 0) + v; }); }
     const late = !early && hourOf(now) >= 9;
     // a reggeli jelentést a mentésbe tesszük, így ha újratölt, gépet váltasz vagy más ablak takarja el, megvárja, amíg elolvasod
-    S.morningMsg = { at: now, early: !!early, hrs: Math.round(nGt / 3600 * 10) / 10, got, extra, ev: ev ? { t: ev.t, x: ev.x, bad: !!ev.bad } : null, calm: nGt > 3600 && !ev ? pickL(CALM) : '', line: early ? 'Ilyen korán? Na jó, felkelünk. Ennyit dolgozott a város, amíg aludtunk.' : late ? pickL(SLEEPY) : pickL(MORNING), late };
+    S.morningMsg = { at: now, early: !!early, hrs: Math.round(nGt / 3600 * 10) / 10, got, extra, ev: ev ? { t: ev.t, x: ev.x, bad: !!ev.bad } : null, calm: nGt > 3600 && !ev ? pickL(CALM) : '', line: early ? 'Ilyen korán? Na jó, felkelünk. Ennyit dolgozott a város, amíg aludtunk.' : dawn ? 'Korán kelő vagy, még hét óra sincs! Nem baj, az éjszakai műszakot reggel hétig kifizettem, semmit nem vesztettél.' : late ? pickL(SLEEPY) : pickL(MORNING), late };
     S.greetDay = dayKey(now); S.lastNight = { day: dayKey(now), got, hrs: S.morningMsg.hrs };
     save(); try { hud(); } catch (e) {} busy = false; showMorning(); renderBar();
   }
