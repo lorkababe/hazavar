@@ -6870,10 +6870,11 @@ function rearUI() {
     sfxCollect = () => {}; toast = () => {}; if (hadDaily) dailyHit = () => {};
     try {
       try { connCache = null; computeConn(); } catch (e) {} // a szerverről letöltött mentésnél a régi úthálózat maradhatott a gyorsítótárban
-      const list = S.buildings.filter(b => { const d = DEF[b.type]; return d && d.prod && working(b) && !b.dry && !(b.until && S.gt < b.until) && !(d.prod.tudas && Object.keys(d.prod).length === 1); });
+      const nightOk = b => !off(b) && !!DEF[b.type].prod; // éjjel nem nézzük az utat: betöltés után az úthálózat még rendeződhet, ezért ne vesszen el miatta termés
+      const list = S.buildings.filter(b => { const d = DEF[b.type]; return d && d.prod && nightOk(b) && !b.dry && !(b.until && S.gt < b.until) && !(d.prod.tudas && Object.keys(d.prod).length === 1); });
       // miért nem dolgozott valamelyik műhely éjjel: ezt a reggeli jelentés megmutatja
       const why = {}; const note = (b, r) => { const n = tr(DEF[b.type].name); why[r] = why[r] || {}; why[r][n] = (why[r][n] || 0) + 1; };
-      S.buildings.forEach(b => { const d = DEF[b.type]; if (!d || !d.prod || (d.prod.tudas && Object.keys(d.prod).length === 1)) return; if (b.ruined) note(b, 'romos'); else if (b.until && S.gt < b.until) note(b, 'még épül'); else if (!working(b)) note(b, 'nem ér el hozzá út'); else if (b.dry) note(b, 'kimerült'); });
+      S.buildings.forEach(b => { const d = DEF[b.type]; if (!d || !d.prod || (d.prod.tudas && Object.keys(d.prod).length === 1)) return; if (b.ruined) note(b, 'romos'); else if (b.until && S.gt < b.until) note(b, 'még épül');  else if (b.dry) note(b, 'kimerült'); });
       harvest.why = why; harvest.cap = 0;
       const cyc = new Map(); list.forEach(b => { const T = bt(b); if (!T) return; let c = Math.min(Math.floor(nGt / T) + 1, 1 + Math.ceil(nGt / 3600)); cyc.set(b, Math.max(0, c)); });
       const max = Math.max(0, ...cyc.values()), raw = list.filter(b => !DEF[b.type].input), proc = list.filter(b => DEF[b.type].input);
@@ -6963,7 +6964,7 @@ function rearUI() {
     // ha a gép aludt (lecsukott laptop), a lap nem vette észre, hogy közben éjszaka volt: ébredéskor pótoljuk
     if (awayDone && !S.night && lastTick && now - lastTick > 30 * 60e3) { const gap = lastNightIn(lastTick, now); if (gap && gap[1] - gap[0] >= 45 * 60e3) { startNight(gap[0]); S.night.e = gap[2]; save(); } } lastTick = now;
     // egyszeri pótlás: 2026. december 7-én reggel egy alvó gép miatt elmaradt az éjszakai termés
-    if (COMP && !S.comp1209b && now < Date.UTC(2026, 11, 12) && awayDone && vis && !openModal && !S.night && !S.morningMsg) { S.comp1209b = 1; startNight(now - 8 * 3600e3, true); morning(false); if (S.morningMsg) { S.morningMsg.line = 'Megvan a hiba! Reggel a játék egy régi úttérképpel számolt, ezért azt hitte, a műhelyeidnek nincs útjuk. Kijavítottam, itt a teljes éjszakai termés pótlása.'; save(); closeModal(); showMorning(); } return; }
+    if (COMP && !S.comp1209c && now < Date.UTC(2026, 11, 12) && awayDone && vis && !openModal && !S.night && !S.morningMsg) { S.comp1209c = 1; startNight(now - 8 * 3600e3, true); morning(false); if (S.morningMsg) { S.morningMsg.line = 'Most már tényleg megvan! Betöltés után az utak még nem álltak össze, ezért a műhelyek kimaradtak. Éjjel mostantól nem nézem az utat, itt a teljes pótlás.'; save(); closeModal(); showMorning(); } return; }
     // mielőtt felülírnánk, megjegyezzük, mikor jártál itt utoljára (a szerverről letöltött mentésnél is)
     if (S !== snapS) { try { connCache = null; } catch (e) {} snapS = S; snapSeen = Math.max(seenPrev, S.seenAt || 0); nlog('snap', snapSeen); }
     if (vis && awayDone) { markSeen(); if (!S.seenAt || now - S.seenAt > 60e3) S.seenAt = now; }

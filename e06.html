@@ -6831,10 +6831,11 @@ function rearUI() {
     sfxCollect = () => {}; toast = () => {}; if (hadDaily) dailyHit = () => {};
     try {
       try { connCache = null; computeConn(); } catch (e) {} // a szerverről letöltött mentésnél a régi úthálózat maradhatott a gyorsítótárban
-      const list = S.buildings.filter(b => { const d = DEF[b.type]; return d && d.prod && working(b) && !b.dry && !(b.until && S.gt < b.until) && !(d.prod.tudas && Object.keys(d.prod).length === 1); });
+      const nightOk = b => !off(b) && !!DEF[b.type].prod; // éjjel nem nézzük az utat: betöltés után az úthálózat még rendeződhet, ezért ne vesszen el miatta termés
+      const list = S.buildings.filter(b => { const d = DEF[b.type]; return d && d.prod && nightOk(b) && !b.dry && !(b.until && S.gt < b.until) && !(d.prod.tudas && Object.keys(d.prod).length === 1); });
       // miért nem dolgozott valamelyik műhely éjjel: ezt a reggeli jelentés megmutatja
       const why = {}; const note = (b, r) => { const n = tr(DEF[b.type].name); why[r] = why[r] || {}; why[r][n] = (why[r][n] || 0) + 1; };
-      S.buildings.forEach(b => { const d = DEF[b.type]; if (!d || !d.prod || (d.prod.tudas && Object.keys(d.prod).length === 1)) return; if (b.ruined) note(b, 'romos'); else if (b.until && S.gt < b.until) note(b, 'még épül'); else if (!working(b)) note(b, 'nem ér el hozzá út'); else if (b.dry) note(b, 'kimerült'); });
+      S.buildings.forEach(b => { const d = DEF[b.type]; if (!d || !d.prod || (d.prod.tudas && Object.keys(d.prod).length === 1)) return; if (b.ruined) note(b, 'romos'); else if (b.until && S.gt < b.until) note(b, 'még épül');  else if (b.dry) note(b, 'kimerült'); });
       harvest.why = why; harvest.cap = 0;
       const cyc = new Map(); list.forEach(b => { const T = bt(b); if (!T) return; let c = Math.min(Math.floor(nGt / T) + 1, 1 + Math.ceil(nGt / 3600)); cyc.set(b, Math.max(0, c)); });
       const max = Math.max(0, ...cyc.values()), raw = list.filter(b => !DEF[b.type].input), proc = list.filter(b => DEF[b.type].input);
