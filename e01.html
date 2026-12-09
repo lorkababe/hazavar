@@ -3889,11 +3889,15 @@ function rearUI() {
     sfxCollect = () => {}; toast = () => {}; if (hadDaily) dailyHit = () => {};
     try {
       const list = S.buildings.filter(b => { const d = DEF[b.type]; return d && d.prod && working(b) && !b.dry && !(b.until && S.gt < b.until) && !(d.prod.tudas && Object.keys(d.prod).length === 1); });
+      // miért nem dolgozott valamelyik műhely éjjel: ezt a reggeli jelentés megmutatja
+      const why = {}; const note = (b, r) => { const n = tr(DEF[b.type].name); why[r] = why[r] || {}; why[r][n] = (why[r][n] || 0) + 1; };
+      S.buildings.forEach(b => { const d = DEF[b.type]; if (!d || !d.prod || (d.prod.tudas && Object.keys(d.prod).length === 1)) return; if (b.ruined) note(b, 'romos'); else if (b.until && S.gt < b.until) note(b, 'még épül'); else if (!working(b)) note(b, 'nem ér el hozzá út'); else if (b.dry) note(b, 'kimerült'); });
+      harvest.why = why; harvest.cap = 0;
       const cyc = new Map(); list.forEach(b => { const T = bt(b); if (!T) return; let c = Math.min(Math.floor(nGt / T) + 1, 1 + Math.ceil(nGt / 3600)); cyc.set(b, Math.max(0, c)); });
       const max = Math.max(0, ...cyc.values()), raw = list.filter(b => !DEF[b.type].input), proc = list.filter(b => DEF[b.type].input);
       for (let r = 0; r < max; r++) {
         raw.forEach(b => { if (cyc.get(b) > r && !b.dry) collect(b); });
-        proc.forEach(b => { if (!(cyc.get(b) > r)) return; if (b.fed === false) { const need = typeof inputNeed === 'function' ? inputNeed(b) : DEF[b.type].input; if (!canPay(need)) { cyc.set(b, r); return; } pay(need); b.paid = need; b.fed = true; } collect(b); });
+        proc.forEach(b => { if (!(cyc.get(b) > r)) return; if (b.fed === false) { const need = typeof inputNeed === 'function' ? inputNeed(b) : DEF[b.type].input; if (!canPay(need)) { cyc.set(b, r); if (r === 0) note(b, 'nem volt alapanyag'); return; } pay(need); b.paid = need; b.fed = true; } collect(b); });
       }
     } finally { sfxCollect = keep.sfx; toast = keep.toast; if (hadDaily) dailyHit = hadDaily; floats.length = f0; }
     const got = {}; Object.keys(S.res).forEach(k => { const d = (S.res[k] || 0) - (before[k] || 0); if (Math.round(d)) got[k] = d; }); return got;
@@ -3922,16 +3926,23 @@ function rearUI() {
       Object.entries(extra).forEach(([k, v]) => { S.res[k] = (S.res[k] || 0) + v; }); }
     const late = !early && hourOf(now) >= 9;
     // a reggeli jelentést a mentésbe tesszük, így ha újratölt, gépet váltasz vagy más ablak takarja el, megvárja, amíg elolvasod
-    S.morningMsg = { at: now, early: !!early, hrs: Math.round(nGt / 3600 * 10) / 10, got, extra, ev: ev ? { t: ev.t, x: ev.x, bad: !!ev.bad } : null, calm: nGt > 3600 && !ev ? pickL(CALM) : '', line: early ? 'Ilyen korán? Na jó, felkelünk. Ennyit dolgozott a város, amíg aludtunk.' : dawn ? 'Korán kelő vagy, még hét óra sincs! Nem baj, az éjszakai műszakot reggel hétig kifizettem, semmit nem vesztettél.' : late ? pickL(SLEEPY) : pickL(MORNING), late };
+    const why = harvest.why || {}, full = (S.res.termeny || 0) >= termCap() - 1; S.morningMsg = { why, full, at: now, early: !!early, hrs: Math.round(nGt / 3600 * 10) / 10, got, extra, ev: ev ? { t: ev.t, x: ev.x, bad: !!ev.bad } : null, calm: nGt > 3600 && !ev ? pickL(CALM) : '', line: early ? 'Ilyen korán? Na jó, felkelünk. Ennyit dolgozott a város, amíg aludtunk.' : dawn ? 'Korán kelő vagy, még hét óra sincs! Nem baj, az éjszakai műszakot reggel hétig kifizettem, semmit nem vesztettél.' : late ? pickL(SLEEPY) : pickL(MORNING), late };
     S.greetDay = dayKey(now); S.lastNight = { day: dayKey(now), got, hrs: S.morningMsg.hrs };
     save(); try { hud(); } catch (e) {} busy = false; showMorning(); renderBar();
   }
+  // a jelentés alján: mi nem dolgozott éjjel, és miért
+  function whyHtml(m) {
+    const w = m.why || {}, rows = Object.keys(w).map(r => `${Object.entries(w[r]).map(([n, c]) => (c > 1 ? c + ' ' : '') + n).join(', ')} <i>(${tr(r)})</i>`);
+    if (m.full) rows.unshift(tr('A magtár tele volt, ezért a fölös termény pénzzé vált'));
+    return rows.length ? `<div class="hvn-why"><b>${tr('Éjjel nem termelt')}</b><ul>${rows.map(x => `<li>${x}</li>`).join('')}</ul></div>` : '';
+  }
+  try { const st = document.createElement('style'); st.textContent = '.hvn-why{margin-top:8px;padding-top:6px;border-top:1px dashed rgba(110,68,34,.3);font-size:13px;color:#7a4a2a}.hvn-why ul{margin:4px 0 0;padding-left:18px}.hvn-why i{font-style:normal;opacity:.8}'; document.head.appendChild(st); } catch (e) {}
   function showMorning() {
     const m = S && S.morningMsg; if (!m || openModal === 'nightmorning') return;
     modal(`${X_BTN}<div class="inner hvn">
       <span class="eyebrow">${tr(m.early ? 'KORAI ÉBRESZTŐ' : m.late ? 'KÉSŐI ÉBREDÉS' : 'ÚJ NAP VIRRADT')}</span><h2>${tr(m.early ? 'Ébresztő!' : m.late ? 'Jó reggelt, álomszuszék!' : 'Jó reggelt!')}</h2>
       <div class="samu-say"><img src="img/${G.img}_reggel.png" alt=""><div class="bubble"><b>${tr(G.name)}</b>${tr(m.line)}</div></div>
-      <div class="hvn-box"><b>${trf('Az éjszakai műszak termése · {0} óra', String(m.hrs).replace('.', ','))}</b><div class="hvn-chips">${Object.keys(m.got || {}).length ? split(m.got) : `<span class="muted">${tr('Az éjjel csend volt, egyik műhely sem dolgozott.')}</span>`}</div></div>
+      <div class="hvn-box"><b>${trf('Az éjszakai műszak termése · {0} óra', String(m.hrs).replace('.', ','))}</b><div class="hvn-chips">${Object.keys(m.got || {}).length ? split(m.got) : `<span class="muted">${tr('Az éjjel csend volt, egyik műhely sem dolgozott.')}</span>`}</div>${whyHtml(m)}</div>
       ${m.ev ? `<div class="hvn-box ${m.ev.bad ? 'bad' : 'good'}"><b>${tr(m.ev.t)}</b><p>${tr(m.ev.x)}</p><div class="hvn-chips">${chips(m.extra || {})}</div></div>` : m.calm ? `<div class="hvn-box"><b>${tr('Csendes éjszaka')}</b><p>${tr(m.calm)}</p></div>` : ''}
       <div class="row" style="justify-content:flex-end"><button class="btn coral" type="button" id="hvnGo">${tr('Kezdődjön a nap!')}</button></div></div>`, '', 'nightmorning');
     const ok = () => { S.morningMsg = null; save(); closeModal(); };
