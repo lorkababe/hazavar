@@ -3922,6 +3922,8 @@ setInterval(() => { try { if (S && S.techs && S.techs.reneszansz && !S.lakodalom
 setInterval(() => { try { if (!S || openModal) return; const g = document.getElementById('guide'); if (!g) return; let b = document.getElementById('gKey');
   const need = S.techs.nandor && !S.nandor ? 'nandor' : S.techs.valasztas && !S.matyas ? 'valasztas' : S.techs.becs && !S.becs ? 'becs' : null;
   if (!need) { if (b) b.remove(); return; }
+  // ha a kutatás pillanatában épp más ablak volt nyitva, az esemény most magától jön
+  if (!S.keySeen) S.keySeen = {}; if (!S.keySeen[need]) { S.keySeen[need] = 1; keyEvent(need); return; }
   if (!b) { b = document.createElement('button'); b.id = 'gKey'; b.type = 'button'; b.className = 'btn coral'; b.style.cssText = 'margin-top:6px;min-height:34px;padding:4px 12px'; g.appendChild(b); }
   b.textContent = need === 'nandor' ? tr('Irány Nándorfehérvár!') : need === 'valasztas' ? tr('Királyválasztás!') : tr('Irány Bécs!'); b.onclick = () => keyEvent(need); } catch (e) {} }, 800);
 // ---------- a királyválasztás után Mátyás a kalauz ----------
@@ -4883,7 +4885,7 @@ function showResearch() {
   hideInfo(); closeDrawer();
   const card = t => {
     const done = !!S.techs[t.id]; const techOk = t.req.every(r => S.techs[r]); const chiefOk = !t.after || !!(S.winter && S.winter.done); const reqOk = techOk && chiefOk; const can = !done && reqOk && canPay(t.cost);
-    const unl = t.key ? tr('Ez a kulcskutatás. Utána jön a nagy próba!') : t.unl ? tr('Új épület · ') + DEF[t.unl].name + (window.ERA_GOALS && ERA_GOALS.some(g => g.re && g.re.test(t.unl)) ? ' · ' + tr('kell a korszak lezárásához') : '') : tr(t.bonus);
+    const unl = t.key ? (t === TECH[TECH.length - 1] ? tr('Ez a kulcskutatás. Utána jön a nagy próba!') : tr('Fontos esemény. Kikutatás után egy történelmi pillanat következik.')) : t.unl ? tr('Új épület · ') + DEF[t.unl].name + (window.ERA_GOALS && ERA_GOALS.some(g => g.re && g.re.test(t.unl)) ? ' · ' + tr('kell a korszak lezárásához') : '') : tr(t.bonus);
     const state = done ? `<span class="state" style="color:var(--good)">${tr('Kikutatva')}</span>` : techOk && !chiefOk ? `<span class="state" style="color:var(--ink-soft)">${tr('A tatárjárás után nyílik meg.')}</span>` : !reqOk ? `<span class="state" style="color:var(--ink-soft)">${trf('Előbb kell hozzá {0}', t.req.filter(r => !S.techs[r]).map(r => TECH.find(x => x.id === r).name).join(', '))}</span>` : `<span class="cost">${costHTML(t.cost)}</span>`;
     const isNew = !done && !!S.newTechs[t.id];
     return `<div class="tech${done ? ' done' : ''}${t.key ? ' key' : ''}${isNew ? ' isnew' : ''}">${isNew ? `<span class="newtag">${tr('ÚJ')}</span>` : ''}<b>${t.name}</b><span class="unl">${unl}</span>${state}
