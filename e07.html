@@ -41,7 +41,28 @@ html:not(.mob) .lcol{min-width:158px!important;background:none!important;border:
 html:not(.mob) .lcol::before{content:"";position:absolute;inset:0;z-index:-1;border-style:solid;border-width:0 27px 0 42px;border-image:url(img/ui_oldalgomb.png) 0 160 0 240 fill / 0 27px 0 42px stretch;pointer-events:none}
 html:not(.mob) .lcol>.newdot+span{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:27px;text-align:center;font-size:19px!important;line-height:1!important}html:not(.mob) .lcol .newdot{top:-7px!important;right:4px!important;transform:scale(.85)}html:not(.mob) .lcol>svg,html:not(.mob) .lcol>img{position:absolute;left:9px;top:50%;transform:translateY(-50%);width:25px!important;height:25px!important;object-fit:contain;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
 html:not(.mob) .lcol:hover{filter:brightness(1.08)}}
-</style><style id="uiz">/* nagy, de alacsony képernyőn a kezelőfelület kisebb, hogy a város kapjon helyet */@media (min-width:900px) and (max-height:1000px){#top,#nav,#event,#drawer,#info,#placebar,#app>button,body>button,#chiefPops,.zoom{zoom:.86}}@media (min-width:900px) and (max-height:900px){#top,#nav,#event,#drawer,#info,#placebar,#app>button,body>button,#chiefPops,.zoom{zoom:.8}}@media (min-width:900px) and (max-height:760px){#top,#nav,#event,#drawer,#info,#placebar,#app>button,body>button,#chiefPops,.zoom{zoom:.72}}</style>
+</style>
+<style id="uiC">/* fejléc: a javak és a nép is pergamencédulán, egyforma oszlopokban, sötét betűvel */
+.nep{display:contents}
+@media (min-width:900px){html:not(.mob) #top .jvchip{padding:0 6px 0 10px!important;height:auto!important}
+html:not(.mob) #top .jv-more{border-style:solid;border-width:0 10px 0 16px;border-image:url(img/ui_cedula.png) 0 40 0 70 fill / 0 10px 0 16px stretch;padding:2px 4px 2px 2px;grid-template-columns:repeat(4,76px)!important;gap:0 2px!important}
+html:not(.mob) #top .jv{display:flex;align-items:center;gap:5px;min-width:0}
+html:not(.mob) #top .jv img{width:21px!important;height:21px!important;filter:drop-shadow(0 1px 0 rgba(60,30,10,.35))!important}
+html:not(.mob) #top .jv-more .num,html:not(.mob) #top .jv-more b{font-family:var(--display);font-weight:800;font-size:14.5px!important;color:#3A2210!important;text-shadow:none!important;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+html:not(.mob) #top .nep{display:flex;align-items:center;gap:4px;margin-left:8px;border-style:solid;border-width:0 10px 0 16px;border-image:url(img/ui_cedula.png) 0 40 0 70 fill / 0 10px 0 16px stretch;padding:2px 6px 2px 4px}
+html:not(.mob) #top .nep .res{height:40px!important;padding:0 8px!important}
+html:not(.mob) #top .nep .res::before{display:none!important}
+html:not(.mob) #top .nep .res>span{border:0!important;border-image:none!important;background:none!important;box-shadow:none!important;transform:none!important;padding:0!important}
+html:not(.mob) #top .nep .res+.res{border-left:1px solid rgba(110,70,30,.28)}
+html:not(.mob) #top .nep .num{color:#3A2210!important;text-shadow:none!important;font-size:16px!important;font-variant-numeric:tabular-nums}
+html:not(.mob) #top .res.kincs>span{border-style:solid;border-width:0 10px 0 16px;border-image:url(img/ui_cedula.png) 0 40 0 70 fill / 0 10px 0 16px stretch;padding:4px 6px 4px 2px}html:not(.mob) #top .res.kincs .num{color:#3A2210!important;text-shadow:none!important}
+html:not(.mob) #top .pop svg{stroke:#6B4420}
+html:not(.mob) #top .lend svg path{stroke:#9A5A12}
+html:not(.mob) #top .res.lend.off{opacity:.5}
+html:not(.mob) #top .mood .lbl{color:#3F6A1E!important;font-size:14px!important;font-weight:800;max-width:150px;line-height:1.1}
+html:not(.mob) #top .mood #rFace svg{width:30px;height:30px;filter:drop-shadow(0 1px 0 rgba(60,30,10,.35))}}
+</style>
+<style id="uiz">/* nagy, de alacsony képernyőn a kezelőfelület kisebb, hogy a város kapjon helyet */@media (min-width:900px) and (max-height:1000px){#top,#nav,#event,#drawer,#info,#placebar,#app>button,body>button,#chiefPops,.zoom{zoom:.86}}@media (min-width:900px) and (max-height:900px){#top,#nav,#event,#drawer,#info,#placebar,#app>button,body>button,#chiefPops,.zoom{zoom:.8}}@media (min-width:900px) and (max-height:760px){#top,#nav,#event,#drawer,#info,#placebar,#app>button,body>button,#chiefPops,.zoom{zoom:.72}}</style>
 <style>html.pv-boot,html.pv-boot body{background:#2A1C0E!important}html.pv-boot body>*:not(#netWait){visibility:hidden!important}.hvn-used{display:block;margin:10px 0 4px;font-size:13px;font-weight:700;opacity:.8}</style><script>try{for(var k=0;k<localStorage.length;k++)if(/^sb-.*-auth-token$/.test(localStorage.key(k))){document.documentElement.classList.add("pv-boot");break;}setTimeout(function(){document.documentElement.classList.remove("pv-boot")},17000)}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@700;800;900&family=Grenze:wght@600;700&family=Nunito:wght@600;700;800&family=Noto+Sans+Old+Hungarian&display=swap">
@@ -409,13 +430,13 @@ textarea.pin{resize:vertical;min-height:70px;font-weight:700}
     <div class="res" title="Termény (a raktár legfeljebb 1 000-et tart)"><img src="img/ikon_termeny.png" alt="Termény"><span><span class="num" id="rTerm">0</span><span class="cap" id="rCap"> / 1 000</span><span class="lbl">Termény</span></span></div>
     <div class="res" title="Tudás, magától gyűlik és a kutatáshoz kell"><img src="img/ikon_tudas.png" alt="Tudás"><span><span class="num" id="rTud">0</span><span class="lbl">Tudás</span></span></div>
     <div class="res kincs" id="rJavak" role="button" tabindex="0" title="Fa és a többi jószág. Koppints rá, és a Raktárban mindet látod." style="cursor:pointer"><img src="img/e04_ikon_fa.png" alt="Fa"><span><span class="num" id="rKov">0</span><span class="lbl">Fa</span></span></div><div class="res jvchip" id="rGoods" role="button" tabindex="0" title="Javak. Koppints rá, és a Raktárban mindet látod." style="cursor:pointer"><div class="jv-more" id="rJvMore"></div></div>
-    <div class="res pop" title="Lakosok (szabad / összes)">
+    <div class="nep"><div class="res pop" title="Lakosok (szabad / összes)">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFF4DF" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c1-3.5 3.3-5 6-5s5 1.5 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5c2.4 0 4.2 1.5 5 4"/></svg>
       <span><span class="num" id="rPop" style="font-size:18px">0</span><span class="lbl">Lakosok</span></span>
     </div>
     <div class="res lend" id="rLend" title="Lendület. Minden begyűjtés tölti, és a következő begyűjtésekhez legfeljebb +25% Pénz és Termény jár. Egy órán át kitart, utána lassan fogy."><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 5 1-2 1-5 0-9z" fill="#F2A33A" stroke="#FFE2A8" stroke-width="1.2" stroke-linejoin="round"/></svg><span class="num" id="rLendN" style="font-size:15px">+0%</span></div>
     <button class="res mood" type="button" id="rMood" aria-describedby="moodTip"><span id="rFace"></span><span class="lbl" id="rHangLbl">Hangulat</span>
-      <span class="mtip" id="moodTip" role="tooltip"></span></button>
+      <span class="mtip" id="moodTip" role="tooltip"></span></button></div>
     <span class="spacer"></span>
     
     <div class="korona" title="Korona (prémium)">
