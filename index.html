@@ -3339,7 +3339,7 @@ function rearUI() {
   const GREET_LATE = ['Jó reggelt, álomszuszék! Majdnem dél van, de a nap még a miénk.', 'Jó reggelt, hétalvó! Ha most kezdünk, ebédre még sok mindent felépíthetünk.'];
   const dayKey = ms => { const p = parts(ms); return p.y + '-' + p.mo + '-' + p.d; };
   const pickL = a => a[Math.floor(Math.random() * a.length)];
-  function morning(early) {
+  function morning(early) { try { tudAway(); } catch (e) {}
     if (!S.night || busy) return; busy = true;
     const n = S.night, now = Date.now(), dawn = !n.test && now < n.e && hourOf(now) >= 5, nGt = n.test ? 8 * 3600 : dawn ? Math.max(0, (n.e - n.s) / 1000 * spd()) : Math.max(0, Math.min(S.gt - n.gt0, (Math.min(now, n.e) - n.s) / 1000 * spd()));
     S.night = null; S.nightAsk = { next: now + ASK_AGAIN };
@@ -3354,6 +3354,20 @@ function rearUI() {
     save(); try { hud(); } catch (e) {} busy = false; showMorning(); renderBar();
   }
   // a jelentés alján: mi nem dolgozott éjjel, és miért
+  // tudás akkor is gyűlik, ha a játék zárva van: nappal teljes, éjjel fél sebességgel
+  const nightMs = (a, b) => { let t = 0; for (let x = a; x < b; x += 5 * 60e3) { const y = Math.min(b, x + 5 * 60e3); if (isNight((x + y) / 2)) t += y - x; } return t; };
+  function tudAway() {
+    if (!S || !awayDone) return; const now = Date.now(), last = S.tudT || 0; S.tudT = now;
+    if (!last || now - last < (S.night ? 0 : 120e3)) return; // nyitott játéknál napközben a műhelyek maguk termelnek
+    const span = Math.min(now - last, 36 * 3600e3), nMs = nightMs(now - span, now), eff = ((span - nMs) + nMs * 0.5) / 1000 * spd();
+    const list = S.buildings.filter(b => { const d = DEF[b.type]; return d && d.prod && d.prod.tudas && Object.keys(d.prod).length === 1 && !off(b); });
+    if (!list.length) return; const before = S.res.tudas || 0, keepSfx = sfxCollect, keepToast = toast;
+    try { sfxCollect = () => {}; toast = () => {}; list.forEach(b => { const T = bTime(b); if (!T) return; b.tudR = (b.tudR || 0) + eff; let c = Math.floor(b.tudR / T); b.tudR -= c * T; c = Math.min(c, 400); for (let k = 0; k < c; k++) collect(b); }); } finally { sfxCollect = keepSfx; toast = keepToast; }
+    const got = Math.round((S.res.tudas || 0) - before); if (got <= 0) return;
+    S.tudAway = (S.tudAway || 0) + got; save();
+    if (!S.morningMsg && !S.night) { keepToast(trf('Amíg távol voltál, az iskolák és a nyomdák +{0} tudást gyűjtöttek.', S.tudAway)); S.tudAway = 0; }
+  }
+  setInterval(() => { try { tudAway(); } catch (e) {} }, 20e3);
   function whyHtml(m) {
     const w = m.why || {}, rows = Object.keys(w).map(r => `${Object.entries(w[r]).map(([n, c]) => (c > 1 ? c + ' ' : '') + n).join(', ')} <i>(${tr(r)})</i>`);
     if (m.full) rows.unshift(tr('A magtár tele volt, ezért a fölös termény pénzzé vált'));
@@ -3365,10 +3379,10 @@ function rearUI() {
     modal(`${X_BTN}<div class="inner hvn">
       <span class="eyebrow">${tr(m.early ? 'KORAI ÉBRESZTŐ' : m.late ? 'KÉSŐI ÉBREDÉS' : 'ÚJ NAP VIRRADT')}</span><h2>${tr(m.early ? 'Ébresztő!' : m.late ? 'Jó reggelt, álomszuszék!' : 'Jó reggelt!')}</h2>
       <div class="samu-say"><img src="img/${G.img}_reggel.png" alt=""><div class="bubble"><b>${tr(G.name)}</b>${tr(m.line)}</div></div>
-      <div class="hvn-box"><b>${trf('Az éjszakai műszak termése · {0} óra', String(m.hrs).replace('.', ','))}</b><div class="hvn-chips">${Object.keys(m.got || {}).length ? split(m.got) : `<span class="muted">${tr('Az éjjel csend volt, egyik műhely sem dolgozott.')}</span>`}</div>${whyHtml(m)}</div>
+      <div class="hvn-box"><b>${trf('Az éjszakai műszak termése · {0} óra', String(m.hrs).replace('.', ','))}</b><div class="hvn-chips">${Object.keys(m.got || {}).length ? split(m.got) : `<span class="muted">${tr('Az éjjel csend volt, egyik műhely sem dolgozott.')}</span>`}</div>${whyHtml(m)}${S.tudAway ? `<div class="hvn-why"><b>${trf('Az iskolák és a nyomdák +{0} tudást gyűjtöttek', S.tudAway)}</b> <i>${tr('(nappal teljes, éjjel fél sebességgel)')}</i></div>` : ''}</div>
       ${m.ev ? `<div class="hvn-box ${m.ev.bad ? 'bad' : 'good'}"><b>${tr(m.ev.t)}</b><p>${tr(m.ev.x)}</p><div class="hvn-chips">${chips(m.extra || {})}</div></div>` : m.calm ? `<div class="hvn-box"><b>${tr('Csendes éjszaka')}</b><p>${tr(m.calm)}</p></div>` : ''}
       <div class="row" style="justify-content:flex-end"><button class="btn coral" type="button" id="hvnGo">${tr('Kezdődjön a nap!')}</button></div></div>`, '', 'nightmorning');
-    const ok = () => { S.morningMsg = null; save(); closeModal(); };
+    const ok = () => { S.morningMsg = null; S.tudAway = 0; save(); closeModal(); };
     $('hvnGo').onclick = ok; const x = $('modalRoot').querySelector('.close'); if (x) x.onclick = ok;
   }
   // délig az első belépéskor akkor is köszönünk, ha az éjszakai termést már máshol beszedted
