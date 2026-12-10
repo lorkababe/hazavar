@@ -6951,7 +6951,7 @@ function rearUI() {
   function greet() {
     if (!S.intro) return; const now = Date.now(), late = hourOf(now) >= 9; nlog('greet', snapSeen);
     // ha ma még nem volt éjszakai elszámolás, most pótoljuk: az utolsó látogatás óta eltelt éjszaka termése jár
-    if (!S.night && (!S.lastNight || S.lastNight.day !== dayKey(now))) { const seen = snapSeen || now - 14 * 3600e3, gap = lastNightIn(Math.min(seen, now - 60e3), now); if (gap && gap[1] - gap[0] >= 45 * 60e3) { S.nightChk = dayKey(now); startNight(gap[0]); S.night.e = gap[2]; morning(false); return; } }
+    if (!S.night && (!S.lastNight || S.lastNight.day !== dayKey(now))) { const seen = snapSeen || now - 14 * 3600e3, gap = lastNightIn(Math.min(seen, now - 60e3), now); if (gap && gap[1] - gap[0] >= 45 * 60e3) { S.nightChk = dayKey(now); startNight(gap[0]); S.night.e = gap[2]; if (!isNight(now)) morning(false); return; } }
     S.nightChk = dayKey(now); if (hourOf(now) >= 12) { save(); return; }
     S.greetDay = dayKey(now); save(); const ln = S.lastNight && S.lastNight.day === dayKey(now) ? S.lastNight : null;
     modal(`${X_BTN}<div class="inner hvn">
@@ -6989,7 +6989,7 @@ function rearUI() {
     if (S.night) {
       // hajnalban (5 és 7 között), ha játszol, már felkel a város; és ha egy másik gépről régi éjszaka maradt itt, azt is lezárjuk
       const h = hourOf(now), stale = now > (S.night.e || 0) + 3600e3;
-      if (!S.night.test && (!isNight(now) || (h >= 5 && h < NIGHT_TO) || stale) && vis && !openModal) morning(false);
+      if (!S.night.test && (!isNight(now) || stale) && vis && !openModal) morning(false); // 7 előtt csak az Ébresztő gombbal kel fel a város
       renderBar(); return;
     }
     if (!isNight(now)) { if (S.nightAsk) S.nightAsk = null;
