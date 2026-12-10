@@ -1135,7 +1135,7 @@ function collect(b) {
   const d = DEF[b.type]; const m = mood().mult; const [bw, bh] = dimsB(b); const [tx, ty] = tileTop(b.i + bw / 2, b.j + bh / 2);
   let k = 0;
   Object.entries(d.prod).forEach(([r, v]) => {
-    let n = r === 'kovako' || r === 'tudas' || RES[r].good ? v * bMul(b) * (r === 'tudas' ? lawMul('tudas', b) : 1) : Math.round(v * bMul(b) * (b.type === 'gazda' && S.techs.eke ? 1.25 : 1) * (b.type === 'gazda' && S.council === 'gazda' ? 1.25 : 1) * (r === 'termeny' ? 1 + relics().reduce((a, x) => a + (x.term || 0), 0) : 1) * m * lendMult() * lawMul(r, b) * (r === 'penz' ? 1 + relics().reduce((a, x) => a + (x.penz || 0), 0) : 1) * (r === 'penz' && S.home === 'duna' ? 1.1 : 1) * (r === 'termeny' && S.home === 'tisza' ? 1.1 : 1) * auraMul(b, r) * gbResMul(r));
+    let n = r === 'kovako' || r === 'tudas' || RES[r].good ? v * bMul(b) * (r === 'tudas' ? lawMul('tudas', b) : 1) * gbResMul(r) : Math.round(v * bMul(b) * (b.type === 'gazda' && S.techs.eke ? 1.25 : 1) * (b.type === 'gazda' && S.council === 'gazda' ? 1.25 : 1) * (r === 'termeny' ? 1 + relics().reduce((a, x) => a + (x.term || 0), 0) : 1) * m * lendMult() * lawMul(r, b) * (r === 'penz' ? 1 + relics().reduce((a, x) => a + (x.penz || 0), 0) : 1) * (r === 'penz' && S.home === 'duna' ? 1.1 : 1) * (r === 'termeny' && S.home === 'tisza' ? 1.1 : 1) * auraMul(b, r) * gbResMul(r));
     if (r === 'termeny') { const room = Math.max(0, termCap() - S.res.termeny); if (n > room) { const p = Math.floor((n - room) / 5); if (p > 0) { S.res.penz += p; floatText(tx, ty - 92 - k * 22, '+' + p + ' ' + RES.penz.name, '#F5C542'); } n = room; } }
     S.res[r] = (S.res[r] || 0) + n; if (r === 'kovako') S.stats.kovako += n; if (r === 'bor') S.stats.bor = (S.stats.bor || 0) + n; if (r === 'penz') S.earned = (S.earned || 0) + n;
     floatText(tx, ty - 70 - k * 22, '+' + n + ' ' + RES[r].name, r === 'kovako' || RES[r].good ? '#7FE0D2' : '#F5C542'); k++;
@@ -7379,6 +7379,18 @@ const GBC = {
     desc: 'A Thurzó család kereskedőháza Besztercebányán, árkádos udvarral és rézből készült szélkakassal. A Thurzók és a Fuggerek rézvagyona olyan nagy volt, hogy a király is tőlük kért kölcsön. Aranyforintot és Pénzt ad, szintenként egyre többet.' }
 };
 const MINE = Object.keys(GBC).filter(k => GBC[k].era <= CUR_ERA);
+// a nevezetes épület a mostani korszak legjobb épületeihez mérve termel: már az első szinten másfélszer annyit ad egy mezőre, mint a legjobb sima épület, a 10. szinten hatszor annyit
+// a Hírnév és a Tudás lassabban nő, mert azzal szintezel és kutatsz; és minden szint +1% fő terméket ad az egész városnak
+(function () {
+  const best = {};
+  Object.entries(DEF).forEach(([k, d]) => { if (!d || !d.prod || d.gb || d.input || k === 'fo' || !d.time || d.time > 3600) return; let t = 1; try { const w = dimsT2(k, 0); t = w[0] * w[1]; } catch (e) { t = (d.size || 1) * (d.size || 1); } Object.entries(d.prod).forEach(([r, v]) => { const x = v / t; if (!(best[r] >= x)) best[r] = x; }); });
+  const nice = x => { if (x < 20) return Math.round(x); const p = Math.pow(10, Math.floor(Math.log10(x)) - 1); return Math.round(x / p) * p; };
+  MINE.forEach(id => { const g = GBC[id], t = g.size * g.size, m = {}; g.main = (g.base.prod || {}).penz ? 'penz' : Object.keys(g.base.prod || {})[0];
+    Object.entries(g.base.prod || {}).forEach(([r, v]) => {
+      if (r === 'hirnev' || r === 'tudas') { g.base.prod[r] = v * 2; m[r] = 0.3; return; }
+      const per = (g.time || 3600) / 3600; g.base.prod[r] = Math.max(v, nice(1.5 * t * (best[r] || 0) * Math.max(1, per))); m[r] = 0.5; });
+    g.per.m = m; });
+})();
 // ---------- közös tár: szint, tervrajz, beszállók ----------
 let R; try { R = JSON.parse(localStorage.getItem(GBK) || 'null'); } catch (e) { R = null; }
 R = R || {}; R.tr = R.tr || {}; R.lv = R.lv || {}; R.built = R.built || {}; R.freeGot = R.freeGot || {}; R.bots = R.bots || {}; R.log = R.log || [];
@@ -7395,7 +7407,8 @@ if (DEF.palota1) {
 // ---------- hatás szintenként ----------
 function fx(id, l) {
   const g = GBC[id], o = { hang: (g.base.hang || 0) + (g.per.hang || 0) * l, def: (g.base.def || 0) + (g.per.def || 0) * l, pop: (g.base.pop || 0) + (g.per.pop || 0) * l, prod: {} };
-  Object.entries(g.base.prod || {}).forEach(([k, v]) => { o.prod[k] = g.per.mul ? Math.round(v * (1 + g.per.mul * l)) : v + ((g.per.add || {})[k] || 0) * l; });
+  o.city = g.main ? { [g.main]: l } : {};
+  Object.entries(g.base.prod || {}).forEach(([k, v]) => { o.prod[k] = (g.per.m && g.per.m[k] != null) ? Math.round(v * (1 + g.per.m[k] * l)) : g.per.mul ? Math.round(v * (1 + g.per.mul * l)) : v + ((g.per.add || {})[k] || 0) * l; });
   return o;
 }
 const imgOf = id => { const g = GBC[id]; if (g.stages) return g.stages[Math.min(2, Math.max(0, lvl(id)))]; return (IMG[g.img] || !g.alt) ? g.img : g.alt; };
@@ -7409,7 +7422,7 @@ function apply() {
   });
 }
 // a régi bónuszok helyett most az épület maga ad többet
-try { gbHang = () => 0; } catch (e) {} try { gbDef = () => 0; } catch (e) {} try { gbResMul = () => 1; } catch (e) {}
+try { gbHang = () => 0; } catch (e) {} try { gbDef = () => 0; } catch (e) {} try { gbResMul = r => { let p = 0; MINE.forEach(id => { if (GBC[id].main === r && S.buildings.some(b => b.type === id && !b.ruined && !(b.until && S.gt < b.until))) p += lvl(id); }); return 1 + p / 100; }; } catch (e) {}
 // képek
 MINE.forEach(id => { const g = GBC[id]; [g.img, g.alt].concat(g.stages || []).filter(Boolean).forEach(n => { if (!IMG[n]) { try { imgNames.push(n + '.png'); loadOne(n + '.png'); } catch (e) {} } }); });
 apply();
@@ -7418,6 +7431,7 @@ const RN = k => (RES[k] && RES[k].name) || k;
 function fxChips(o, prev) {
   const ch = []; const d = (a, b) => prev ? a - b : a;
   Object.entries(o.prod).forEach(([k, v]) => { const x = d(v, prev ? prev.prod[k] || 0 : 0); if (x) ch.push(`<span class="gbc"><img src="img/${(RES[k] || {}).icon || 'ikon_hirnev'}.${(RES[k] || {}).file ? 'svg' : 'png'}" alt="">+${fmt(x)} ${RN(k)}</span>`); });
+  Object.entries(o.city || {}).forEach(([k, v]) => { const x = d(v, prev ? (prev.city || {})[k] || 0 : 0); if (x) ch.push(`<span class="gbc">🏙 +${x}% ${RN(k)} ${tr('az egész városban')}</span>`); });
   if (d(o.hang, prev && prev.hang)) ch.push(`<span class="gbc">😊 +${d(o.hang, prev && prev.hang)} ${tr('Hangulat')}</span>`);
   if (d(o.def, prev && prev.def)) ch.push(`<span class="gbc">🛡 +${d(o.def, prev && prev.def)} ${tr('Védelem')}</span>`);
   if (d(o.pop, prev && prev.pop)) ch.push(`<span class="gbc">👥 +${d(o.pop, prev && prev.pop)} ${tr('Lakos')}</span>`);
@@ -7460,7 +7474,7 @@ const _si = showInfo;
 showInfo = function (b) { cur = b && DEF[b.type] && DEF[b.type].gb && GBC[b.type] ? b.type : null; const r = _si.apply(this, arguments); try { if (cur) wireCard($('info'), () => showInfo(b)); } catch (e) {} return r; };
 gbHTML = function () { return cur ? miniHTML(cur) : ''; };
 // mennyi sima épületet vált ki: a legjobb hasonló épület óránkénti termelésével vetjük össze
-const REF = { budai_palota: ['nemesi_kuria', 'pop'], nandor: ['vashamor3', 'vas'], vezeri: ['kolostor', 'penz'], jak: ['kuria', 'penz'], visegrad: ['szanto', 'termeny'], palota1: ['kuria', 'pop'], pecs: ['kolostor', 'tudas'], diosgyor: ['vashamor3', 'vas'], kormoc: ['aranybanya3', 'arany'] };
+const REF = { budai_palota: ['nemesi_kuria', 'pop'], nandor: ['vashamor3', 'vas'], vezeri: ['kolostor', 'penz'], jak: ['kuria', 'penz'], visegrad: ['szanto', 'termeny'], palota1: ['kuria', 'pop'], pecs: ['kolostor', 'tudas'], diosgyor: ['vashamor3', 'vas'], kormoc: ['aranybanya3', 'arany'], thurzo_haz: ['cehhaz3', 'penz'], bakocz_kapolna: ['fekete_sereg3', 'hirnev'] };
 function worth(id) {
   try { const r = REF[id]; if (!r) return ''; const cand = [r[0], 'haromnyomasos_szanto', 'banyavaros1', 'polgarhaz'].find(t => DEF[t] && !DEF[t].gb && (r[1] === 'pop' ? DEF[t].pop : DEF[t].prod && DEF[t].prod[r[1]])); if (!cand) return '';
     const d = DEF[cand], o = fx(id, lvl(id)); let mine, ref;
