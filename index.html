@@ -2501,6 +2501,11 @@ function kickOut() {
     <button class="btn coral" type="button" id="nkHere">${T('Inkább itt játszom tovább')}</button></div>`;
   document.body.appendChild(el);
   document.getElementById('nkHere').onclick = () => location.reload();
+  // amint visszajössz ebbe az ablakba, magától betölti a legfrissebb állapotot, nem kell gombot nyomni
+  el.style.background = 'rgba(30,18,8,.55)'; el.firstElementChild.style.display = 'none';
+  let gone = false; const back = () => { if (gone) return; gone = true; location.reload(); };
+  const arm = () => { window.addEventListener('focus', back); document.addEventListener('visibilitychange', () => { if (!document.hidden) back(); }); el.addEventListener('pointerdown', back); window.addEventListener('keydown', back); };
+  setTimeout(arm, 1500); setTimeout(() => { if (!gone) el.firstElementChild.style.display = ''; }, 60000);
 }
 // felhőmentés: minden panelvar-* kulcs egy sor a saves táblában
 const nBld = v => { try { const d = JSON.parse(v); return d && Array.isArray(d.buildings) ? d.buildings.length : null; } catch (e) { return null; } };
