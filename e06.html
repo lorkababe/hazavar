@@ -6449,19 +6449,22 @@ function hjStation(i) {
 }
 function hjRew(st) { return scaleLoot(hjRew0(st), 0.2 + st.i * 0.01); }
 function hjRew0(st) { const r = { penz: amt(40 + st.i * 12) }; if (RES.hirnev) r.hirnev = 1 + Math.floor(st.sz / 2); if (st.k % 4 === 3) r.tudas = 1 + (st.sz > 1 ? 1 : 0); if (st.k === HJ_N - 1) r.penz += amt(200 + st.sz * 100); return r; }
+function hjGoods(st) { try { const L = Object.keys(RES).filter(k => RES[k].good && k !== 'kovako'); if (!L.length) return null; const e = hjEra(), f = [1, 1, 1.5, 2, 3, 4, 5, 6][e] || 6, n = Math.round((8 + st.i * 2.5) * f), h = hjHash(hjWeek() + st.i), a = L[h % L.length], b = L[(h >> 3) % L.length]; const c = {}; c[a] = n; if (b !== a) c[b] = Math.round(n * 0.6); return c; } catch (e) { return null; } }
 function hjPower() { return Math.max(1, myDef()) + (SOC.ally ? allyDef() : 0) + 4 + hjEra() * 2; }
 function hjChance(st) { return Math.max(0.3, Math.min(0.95, 0.5 + (hjPower() - st.need) / (st.need * 1.6))); }
 function hjWin(st, how) {
-  const H = hjState(), r = hjRew(st); giveR(r); H.st = st.i + 1; SOC.stats.hj = (SOC.stats.hj || 0) + 1;
+  const H = hjState(), r = hjRew(st), mul = window.__hjM || 1; window.__hjM = 1; if (mul !== 1) { Object.keys(r).forEach(k => { r[k] = Math.round(r[k] * mul); }); if (RES.hirnev) r.hirnev = (r.hirnev || 0) + 1; } giveR(r); H.st = st.i + 1; SOC.stats.hj = (SOC.stats.hj || 0) + 1;
   let extra = ''; if (st.k === HJ_N - 1 && typeof window.gbBonusTr === 'function') { const g = window.gbBonusTr(); if (g) extra = ' ' + TF('A zsákmányban egy tervrajz is volt: {0}', g); }
   log(TF('Hadjárat: {0}. {1}', how, resTxt(r)) + extra, 'portya'); toast(TF('{0}! {1}', how, resTxt(r)) + extra); sfxCollect(); commit(); showHj();
 }
-function hjLose(txt) { const H = hjState(); H.tries--; if (H.tries === HJ_MAXT - 1) H.tt = NOW(); log(TF('Hadjárat: {0}', txt), 'portya'); toast(txt); commit(); showHj(); }
+function hjLose(txt) { window.__hjM = 1; const H = hjState(); H.tries--; if (H.tries === HJ_MAXT - 1) H.tt = NOW(); log(TF('Hadjárat: {0}', txt), 'portya'); toast(txt); commit(); showHj(); }
 function hjAct(kind) {
   const H = hjState(); if (hjRest() || H.st >= HJ_N * 4) return; const st = hjStation(H.st);
-  if (kind === 'szeker') { if (!canPay(st.cost)) return; pay(st.cost); hjWin(st, TF('Utánpótlás érkezett, a {0} visszavonult', st.foe)); return; }
+  if (kind === 'szeker' || kind === 'veszt') { if (!canPay(st.cost)) return; pay(st.cost); window.__hjM = 1; hjWin(st, TF('Megvesztegetted a(z) {0} hadnagyát, és éjjel átengedtek', st.foe)); return; }
+  if (kind === 'alku') { const g = hjGoods(st); if (!g || !canPay(g)) return; pay(g); window.__hjM = 1; hjWin(st, TF('Alkut kötöttél, a(z) {0} a javakért cserébe szabad utat adott', st.foe)); return; }
+  if (kind === 'harc') { kind = st.kind === 'parbaj' ? 'parbaj' : 'csata'; window.__hjM = 1.3; }
   if (H.tries <= 0) { toast(T('Elfáradt a sereg. Pár óra múlva újra próbálhatod.')); return; }
-  if (kind === 'csata') { if (Math.random() < hjChance(st)) hjWin(st, TF('Legyőzted: {0}', st.foe)); else hjLose(TF('{0} most visszavert. Ha erősebb a védelmed, könnyebb lesz.', st.foe)); return; }
+  if (kind === 'csata') { if (Math.random() < hjChance(st)) hjWin(st, TF('Legyőzted: {0}', st.foe)); else { window.__hjM = 1; hjLose(TF('{0} most visszavert. Ha erősebb a védelmed, könnyebb lesz.', st.foe)); } return; }
   if (kind === 'parbaj') { hjDuel(st); }
 }
 function hjDuel(st) {
@@ -6563,15 +6566,16 @@ function showHj() {
   const team = H.st + (SOC.ally ? hjBots(H.wk) : 0), tier = team >= 100 ? 3 : team >= 60 ? 2 : team >= 30 ? 1 : 0;
   const nextT = H.tries < HJ_MAXT ? remain(H.tt + HJ_TT) : '';
   const path = Array.from({ length: HJ_N }, (_, k) => { const i = sz * HJ_N + k, s = hjStation(i); const c = i < cur ? 'done' : i === cur ? 'cur' : 'lock';
-    return `<div class="hjn ${c}" title="${esc(s.foe)}">${i < cur ? '✓' : { csata: '⚔️', szeker: '🛒', parbaj: '🎲' }[s.kind]}</div>`; }).join('<i class="hjl"></i>');
+    return `<div class="hjn ${c}" title="${esc(s.foe)}">${i < cur ? '✓' : { csata: '⚔️', szeker: '⚔️', parbaj: '🎲' }[s.kind]}</div>`; }).join('<i class="hjl"></i>');
   let act = '';
   if (rest) act = `<p><b>${T('Vasárnap pihen a sereg.')}</b> ${T('Hétfőn új hadjárat indul, és akkor kapjátok meg a közös jutalmat is.')}</p>`;
   else if (!st) act = `<p><b>${T('Mind a 32 állomást bevetted ezen a héten!')}</b> ${T('Hétfőn új hadjárat indul.')}</p>`;
-  else { const ch = Math.round(hjChance(st) * 100), r = hjRew(st);
-    act = `<div class="store-row" style="flex-direction:column;align-items:stretch;gap:8px"><b style="font-size:18px">${TF('{0}. állomás · {1}', cur + 1, st.foe)}</b>
-      <span>${st.kind === 'csata' ? TF('Csata. A sereged ereje {0}, az esélyed kb. {1}%. Ha elveszted, egy próbálkozás elmegy, de mást nem veszítesz.', hjPower(), ch) : st.kind === 'szeker' ? TF('Ide nem kard kell. Ha utánpótlást küldesz ({0}), az ellenfél harc nélkül visszavonul.', resTxt(st.cost)) : T('Párviadal. A két sereg bajnoka megküzd egymással, három kör kockadobással.')}</span>
-      <span style="font-size:13px">${TF('Jutalom: {0}', resTxt(r))}${st.k === HJ_N - 1 ? ' · ' + T('és egy tervrajz') : ''}</span>
-      <div>${st.kind === 'szeker' ? btn(T('Utánpótlást küldök'), 'data-hj="szeker"', canPay(st.cost), 'coral') : btn(st.kind === 'csata' ? T('Rohamra!') : T('Kiállok'), `data-hj="${st.kind}"`, H.tries > 0, 'coral', 'portya')}</div></div>`; }
+  else { const ch = Math.round(hjChance(st) * 100), r = hjRew(st), rb = Object.assign({}, r), g = hjGoods(st), duel = st.kind === 'parbaj'; Object.keys(rb).forEach(k => { rb[k] = Math.round(rb[k] * 1.3); }); if (RES.hirnev) rb.hirnev = (rb.hirnev || 0) + 1;
+    const opt = (ic, t, d, cost, rw, b) => `<div class="hjo"><div class="hjo-h"><span class="hjo-i">${ic}</span><b>${t}</b></div><p>${d}</p>${cost ? `<small class="hjo-c">${cost}</small>` : ''}<small class="hjo-r">${TF('Zsákmány {0}', resTxt(rw))}</small>${b}</div>`;
+    act = `<div class="hjst"><b style="font-size:18px">${TF('{0}. állomás · {1}', cur + 1, st.foe)}</b>${st.k === HJ_N - 1 ? `<span class="hjo-t">${T('A szakasz végén egy tervrajz is jár')}</span>` : ''}</div>
+      <div class="hjos">${opt(duel ? '🎲' : '⚔️', duel ? T('Párviadal') : T('Roham'), duel ? T('A bajnokod három kör kockadobásban megküzd az övékkel. Ha veszítesz, egy próbálkozás elmegy.') : TF('Nyílt csata. Az esélyed kb. {0}%. Ha veszítesz, egy próbálkozás elmegy, de mást nem.', ch), T('Ingyen, csak bátorság kell'), rb, btn(duel ? T('Kiállok') : T('Rohamra!'), 'data-hj="harc"', H.tries > 0, 'coral', 'portya'))}
+      ${g ? opt('🤝', T('Alku'), T('Leülsz tárgyalni. A javakért cserébe harc nélkül szabad utat adnak. Biztos, és nem fogy a próbálkozás.'), TF('Ára {0}', resTxt(g)), r, btn(T('Alkuszom'), 'data-hj="alku"', canPay(g), 'teal')) : ''}
+      ${opt('🪙', T('Vesztegetés'), T('Egy erszény a hadnagynak, egy szekér élelem a katonáinak, és éjjel nyitva marad a kapu. Biztos, és nem fogy a próbálkozás.'), TF('Ára {0}', resTxt(st.cost)), r, btn(T('Megvesztegetem'), 'data-hj="veszt"', canPay(st.cost), 'teal'))}</div>`; }
   modal(`${X_BTN}<div class="inner"><span class="eyebrow">${T('HETI HADJÁRAT')}</span><h2>${TF('{0}. szakasz · {1}', sz + 1, T(HJ_SZAK[sz]))}</h2>
     <p style="font-size:14px">${T('Hétfőtől szombatig nyitva, minden héten új. Négy szakasz, mindegyikben nyolc állomás. Nem kell mindennap jönnöd, a próbálkozások maguktól visszatöltődnek.')}</p>
     <div class="hjpath">${path}</div>
@@ -6583,7 +6587,7 @@ function showHj() {
 }
 { const _ah = allyHTML; allyHTML = function () { return hjCard() + _ah.apply(this, arguments); }; }
 document.addEventListener('click', e => { const t = e.target && e.target.closest && e.target.closest('#hjOpen'); if (!t) return; e.stopPropagation(); showHj(); }, true);
-{ const st = document.createElement('style'); st.textContent = '.hjpath{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:10px 0}.hjn{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;background:rgba(90,55,25,.12);box-shadow:inset 0 0 0 2px rgba(90,55,25,.25)}.hjn.done{background:#5E8C3A;color:#fff}.hjn.cur{background:#FFE7A8;box-shadow:inset 0 0 0 3px #C9893A;animation:hjP 1.2s infinite}.hjn.lock{opacity:.5}.hjl{width:10px;height:3px;background:rgba(90,55,25,.3);border-radius:2px}@keyframes hjP{50%{transform:scale(1.1)}}'; document.head.appendChild(st); }
+{ const st = document.createElement('style'); st.textContent = '.hjpath{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:10px 0}.hjn{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;background:rgba(90,55,25,.12);box-shadow:inset 0 0 0 2px rgba(90,55,25,.25)}.hjn.done{background:#5E8C3A;color:#fff}.hjn.cur{background:#FFE7A8;box-shadow:inset 0 0 0 3px #C9893A;animation:hjP 1.2s infinite}.hjn.lock{opacity:.5}.hjl{width:10px;height:3px;background:rgba(90,55,25,.3);border-radius:2px}.hjst{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:4px 0 10px}.hjo-t{font-size:13px;font-weight:800;color:#8A4A12}.hjos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px;margin-bottom:12px}.hjo{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:14px;background:rgba(255,246,226,.55);box-shadow:inset 0 0 0 2px rgba(150,100,50,.25)}.hjo-h{display:flex;align-items:center;gap:8px;font-size:18px}.hjo-i{font-size:24px}.hjo p{margin:0;font-size:14px;line-height:1.35;flex:1}.hjo-c{font-weight:800;color:#6A4520}.hjo-r{font-weight:800;color:#3F6A1E}.hjo .btn{width:100%;margin-top:4px}@keyframes hjP{50%{transform:scale(1.1)}}'; document.head.appendChild(st); }
 // a Beállítások hibajelentés gombja is a visszajelzés ablakot nyitja, ahol a hiba már benne van
 document.addEventListener('click', e => { const t = e.target && e.target.closest && e.target.closest('#sReport'); if (!t) return; e.stopPropagation(); e.preventDefault(); try { closeModal(); } catch (x) {} showFeedback(); }, true);
 })();
