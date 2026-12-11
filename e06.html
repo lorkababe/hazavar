@@ -5338,7 +5338,7 @@ const HOUR = 3600e3, DAY = 24 * HOUR;
 const today = () => new Date(NOW()).toDateString();
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
-const ERA_F = [1, 1.6, 2.5, 3.5, 5, 6.5][typeof CUR_ERA === 'number' ? CUR_ERA : 0] || 1;
+const ERA_F = [1, 1.6, 2.5, 3.5, 5, 6.5, 8, 10][typeof CUR_ERA === 'number' ? CUR_ERA : 0] || 1;
 const amt = n => Math.round(n * ERA_F);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const T = (x) => tr(x), TF = (x, ...a) => trf(x, ...a);
@@ -6445,11 +6445,12 @@ function hjState() {
 }
 function hjStation(i) {
   const sz = Math.floor(i / HJ_N), k = i % HJ_N, foes = HJ_FOE[hjEra()], kind = k === HJ_N - 1 ? 'csata' : ['csata', 'szeker', 'parbaj'][k % 3];
-  return { i, sz, k, kind, foe: foes[(i + sz) % foes.length], need: 4 + i * 1.2, cost: { penz: amt(60 + i * 20), termeny: amt(30 + i * 10) } };
+  return { i, sz, k, kind, foe: foes[(i + sz) % foes.length], need: 4 + i * 1.2, cost: (() => { let p = amt(60 + i * 20), t = amt(30 + i * 10); try { const h = hourlyProd(); p = Math.max(p, Math.round((h.penz || 0) * (0.2 + i * 0.01))); t = Math.max(t, Math.min(Math.round(termCap() * 0.4), Math.round((h.termeny || 0) * (0.1 + i * 0.005)))); } catch (e) {} return { penz: p, termeny: t }; })() };
 }
-function hjRew(st) { return scaleLoot(hjRew0(st), 0.2 + st.i * 0.01); }
-function hjRew0(st) { const r = { penz: amt(40 + st.i * 12) }; if (RES.hirnev) r.hirnev = 1 + Math.floor(st.sz / 2); if (st.k % 4 === 3) r.tudas = 1 + (st.sz > 1 ? 1 : 0); if (st.k === HJ_N - 1) r.penz += amt(200 + st.sz * 100); return r; }
-function hjGoods(st) { try { const L = Object.keys(RES).filter(k => RES[k].good && k !== 'kovako'); if (!L.length) return null; const e = hjEra(), f = [1, 1, 1.5, 2, 3, 4, 5, 6][e] || 6, n = Math.round((8 + st.i * 2.5) * f), h = hjHash(hjWeek() + st.i), a = L[h % L.length], b = L[(h >> 3) % L.length]; const c = {}; c[a] = n; if (b !== a) c[b] = Math.round(n * 0.6); return c; } catch (e) { return null; } }
+function hjRew(st) { const r = scaleLoot(hjRew0(st), 0.3 + st.i * 0.015); if (st.k === HJ_N - 1) { const h = hourlyProd(); r.penz += Math.round((h.penz || 0) * (1 + st.sz * 0.5)); } return r; }
+function hjRew0(st) { const r = { penz: amt(40 + st.i * 12) }; if (RES.hirnev) r.hirnev = 2 + st.sz * 2; if (st.k % 4 === 3) r.tudas = 2 + st.sz;
+  try { const h = hourlyProd(), g = Object.keys(RES).filter(k => RES[k].good && k !== 'kovako' && (h[k] || 0) > 0).sort((a, b) => h[b] - h[a]).slice(0, 3); if (g.length) r[g[hjHash(hjWeek() + 'g' + st.i) % g.length]] = 1; } catch (e) {} if (st.k === HJ_N - 1) r.penz += amt(200 + st.sz * 100); return r; }
+function hjGoods(st) { try { const L = Object.keys(RES).filter(k => RES[k].good && k !== 'kovako'); if (!L.length) return null; const e = hjEra(), f = [1, 1, 1.5, 2, 3, 4, 5, 6][e] || 6, n = Math.round((8 + st.i * 2.5) * f), h = hjHash(hjWeek() + st.i), a = L[h % L.length], b = L[(h >> 3) % L.length], hp = typeof hourlyProd === 'function' ? hourlyProd() : {}, q = k => Math.max(n, Math.round((hp[k] || 0) * (0.5 + st.i * 0.03))); const c = {}; c[a] = q(a); if (b !== a) c[b] = Math.round(q(b) * 0.6); return c; } catch (e) { return null; } }
 function hjPower() { return Math.max(1, myDef()) + (SOC.ally ? allyDef() : 0) + 4 + hjEra() * 2; }
 function hjChance(st) { return Math.max(0.3, Math.min(0.95, 0.5 + (hjPower() - st.need) / (st.need * 1.6))); }
 function hjWin(st, how) {
@@ -6574,8 +6575,8 @@ function showHj() {
     const opt = (ic, t, d, cost, rw, b) => `<div class="hjo"><div class="hjo-h"><span class="hjo-i">${ic}</span><b>${t}</b></div><p>${d}</p>${cost ? `<small class="hjo-c">${cost}</small>` : ''}<small class="hjo-r">${TF('Zsákmány {0}', resTxt(rw))}</small>${b}</div>`;
     act = `<div class="hjst"><b style="font-size:18px">${TF('{0}. állomás · {1}', cur + 1, st.foe)}</b>${st.k === HJ_N - 1 ? `<span class="hjo-t">${T('A szakasz végén egy tervrajz is jár')}</span>` : ''}</div>
       <div class="hjos">${opt(duel ? '🎲' : '⚔️', duel ? T('Párviadal') : T('Roham'), duel ? T('A bajnokod három kör kockadobásban megküzd az övékkel. Ha veszítesz, egy próbálkozás elmegy.') : TF('Nyílt csata. Az esélyed kb. {0}%. Ha veszítesz, egy próbálkozás elmegy, de mást nem.', ch), T('Ingyen, csak bátorság kell'), rb, btn(duel ? T('Kiállok') : T('Rohamra!'), 'data-hj="harc"', H.tries > 0, 'coral', 'portya'))}
-      ${g ? opt('🤝', T('Alku'), T('Leülsz tárgyalni. A javakért cserébe harc nélkül szabad utat adnak. Biztos, és nem fogy a próbálkozás.'), TF('Ára {0}', resTxt(g)), r, btn(T('Alkuszom'), 'data-hj="alku"', canPay(g), 'teal')) : ''}
-      ${opt('🪙', T('Vesztegetés'), T('Egy erszény a hadnagynak, egy szekér élelem a katonáinak, és éjjel nyitva marad a kapu. Biztos, és nem fogy a próbálkozás.'), TF('Ára {0}', resTxt(st.cost)), r, btn(T('Megvesztegetem'), 'data-hj="veszt"', canPay(st.cost), 'teal'))}</div>`; }
+      ${g ? opt('🤝', T('Alku'), T('Leülsz tárgyalni. A javakért cserébe harc nélkül szabad utat adnak. Biztos, és nem fogy a próbálkozás.'), TF('Ára {0}', resTxt(g).replace(/\+/g, '')), r, btn(T('Alkuszom'), 'data-hj="alku"', canPay(g), 'teal')) : ''}
+      ${opt('🪙', T('Vesztegetés'), T('Egy erszény a hadnagynak, egy szekér élelem a katonáinak, és éjjel nyitva marad a kapu. Biztos, és nem fogy a próbálkozás.'), TF('Ára {0}', resTxt(st.cost).replace(/\+/g, '')), r, btn(T('Megvesztegetem'), 'data-hj="veszt"', canPay(st.cost), 'teal'))}</div>`; }
   modal(`${X_BTN}<div class="inner"><span class="eyebrow">${T('HETI HADJÁRAT')}</span><h2>${TF('{0}. szakasz · {1}', sz + 1, T(HJ_SZAK[sz]))}</h2>
     <p style="font-size:14px">${T('Hétfőtől szombatig nyitva, minden héten új. Négy szakasz, mindegyikben nyolc állomás. Nem kell mindennap jönnöd, a próbálkozások maguktól visszatöltődnek.')}</p>
     <div class="hjpath">${path}</div>
