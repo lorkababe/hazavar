@@ -6841,7 +6841,7 @@ function rearUI() {
   function greet() {
     if (!S.intro) return; const now = Date.now(), late = hourOf(now) >= 9; nlog('greet', snapSeen);
     // ha ma még nem volt éjszakai elszámolás, most pótoljuk: az utolsó látogatás óta eltelt éjszaka termése jár
-    if (!S.night && (!S.lastNight || S.lastNight.day !== dayKey(now))) { const seen = snapSeen || now - 14 * 3600e3, gap = lastNightIn(Math.min(seen, now - 60e3), now); if (gap && gap[1] - gap[0] >= 45 * 60e3) { S.nightChk = dayKey(now); startNight(gap[0]); S.night.e = gap[2]; if (!isNight(now)) morning(false); return; } }
+    if (!S.night && (!S.lastNight || S.lastNight.day !== dayKey(now))) { const gap = lastNightIn(now - 20 * 3600e3, now); if (gap && gap[1] - gap[0] >= 45 * 60e3) { S.nightChk = dayKey(now); startNight(gap[0]); S.night.e = gap[2]; if (!isNight(now)) morning(false); return; } }
     S.nightChk = dayKey(now); if (hourOf(now) >= 12) { save(); return; }
     S.greetDay = dayKey(now); save(); const ln = S.lastNight && S.lastNight.day === dayKey(now) ? S.lastNight : null;
     modal(`${X_BTN}<div class="inner hvn">
@@ -9575,7 +9575,7 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
     $('dgOk').onclick = closeModal;
     // csak a város szerkezete megy bele, név és e-mail nem
     $('dgCopy').onclick = () => { const btn = $('dgCopy'), ta = $('dgTxt');
-      let txt = ''; try { txt = JSON.stringify({ era: typeof ERA !== 'undefined' ? ERA : '', gt: Math.round(S.gt), spd: S.speed, res: S.res, night: S.lastNight, b: S.buildings.map(b => { let w = 0, c = 0; try { w = working(b) ? 1 : 0; c = DEF[b.type] && DEF[b.type].road ? (connected(b) ? 1 : 0) : 2; } catch (e) {} return [b.type, Math.round(b.t0 || 0), b.until ? Math.round(b.until) : 0, b.fed === false ? 0 : 1, b.dry ? 1 : 0, b.ruined ? 1 : 0, w, c, (() => { try { return Math.round(bTime(b)); } catch (e) { return -1; } })()]; }) }); } catch (e) { txt = 'hiba: ' + e.message; }
+      let txt = ''; try { txt = JSON.stringify({ era: typeof ERA !== 'undefined' ? ERA : '', gt: Math.round(S.gt), spd: S.speed, res: S.res, night: S.lastNight, nlog: (() => { try { return JSON.parse(localStorage.getItem('hv-nlog') || '[]'); } catch (e) { return []; } })(), cur: S.night || null, b: S.buildings.map(b => { let w = 0, c = 0; try { w = working(b) ? 1 : 0; c = DEF[b.type] && DEF[b.type].road ? (connected(b) ? 1 : 0) : 2; } catch (e) {} return [b.type, Math.round(b.t0 || 0), b.until ? Math.round(b.until) : 0, b.fed === false ? 0 : 1, b.dry ? 1 : 0, b.ruined ? 1 : 0, w, c, (() => { try { return Math.round(bTime(b)); } catch (e) { return -1; } })()]; }) }); } catch (e) { txt = 'hiba: ' + e.message; }
       ta.value = txt; ta.hidden = false; ta.select();
       const ok = () => { btn.textContent = tr('Kimásolva, illeszd be a chatbe'); };
       try { navigator.clipboard.writeText(txt).then(ok, () => { try { document.execCommand('copy'); ok(); } catch (e) {} }); } catch (e) { try { document.execCommand('copy'); ok(); } catch (x) {} } };
