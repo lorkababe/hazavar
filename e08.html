@@ -1133,7 +1133,7 @@ function clampCam() {
   if (vw >= BGW) camX = (BGW - vw) / 2; else camX = Math.min(Math.max(0, camX), BGW - vw);
   // a fejléc és az alsó menü alá is be lehet húzni a térképet, hogy semmit ne takarjanak
   const pt = (($('top') && $('top').offsetHeight) || 0) / scale, pb = (Math.max(($('nav') && !$('nav').hidden && $('nav').offsetHeight) || 0, ($('drawer') && !$('drawer').hidden && $('drawer').offsetHeight) || 0) + 24) / scale;
-  camY = Math.min(Math.max(0, camY), Math.max(0, BGH - vh)); void pt; void pb;
+  camY = Math.min(Math.max(-pt, camY), Math.max(-pt, BGH - vh + pb));
 }
 function centerOn(bx, by) { camX = bx - W / scale / 2; camY = by - H / scale / 2; clampCam(); }
 let zBand = null, drawerChk = 0, drawerSig = '';
@@ -9540,7 +9540,9 @@ const ZONES = {
 ['e08_zaszlo_kiralyi', 'e08_zaszlo_torok', 'e08_zaszlo_erdely', 'e08_hatar_palank', 'e08_hatar_ko', 'e08_hatar_orseg', 'e08_hatar_tug', 'e08_hatar_erdely'].forEach(n => { if (!imgNames.includes(n + '.png')) { imgNames.push(n + '.png'); loadOne(n + '.png'); } });
 // a határ a városháza közepén megy át: balra fent a Királyi rész, jobbra Erdély, lent a Hódoltság
 function zc() { if (S && Array.isArray(S.zc)) return S.zc; const fo = S && S.buildings.find(b => b.type === 'fo'); const c = fo ? [fo.i + 1, fo.j + 1] : [9, 9]; if (S) S.zc = c; return c; }
-function zoneAt(i, j) { const [ci, cj] = zc(); return i < ci ? 'K' : j < cj ? 'E' : 'H'; }
+// a határ nem szögegyenes: lágyan kanyarog, mint a valódi határok
+const wigK = y => 2.6 * Math.sin(y * 0.33 + 0.8) + 1.1 * Math.sin(y * 0.71 + 2.1), wigE = x => 2.4 * Math.sin(x * 0.36 + 1.7) + 1.0 * Math.sin(x * 0.77 + 0.3);
+function zoneAt(i, j) { const [ci, cj] = zc(); return i + 0.5 < ci + wigK(j + 0.5) ? 'K' : j + 0.5 < cj + wigE(i + 0.5) ? 'E' : 'H'; }
 function zoneOfB(b) { if (!b || b.type === 'fo') return null; const [w, h] = dimsB(b); return zoneAt(Math.floor(b.i + w / 2 - 0.01), Math.floor(b.j + h / 2 - 0.01)); }
 const unified = () => !!(S && S.unified);
 // a rész saját épülete csak a saját részébe kerülhet
@@ -9553,10 +9555,18 @@ function buildBorders() {
   const [ci, cj] = zc(), fo = S.buildings.find(b => b.type === 'fo'); const sig = ci + ',' + cj + ':' + (fo ? fo.i + ',' + fo.j : '') + ':' + (S.lots || []).length; if (borderSig === sig && borderSegs) return borderSegs; borderSig = sig;
   const land = (i, j) => (inGrid(i, j) || LANDSET.has(i + ',' + j)) && !(typeof wetTile === 'function' && wetTile(i, j));
   const inFo = (i, j) => fo && i >= fo.i && i < fo.i + 3 && j >= fo.j && j < fo.j + 3;
-  const segs = [];
-  for (let j = -30; j < 56; j++) { const a = [ci - 1, j], b = [ci, j]; if (!land(...a) || !land(...b) || inFo(...a) || inFo(...b)) continue; segs.push({ x0: tileTop(ci, j), x1: tileTop(ci, j + 1), kind: j < cj ? 'KE' : 'KH', d: 'j', n: j - cj }); }
-  for (let i = ci; i < 56; i++) { const a = [i, cj - 1], b = [i, cj]; if (!land(...a) || !land(...b) || inFo(...a) || inFo(...b)) continue; segs.push({ x0: tileTop(i, cj), x1: tileTop(i + 1, cj), kind: 'EH', d: 'i', n: i - ci }); }
-  borderSegs = segs; return segs;
+  // a határvonalat közvetlenül a kanyargó görbéből rajzoljuk, így sima, nem lépcsős
+  const runs = []; const push = (kind, pts) => { if (pts.length < 6) return; const P = pts.map(([x, y]) => tileTop(x, y)); const d = pts.map(([x, y]) => Math.hypot(x - ci, y - cj)); runs.push({ kind, P, near: d.indexOf(Math.min(...d)) / (pts.length - 1) }); };
+  const ok = (x, y) => land(Math.floor(x), Math.floor(y)) && land(Math.floor(x - 0.5), Math.floor(y)) && land(Math.floor(x + 0.5), Math.floor(y)) && !inFo(Math.floor(x), Math.floor(y)) && !inFo(Math.floor(x - 1), Math.floor(y));
+  let cur = [], ck = null;
+  for (let y = -30; y <= 56; y += 0.2) { const x = ci + wigK(y), kind = y < cj + wigE(x) ? 'KE' : 'KH';
+    if (!ok(x, y) || (ck && kind !== ck)) { push(ck, cur); cur = []; ck = null; if (!ok(x, y)) continue; } ck = kind; cur.push([x, y]); }
+  push(ck, cur); cur = [];
+  for (let x = -30; x <= 56; x += 0.2) { const y = cj + wigE(x); const inH = x > ci + wigK(y);
+    const okE = inH && land(Math.floor(x), Math.floor(y)) && land(Math.floor(x), Math.floor(y - 0.5)) && land(Math.floor(x), Math.floor(y + 0.5)) && !inFo(Math.floor(x), Math.floor(y)) && !inFo(Math.floor(x), Math.floor(y - 1));
+    if (!okE) { push('EH', cur); cur = []; continue; } cur.push([x, y]); }
+  push('EH', cur);
+  borderSegs = runs; return runs;
 }
 function drawZones() {
   if (unified() || !S) return; const segs = buildBorders(); const t = tool && DEF[tool.type] && DEF[tool.type].zone;
@@ -9564,27 +9574,22 @@ function drawZones() {
   ctx.save();
   areaTiles().forEach(([i, j]) => { const z = zoneAt(i, j); const a = t ? (z === t ? 0.2 : 0.05) : 0.07; diamond(i, j, 1, 'rgba(' + ZONES[z].tint + ',' + a + ')', null); });
   ctx.restore();
-  // a határ festett vonal, mint egy régi térképen: lágy színes sáv és rajta szaggatott tusvonal
-  const glow = { KH: '200,120,60', KE: '120,140,200', EH: '200,150,90' };
-  ['KH', 'KE', 'EH'].forEach(kind => { const ss = segs.filter(s => s.kind === kind).sort((a, b) => a.n - b.n); if (!ss.length) return;
-    const runs = []; let cur = null; ss.forEach(s => { if (cur && Math.hypot(cur[cur.length - 1][0] - s.x0[0], cur[cur.length - 1][1] - s.x0[1]) < 2) cur.push(s.x1); else if (cur && Math.hypot(cur[0][0] - s.x1[0], cur[0][1] - s.x1[1]) < 2) cur.unshift(s.x0); else { cur = [s.x0, s.x1]; runs.push(cur); } });
-    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    runs.forEach(r => { const path = () => { ctx.beginPath(); ctx.moveTo(...r[0]); r.slice(1).forEach(p => ctx.lineTo(...p)); };
-      path(); ctx.strokeStyle = 'rgba(' + glow[kind] + ',.22)'; ctx.lineWidth = 16; ctx.stroke();
-      path(); ctx.strokeStyle = 'rgba(255,244,220,.35)'; ctx.lineWidth = 5; ctx.stroke();
-      path(); ctx.setLineDash([18, 12]); ctx.strokeStyle = 'rgba(70,42,20,.7)'; ctx.lineWidth = 2.5; ctx.stroke(); ctx.setLineDash([]); });
-    ctx.restore(); });
+  // a határ festett vonal, mint egy régi térképen: széles színes sáv, világos szegély és szaggatott tusvonal
+  const glow = { KH: '196,92,40', KE: '70,110,190', EH: '214,150,50' };
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  segs.forEach(r => { const path = () => { ctx.beginPath(); ctx.moveTo(...r.P[0]); r.P.slice(1).forEach(p => ctx.lineTo(...p)); };
+    path(); ctx.strokeStyle = 'rgba(' + glow[r.kind] + ',.38)'; ctx.lineWidth = 40; ctx.stroke();
+    path(); ctx.strokeStyle = 'rgba(255,246,226,.55)'; ctx.lineWidth = 7; ctx.stroke();
+    path(); ctx.setLineDash([22, 14]); ctx.strokeStyle = 'rgba(' + glow[r.kind].split(',').map(v => Math.round(v * 0.45)).join(',') + ',.9)'; ctx.lineWidth = 4.5; ctx.stroke(); ctx.setLineDash([]); });
+  ctx.restore();
 }
 // a határjelek (őrtorony, lófarkas tug, erdélyi címeres oszlop) a sor elején, mélységben az épületekkel együtt rajzolódnak
 function borderProps() {
-  if (unified() || !S) return []; const segs = buildBorders(), out = [];
-  const pick = (kind, f) => segs.filter(s => s.kind === kind).sort((a, b) => Math.abs(a.n) - Math.abs(b.n)).filter(f);
-  const kh = pick('KH', () => true), ke = pick('KE', () => true), eh = pick('EH', () => true);
-  if (kh[0]) out.push({ s: kh[0], img: 'e08_hatar_orseg', k: 1.15 });
-  kh.filter((s, k) => k && k % 6 === 0).forEach(s => out.push({ s, img: 'e08_hatar_tug', k: 0.7 }));
-  if (ke[0]) out.push({ s: ke[0], img: 'e08_hatar_erdely', k: 0.75 });
-  ke.filter((s, k) => k && k % 7 === 0).forEach(s => out.push({ s, img: 'e08_hatar_erdely', k: 0.6 }));
-  eh.filter((s, k) => k % 7 === 3).forEach(s => out.push({ s, img: 'e08_hatar_tug', k: 0.6 }));
+  if (unified() || !S) return []; const out = [];
+  const IM = { KH: ['e08_hatar_orseg', 'e08_hatar_tug'], KE: ['e08_hatar_erdely', 'e08_hatar_erdely'], EH: ['e08_hatar_tug', 'e08_hatar_tug'] };
+  buildBorders().forEach(r => { const n = r.P.length, first = Math.round(r.near * (n - 1));
+    out.push({ s: { x0: r.P[first] }, img: IM[r.kind][0], k: r.kind === 'KH' ? 1.1 : 0.72 });
+    const step = 40; for (let k = first + step; k < n; k += step) out.push({ s: { x0: r.P[k] }, img: IM[r.kind][1], k: 0.6 }); for (let k = first - step; k >= 0; k -= step) out.push({ s: { x0: r.P[k] }, img: IM[r.kind][1], k: 0.6 }); });
   return out;
 }
 function drawBorderProps() { borderProps().forEach(p => { const im = IMG[p.img]; if (!im) return; const x = p.s.x0[0], y = p.s.x0[1]; const h = TH * 2.4 * p.k, w = h * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, x - w / 2, y - h + 6, w, h); }); }
