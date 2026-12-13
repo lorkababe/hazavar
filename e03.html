@@ -6894,6 +6894,8 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
     return { out, dead };
   }
   // szigorú bekötés: az épület oldala közvetlenül egy, a főépülethez csatlakozó útra néz
+  const wantRoad = t => { const d = DEF[t] || {}; return !!(d.road || d.gb || d.prod || d.cat === 'lak' || (d.size || 1) >= 2); };
+  const faces = c => { if (!connCache) computeConn(); const [w, h] = dB(c); for (let a = 0; a < w; a++) { if (connCache.has(K(c.i + a, c.j - 1)) || connCache.has(K(c.i + a, c.j + h))) return true; } for (let q = 0; q < h; q++) { if (connCache.has(K(c.i - 1, c.j + q)) || connCache.has(K(c.i + w, c.j + q))) return true; } return false; };
   const touch = c => { if (!connCache) computeConn(); if (!STRICT) return connected(c); const [w, h] = dB(c); for (let a = 0; a < w; a++) { if (connCache.has(K(c.i + a, c.j - 1)) || connCache.has(K(c.i + a, c.j + h))) return true; } for (let q = 0; q < h; q++) { if (connCache.has(K(c.i - 1, c.j + q)) || connCache.has(K(c.i + w, c.j + q))) return true; } return false; };
   let OC = null; const inv = () => { OC = null; };
   // három cél: tomor = a legkevesebb üres kocka, jov = a legtöbb termelés, gazd = jó termelés a legkevesebb új kiadással
@@ -6917,7 +6919,7 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
     const score = b => { let s = 0; placed.forEach(x => { s += f(x, b) + f(b, x); });
       const [w, h] = dB(b); let touch = 0; const m = occ();
       for (let p = -1; p <= w; p++) for (let q = -1; q <= h; q++) { if (p >= 0 && p < w && q >= 0 && q < h) continue; const k = K(b.i + p, b.j + q); if (m[k] || S.roads[k] || !ownSet.has(k)) touch++; }
-      const W = WT[MODE]; return s * W.a + touch * W.t - Math.hypot(b.i + w / 2 - fo.i - fw / 2, b.j + h / 2 - fo.j - fh / 2) * W.d; };
+      const W = WT[MODE]; return s * W.a + touch * W.t + (faces(b) ? W.t * 1.0 : 0) - Math.hypot(b.i + w / 2 - fo.i - fw / 2, b.j + h / 2 - fo.j - fh / 2) * W.d; };
     const put = (b, p) => { b.i = p.i; b.j = p.j; b.rot = p.rot; S.buildings.push(b); placed.push(b); inv(); };
     const tryPlace = (b, roadOk) => { let best = null, lim = Infinity;
       for (const [i, j, dd] of ownD) { if (dd > lim) break; for (const rot of rotsOf(b.type)) {
@@ -6987,11 +6989,15 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
     connCache = null; computeConn(); inv();
     S.buildings.slice().forEach(b => { if (b.type === 'fo' || !needRoad(b.type) || touch(b)) return; const p = pathFrom(b, 80); if (p) { lay(p); if (touch(b)) return; }
       if ((DEF[b.type] || {}).gb) return; S.buildings = S.buildings.filter(x => x !== b); const k = placed.indexOf(b); if (k >= 0) placed.splice(k, 1); last.push(b); inv(); });
+    // 7b. szépítés: akinek nincs utcája, kap egy rövid becsatlakozót, ha belefér
+    connCache = null; computeConn();
+    S.buildings.slice().forEach(b => { if (b.type === 'fo' || !wantRoad(b.type) || faces(b)) return; const p = pathFrom(b, 30); if (p && p.length) lay(p); });
+    const noStreet = S.buildings.filter(b => b.type !== 'fo' && wantRoad(b.type) && !faces(b)).length;
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; S.buildings.forEach(b => { const [w, h] = dB(b); x0 = Math.min(x0, b.i); y0 = Math.min(y0, b.j); x1 = Math.max(x1, b.i + w); y1 = Math.max(y1, b.j + h); });
     const m = occ(); let empty = 0; own.forEach(([i, j]) => { if (i >= x0 && i < x1 && j >= y0 && j < y1 && !m[K(i, j)]) empty++; });
     const roadsN = Object.keys(S.roads).length, gbLost = last.filter(b => (DEF[b.type] || {}).gb).length;
     const pm = measure(), rsK = Object.keys(Object.assign({}, pm.out, before ? before.out : {})); let prodN = 0; rsK.forEach(r => { prodN += (pm.out[r] || 0) / Math.max(1e-9, (before && before.out[r]) || pm.out[r] || 1); }); prodN = rsK.length ? prodN / rsK.length : 1;
-    const extraR = Math.max(0, roadsN - roadItems.length), base = gbLost * 1e6 + last.length * 1000 + pm.dead * 500;
+    const extraR = Math.max(0, roadsN - roadItems.length), base = gbLost * 1e6 + last.length * 1000 + pm.dead * 500 + noStreet * 60;
     const cost = MODE === 'tomor' ? base + empty + roadsN * 0.5 : MODE === 'jov' ? base - prodN * 1000 + empty * 0.05 : base - prodN * 300 + extraR * 8 + empty * 0.3;
     return { SP, cost, pos: S.buildings.map(b => [b, b.i, b.j, b.rot || 0]), roads: Object.assign({}, S.roads), last: last.slice(), placedN: placed.length };
     };
