@@ -467,7 +467,7 @@ textarea.pin{resize:vertical;min-height:70px;font-weight:700}
       <div><b id="pName">Törzsfő</b><small>8. korszak</small></div>
     </div>
     <div class="res" title="Pénz. Minden évben új pénzt vernek, és a régit be kell váltani, persze kicsit kevesebbre. Ez a kamara haszna."><img src="img/e03_ikon_penz.png" alt="Pénz (dénár)"><span><span class="num" id="rPenz">0</span><span class="lbl">Pénz · dénár</span></span></div>
-    <div class="res" title="Termény (a raktár legfeljebb 1 000-et tart)"><img src="img/ikon_termeny.png" alt="Termény"><span><span class="num" id="rTerm">0</span><span class="cap" id="rCap"> / 1 000</span><span class="lbl">Termény</span></span></div>
+    <div class="res" title="Termény (a raktárad mérete a szám mellett látszik)"><img src="img/ikon_termeny.png" alt="Termény"><span><span class="num" id="rTerm">0</span><span class="cap" id="rCap"> / 1 000</span><span class="lbl">Termény</span></span></div>
     <div class="res" title="Tudás, magától gyűlik és a kutatáshoz kell"><img src="img/ikon_tudas.png" alt="Tudás"><span><span class="num" id="rTud">0</span><span class="lbl">Tudás</span></span></div>
     <div class="res kincs" id="rJavak" role="button" tabindex="0" title="Fa és a többi jószág. Koppints rá, és a Raktárban mindet látod." style="cursor:pointer"><img src="img/e04_ikon_fa.png" alt="Fa"><span><span class="num" id="rKov">0</span><span class="lbl">Fa</span></span></div><div class="res jvchip" id="rGoods" role="button" tabindex="0" title="Javak. Koppints rá, és a Raktárban mindet látod." style="cursor:pointer"><div class="jv-more" id="rJvMore"></div></div>
     <div class="nep"><div class="res pop" title="Lakosok (szabad / összes)">
@@ -654,14 +654,14 @@ const DEF = {
   agyuonto1: { name: 'Ágyúöntő', size: 2, img: 'e06_agyuonto1', cat: 'ved', cost: { penz: 900, fa: 40, vas: 10 }, workers: 2, def: 2, input: { vas: 2 }, prod: { hirnev: 1 }, time: 30 * M, bt: 40 * M, road: true, modes: true, up: 'agyuonto2', upT: 3 * H1, aura: { r: 2, mul: -0.1, to: 'lak', txt: 'a közeli házak 10%-kal kevesebbet adnak, mert füstöl' }, desc: 'Agyagkemence, öntőgödör, hűlő bronzcső. A tüzérség ekkor még új dolog, Hunyadi és Mátyás is sokat adott rá.' },
   agyuonto2: { old: 1, line: 'agyuonto1', lvl: 2, name: 'Bronzöntő műhely', size: 2, img: 'e06_agyuonto2', cat: 'ved', cost: { penz: 1600, fa: 50, vas: 16 }, workers: 2, def: 4, input: { vas: 3 }, prod: { hirnev: 2 }, time: 30 * M, road: true, modes: true, up: 'agyuonto3', upT: 5 * H1, aura: { r: 2, mul: -0.1, to: 'lak', txt: 'a közeli házak 10%-kal kevesebbet adnak, mert füstöl' }, desc: 'Nagyobb kemence, két ágyú a kocsin, az öntőmester bőrkötényben.' },
   agyuonto3: { old: 1, line: 'agyuonto1', lvl: 3, name: 'Királyi ágyúöntő', size: 2, img: 'e06_agyuonto3', cat: 'ved', cost: { penz: 2600, fa: 70, vas: 24, forint: 6 }, workers: 3, def: 6, input: { vas: 4 }, prod: { hirnev: 3 }, time: 30 * M, road: true, modes: true, aura: { r: 2, mul: -0.1, to: 'lak', txt: 'a közeli házak 10%-kal kevesebbet adnak, mert füstöl' }, desc: 'Füstölő kémény, óriás bombarda, gúlába rakott ágyúgolyók. A mester büszke, a szomszédok kevésbé.' },
-  konyvtar1: { name: 'Másolóműhely', size: 3, img: 'e06_konyvtar1', cat: 'hang', cost: { penz: 1200, fa: 40, termeny: 150 }, workers: 2, hang: 4, prod: { kovako: 1 }, time: H1, bt: H1, road: true, up: 'konyvtar2', upT: 3 * H1, aura: { r: 3, mul: 0.05, to: 'lak', txt: 'a közeli házak 5%-kal többet adnak, mert a polgárok tanulnak' }, desc: 'Egy szerzetes másol az ablakban, a polcon néhány könyv, a tetőn egy holló. Innen indul a Corvina.' },
+  konyvtar1: { old: 1, name: 'Másolóműhely', size: 3, img: 'e06_konyvtar1', cat: 'hang', cost: { penz: 1200, fa: 40, termeny: 150 }, workers: 2, hang: 4, prod: { kovako: 1 }, time: H1, bt: H1, road: true, up: 'konyvtar2', upT: 3 * H1, aura: { r: 3, mul: 0.05, to: 'lak', txt: 'a közeli házak 5%-kal többet adnak, mert a polgárok tanulnak' }, desc: 'Egy szerzetes másol az ablakban, a polcon néhány könyv, a tetőn egy holló. Innen indul a Corvina.' },
   konyvtar2: { old: 1, line: 'konyvtar1', lvl: 2, name: 'Királyi könyvtár', size: 3, img: 'e06_konyvtar2', cat: 'hang', cost: { penz: 2400, fa: 60, forint: 6 }, workers: 3, hang: 7, prod: { kovako: 2 }, time: H1, road: true, up: 'konyvtar3', upT: 6 * H1, aura: { r: 3, mul: 0.08, to: 'lak', txt: 'a közeli házak 8%-kal többet adnak' }, desc: 'Reneszánsz ablakok, aranyozott gerincű könyvek, másolók és egy miniátorfestő.' },
   konyvtar3: { old: 1, line: 'konyvtar1', lvl: 3, name: 'Bibliotheca Corviniana', size: 3, img: 'e06_konyvtar3', cat: 'hang', cost: { penz: 4200, fa: 80, forint: 14 }, workers: 3, hang: 11, prod: { kovako: 3, tudas: 1 }, time: H1, road: true, aura: { r: 4, mul: 0.12, to: 'lak', txt: 'a közeli házak 12%-kal többet adnak' }, desc: 'Európa egyik leghíresebb könyvtára. Kb. kétezer kötet lehetett benne, ma alig kétszáz Corvina maradt, szétszórva a világban.' },
   herkules_kut: { name: 'Herkules-kút', size: 2, img: 'e06_herkules_kut', cat: 'hang', cost: { penz: 1600, vas: 10, forint: 4 }, hang: 10, bt: H1, stone: true, aura: { r: 3, mul: 0.12, to: 'lak', txt: 'a közeli házak 12%-kal többet adnak' }, desc: 'Vörös márvány medence, a tetején Herkules a hidrával. Mátyás visegrádi palotájában is állt egy ilyen díszkút, a darabjait a régészek találták meg.' },
   fekete_sereg1: { name: 'Fekete sereg tábora', size: 3, img: 'e06_fekete_sereg1', cat: 'ved', cost: { penz: 1500, fa: 40, vas: 20 }, def: 8, input: { penz: 150 }, prod: { hirnev: 2 }, time: H1, bt: H1, road: true, up: 'fekete_sereg2', upT: 4 * H1, desc: 'Sátrak, fegyverállvány, egy katona fekete páncélban fényesíti a sisakját. A zsoldosok pénzt kérnek, cserébe nem mennek haza aratni.' },
   fekete_sereg2: { old: 1, line: 'fekete_sereg1', lvl: 2, name: 'Fekete sereg kaszárnyája', size: 3, img: 'e06_fekete_sereg2', cat: 'ved', cost: { penz: 3000, fa: 60, vas: 30 }, def: 12, input: { penz: 250 }, prod: { hirnev: 3 }, time: H1, road: true, up: 'fekete_sereg3', upT: 6 * H1, desc: 'Fa kaszárnya, hollós zászlók, gyakorlótér. Mátyás állandó serege Európa egyik legerősebbje volt.' },
   fekete_sereg3: { old: 1, line: 'fekete_sereg1', lvl: 3, name: 'A Fekete sereg főhadiszállása', size: 3, img: 'e06_fekete_sereg3', cat: 'ved', cost: { penz: 5000, fa: 80, vas: 45, forint: 10 }, def: 18, input: { penz: 350 }, prod: { hirnev: 5 }, time: H1, road: true, desc: 'Kőtorony, ágyú, díszlépés és dobos. A Fekete sereg 1485-ben Bécset is bevette. A nevét valószínűleg csak Mátyás halála után kapta.' },
-  vegvar:    { name: 'Végvár', size: 3, img: 'e06_vegvar', cat: 'ved', cost: { penz: 2200, fa: 60, vas: 30, termeny: 300 }, def: 10, hang: 2, bt: 2 * H1, stone: true, aura: { r: 4, mul: 0.1, to: 'termeny', txt: 'a közeli földeken 10%-kal többet aratnak, mert a vár védi őket' }, desc: 'Kerek bástyák, ágyúk a lőrésben, kürtös őr a tornyon. A déli végeken egy egész várlánc védte az országot, ennek a kulcsa Nándorfehérvár volt.' },
+  vegvar:    { old: 1, name: 'Végvár', size: 3, img: 'e06_vegvar', cat: 'ved', cost: { penz: 2200, fa: 60, vas: 30, termeny: 300 }, def: 10, hang: 2, bt: 2 * H1, stone: true, aura: { r: 4, mul: 0.1, to: 'termeny', txt: 'a közeli földeken 10%-kal többet aratnak, mert a vár védi őket' }, desc: 'Kerek bástyák, ágyúk a lőrésben, kürtös őr a tornyon. A déli végeken egy egész várlánc védte az országot, ennek a kulcsa Nándorfehérvár volt.' },
 
   // ---- a Jagellók kora: új épületek ----
   banyaszhaz: { old: 1, b4: 1, name: 'Bányászház', size: 2, img: 'e07_banyaszhaz', cat: 'lak', cost: { penz: 500, fa: 20, termeny: 60 }, pop: 18, prod: { penz: 110 }, time: 5 * M, bt: 10 * M, road: true, aura: { r: 3, mul: 0.08, to: 'rez', txt: 'a közeli rézbányák 8%-kal többet adnak, mert közel laknak a bányászok' }, desc: 'Fehérre meszelt kis ház, tornác, az ajtó mellett csákány és bányászlámpa. A gazda hajnalban indul a tárnába, és este fekete arccal jön haza. A macska ezt nem bánja.' },
@@ -731,7 +731,7 @@ const DEF = {
   bethlenkoll2: { zone: 'E', old: 1, line: 'bethlenkoll1', lvl: 2, name: 'Bethlen-kollégium könyvtárral', size: 3, img: 'e08_bethlenkoll2', cat: 'hang', cost: { penz: 4000, fa: 80, arany: 14 }, workers: 3, hang: 7, prod: { tudas: 3 }, time: 40 * M, road: true, up: 'bethlenkoll3', upT: 5 * H1, desc: 'A diákok tógában járnak, és a könyvtárban latin, görög és héber könyvek is vannak.' },
   bethlenkoll3: { zone: 'E', old: 1, line: 'bethlenkoll1', lvl: 3, name: 'Erdélyi akadémia', size: 3, img: 'e08_bethlenkoll3', cat: 'hang', cost: { penz: 6500, fa: 100, arany: 20, forint: 10 }, workers: 4, hang: 10, prod: { tudas: 4 }, time: 40 * M, road: true, aura: { r: 3, mul: 0.08, to: 'lak', txt: 'a közeli házak 8%-kal többet adnak' }, desc: 'A kollégium később Nagyenyedre költözött, és ott működik ma is.' },
   szekely_kapu: { zone: 'E', name: 'Székely kapu', size: 2, img: 'e08_szekely_kapu', cat: 'hang', cost: { penz: 900, fa: 40 }, hang: 7, bt: 30 * M, tech: 'cronica', aura: { r: 2, mul: 0.08, to: 'lak', txt: 'a közeli házak 8%-kal többet adnak' }, desc: 'Faragott, festett fakapu galambdúccal a tetején. Rajta a felirat: Áldás a bejövőre, béke a kimenőre.' },
-  soakna:    { zone: 'E', name: 'Tordai sóakna', size: 3, img: 'e08_soakna', cat: 'term', cost: { penz: 1400, fa: 60, termeny: 150 }, workers: 3, prod: { kovako: 1 }, time: 20 * M, bt: H1, road: true, modes: true, tech: 'hajduk', desc: 'Lóval hajtott emelőkerék, a mélyben fehér sókamrák. Az erdélyi só volt a fejedelemség egyik legnagyobb kincse. A tordai sóbánya ma múzeum, és egy óriáskerék is van benne.' },
+  soakna:    { zone: 'E', name: 'Tordai sóakna', size: 3, img: 'e08_soakna', cat: 'term', cost: { penz: 1400, fa: 60, termeny: 150 }, workers: 3, prod: { kovako: 1 }, time: 20 * M, bt: H1, road: true, modes: true, tech: 'harom', desc: 'Lóval hajtott emelőkerék, a mélyben fehér sókamrák. Az erdélyi só volt a fejedelemség egyik legnagyobb kincse. A tordai sóbánya ma múzeum, és egy óriáskerék is van benne.' },
   // ---- Béla korából költözött épületek: termelnek tovább, egy részük átépíthető ----
   jobbagytelek: { old: 1, b4: 1, name: 'Jobbágytelek', w: 1, h: 2, img: 'e04_jobbagytelek', cat: 'lak', cost: { penz: 150, fa: 10 }, pop: 10, prod: { penz: 45 }, time: 5 * M, bt: 10 * M, road: true, desc: 'Ház, kert, kerítés. A jobbágy a telkén dolgozik, a földesúrnak ad belőle, a királynak is, és ha marad, magának is.' },
   vendegtelep: { old: 1, b4: 1, name: 'Vendégtelep', size: 2, img: 'e04_vendegtelep', cat: 'lak', cost: { penz: 420, fa: 30 }, pop: 26, prod: { penz: 130 }, time: 10 * M, bt: 30 * M, road: true, up: 'polgarhaz', upT: 2 * H1, desc: 'Német, vallon és olasz telepesek, akiket a király hívott. Szorgalmasak, csak az a baj, hogy mindent jobban tudnak.' },
@@ -783,11 +783,11 @@ const TECH = [
   { id: 'torda', name: 'A tordai országgyűlés, 1568', cost: { tudas: 26, penz: 3200, arany: 10 }, req: [], key: true, unl: 'erodtemplom1', bonus: 'Erdélyben kimondják a vallások szabadságát, Európában az elsők között.' },
   { id: 'bazar', name: 'Kávé, paprika és tulipán', cost: { tudas: 28, penz: 3600, termeny: 900 }, req: [], unl: 'bazar1', bonus: 'Megnyílnak a bazárok a Hódoltságban.' },
   { id: 'aranyforint', name: 'A körmöci aranyforint', cost: { tudas: 30, penz: 4000, arany: 20 }, req: [], unl: 'penzvero1', bonus: 'A körmöci aranyforint egész Európában keresett pénz.' },
-  { id: 'hajduk', name: 'Bocskai hajdúi, 1605', cost: { tudas: 32, penz: 4400, vas: 50, hirnev: 10 }, req: [], unl: 'soakna', bonus: 'Bocskai István letelepíti a hajdúkat, és a hajdúvárosok kiváltságot kapnak.' },
+  { id: 'hajduk', name: 'Bocskai hajdúi, 1605', cost: { tudas: 32, penz: 4400, vas: 50, hirnev: 10 }, req: [], bonus: 'Bocskai István letelepíti a hajdúkat, és a hajdúvárosok kiváltságot kapnak. A székhelyek hírneve nő.' },
   { id: 'aranykor', name: 'Bethlen Gábor aranykora', cost: { tudas: 34, penz: 5000, arany: 30, forint: 10 }, req: [], unl: 'erdbanya1', bonus: 'Erdély a fénykorát éli: aranybányák, kollégium, udvari zene.' },
   { id: 'pazmany', name: 'Pázmány Péter egyeteme, 1635', cost: { tudas: 36, penz: 5600, kovako: 6, forint: 12 }, req: [], unl: 'kollegium1', bonus: 'Nagyszombatban egyetem nyílik, a mai ELTE elődje.' },
   { id: 'becs', name: 'Bécs ostroma, 1683', cost: { tudas: 40, penz: 7000, vas: 70, hirnev: 25 }, req: [], key: true, bonus: 'A török sereg vereséget szenved Bécs alatt. Megfordul a szél, kezdődik a felszabadító háború.' },
-  { id: 'buda', name: 'Buda visszafoglalása, 1686', cost: { tudas: 46, penz: 9000, forint: 30, kovako: 10, hirnev: 40 }, req: [], key: true, bonus: 'Százötvenöt év után Buda újra keresztény kézbe kerül. A három rész újra egy lesz.' },
+  { id: 'buda', name: 'Buda visszafoglalása, 1686', cost: { tudas: 46, penz: 9000, forint: 30, kovako: 10, hirnev: 40 }, req: [], key: true, bonus: 'Százötvenöt év után Buda újra keresztény kézbe kerül. A három rész újra egy lesz, és 1699-ben a karlócai béke lezárja a háborút.' },
 ];
 /*PACE*/ (function () { const F = 4.0; TECH.forEach(t => { if (t.cost && t.cost.tudas) { const v = t.cost.tudas * F, r = v > 20 ? 5 : 1; t.cost.tudas = Math.max(1, Math.round(v / r) * r); } }); })();
 // sorrendben lehet kutatni, így a játék végigvezet a koron
@@ -8003,7 +8003,7 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
   function end() {
     const pa = G.p.every(x => x.out), aa = G.a.every(x => x.out);
     if (!pa && !aa && G.round <= ROUNDS) return false;
-    G.over = true; G.phase = 'over'; if (!DEV) { try { day().played = 1; save(); } catch (e) {} } if (!DEV) { try { day().played = 1; save(); } catch (e) {} } if (!DEV) { try { day().played = 1; save(); } catch (e) {} } G.win = aa || (!pa && G.sc.p > G.sc.a); G.tie = !aa && !pa && G.sc.p === G.sc.a; if (G.win) try { window.erdemInc && window.erdemInc('tabla'); } catch (e) {} finish(); return true;
+    G.over = true; G.phase = 'over'; if (!DEV) { try { day().played = 1; save(); } catch (e) {} } if (!DEV) { try { day().played = 1; save(); } catch (e) {} } if (!DEV) { try { day().played = 1; save(); } catch (e) {} } if (!DEV) { try { day().played = 1; save(); } catch (e) {} } G.win = aa || (!pa && G.sc.p > G.sc.a); G.tie = !aa && !pa && G.sc.p === G.sc.a; if (G.win) try { window.erdemInc && window.erdemInc('tabla'); } catch (e) {} finish(); return true;
   }
   const fmtN = v => typeof fmt === 'function' ? fmt(v) : v;
   function finish() {
@@ -8056,7 +8056,7 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
       <div class="tbmain"><div class="tbside a">${scoreHTML('a')}${jailHTML('a')}</div><div class="tbarena"><div class="tbboard">${Array.from({ length: N }, (_, i) => cellHTML(i)).join('')}${centerHTML()}${toksHTML()}</div></div>
       <div class="tbside p">${scoreHTML('p')}${jailHTML('p')}<div class="tblog">${G.log.map(l => `<p>${l}</p>`).join('')}</div></div></div>`;
     placeAll(); requestAnimationFrame(placeAll);
-    w.querySelectorAll('[data-tbp]').forEach(b => { b.onclick = () => pMove(+b.dataset.tbp); b.onpointerup = e => { if (e.pointerType && e.pointerType !== 'mouse') pMove(+b.dataset.tbp); }; b.onpointerup = e => { if (e.pointerType && e.pointerType !== 'mouse') pMove(+b.dataset.tbp); }; b.onpointerup = e => { if (e.pointerType && e.pointerType !== 'mouse') pMove(+b.dataset.tbp); };
+    w.querySelectorAll('[data-tbp]').forEach(b => { b.onclick = () => pMove(+b.dataset.tbp); b.onpointerup = e => { if (e.pointerType && e.pointerType !== 'mouse') pMove(+b.dataset.tbp); }; b.onpointerup = e => { if (e.pointerType && e.pointerType !== 'mouse') pMove(+b.dataset.tbp); }; b.onpointerup = e => { if (e.pointerType && e.pointerType !== 'mouse') pMove(+b.dataset.tbp); }; b.onpointerup = e => { if (e.pointerType && e.pointerType !== 'mouse') pMove(+b.dataset.tbp); };
       b.onmouseenter = () => { if (G.phase !== 'pmove') return; const pc = G.p[+b.dataset.tbp]; const c = w.querySelector(`[data-c="${(pc.at + G.roll) % N}"]`); if (c && legal('p', pc, G.roll)) c.classList.add('tg'); };
       b.onmouseleave = () => w.querySelectorAll('.tg').forEach(c => c.classList.remove('tg')); });
     if ($('tbRoll')) $('tbRoll').onclick = pRoll;
@@ -8460,6 +8460,20 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
       ['e7_tripartitum', 'patika', '1514', 'A Hármaskönyv', 'Werbőczy István Hármaskönyvét a király sosem szentesítette, mégis kb. 300 évig ebből ítélkeztek. Legfontosabb tétele, hogy minden nemes egyenlő szabadsággal bír.', 't'],
       ['e7_maria', 'kereskedohaz', '1522', 'Habsburg Mária', 'II. Lajos felesége okos és bátor királyné volt. Lajos halála után évtizedekig Németalföld helytartójaként kormányzott, és nagy szerepe volt Európa politikájában.', 't'],
       ['e7_brodarics', 'start', '1527', 'Brodarics István', 'II. Lajos kancellárja túlélte a mohácsi csatát, és 1527-ben leírta, mi történt. Az ő könyvéből tudjuk a legtöbbet a csatáról.', 't']
+    ],
+    8: [
+      ['e8_buda', 'start', '1541', 'Buda csellel', 'Szulejmán szultán 1541 augusztusában barátságot színlelve táborába hívta az ország vezetőit, közben katonái bevonultak Budára. A város 145 évig török kézen maradt.', 't'],
+      ['e8_harom', 'kapitanysag1', '1541-1699', 'Három részre szakadt ország', 'Nyugaton és északon a Habsburg király uralta a Királyi Magyarországot, középen a török Hódoltság feküdt, keleten az Erdélyi Fejedelemség önállóan élt, a szultánnak adót fizetve.', 't'],
+      ['e8_eger', 'vegvar1', '1552', 'Eger ostroma', 'Dobó István kétezernél alig több védővel harminckilenc napig tartotta Eger várát. A győzelem híre bejárta Európát.', 't'],
+      ['e8_bikaver', 'vegvar1', 'a 19. századtól', 'Az egri bikavér', 'A monda szerint az egri védők bikavérnek mondott vörösbort ittak, és ettől féltek tőlük a törökök. A történet valószínűleg jóval későbbi, a bor neve is a 19. századból ismert.', 'l'],
+      ['e8_tinodi', 'szekely_kapu', '1554', 'Tinódi Cronicája', 'Tinódi Lantos Sebestyén a végvári harcokat énekelte meg. Énekeit 1554-ben Kolozsvárott nyomtatták ki Cronica címmel. Ő volt az utolsó nagy lantos énekmondó.', 't'],
+      ['e8_zrinyi', 'loportorony', '1566', 'Szigetvár', 'Zrínyi Miklós egy hónapig védte Szigetvárt, majd kitört a megmaradt védőkkel, és hősi halált halt. Szulejmán szultán az ostrom alatt meghalt a sátrában.', 't'],
+      ['e8_torda', 'erodtemplom1', '1568', 'A tordai vallásbéke', 'A tordai országgyűlés kimondta, hogy minden község olyan prédikátort tarthat, akinek a tanítása tetszik neki. Ez az egyik első ilyen törvény volt Európában.', 't'],
+      ['e8_feketeleves', 'bazar1', 'a 16. század', 'A fekete leves', 'A mondás szerint a török vendéglátó a lakoma végén azt mondta, hátra van még a fekete leves, vagyis a kávé, és utána fogták el a vendéget. Valódi eseményhez kötik, de a szófordulat később terjedt el.', 'v'],
+      ['e8_bethlen', 'bethlenkoll1', '1622', 'Bethlen Gábor kollégiuma', 'Bethlen Gábor erdélyi fejedelem Gyulafehérváron kollégiumot alapított, és külföldi tanárokat hívott. Az ő korát Erdély aranykorának hívják.', 't'],
+      ['e8_pazmany', 'kollegium1', '1635', 'Pázmány Péter egyeteme', 'Pázmány Péter esztergomi érsek 1635-ben Nagyszombatban egyetemet alapított. Ez a mai Eötvös Loránd Tudományegyetem elődje.', 't'],
+      ['e8_buda1686', 'start', '1686', 'Buda visszafoglalása', 'A Szent Liga seregei 1686 szeptemberében, hosszú ostrom után visszafoglalták Budát. 1699-ben a karlócai béke a Hódoltság nagy részét visszaadta.', 't']
+
     ]
   };
   // napi kérdések: [állítás, igaz-e, magyarázat]
@@ -8472,6 +8486,7 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
     5: [['Az aranyforint a firenzei arany mintájára készült.', true, 'Károly Róbert 1325-ben kezdte veretni.'], ['Nagy Lajos országát valóban hosszú ideig három tenger mosta.', false, 'Ez dicsérő túlzás, nem pontos földrajzi tény.'], ['A visegrádi királytalálkozón három király tárgyalt.', true, 'A magyar, a cseh és a lengyel király, 1335-ben.']],
     6: [['A déli harangszót a nándorfehérvári győzelem után rendelték el először.', false, 'III. Kallixtusz pápa már az ostrom előtt elrendelte imára hívásként, a győzelem után lett a diadal emléke.'], ['Dugovics Titusz hőstettét korabeli források is leírják.', false, 'A történet csak a 19. században bukkant fel, valószínűleg legenda.'], ['Mátyás 80 ezer aranyforintért vásárolta vissza a Szent Koronát.', true, 'III. Frigyes császártól, 1463-ban.'], ['Mátyás könyvtárából ma több mint ezer Corvina maradt meg.', false, 'Csak kb. kétszáz, ebből kb. ötven Magyarországon.'], ['A kolozsvári bíró története népmese.', true, 'Az álruhás király történetei mesék, de jól mutatják, mit gondolt a nép Mátyásról.']],
     7: [['II. Ulászló becenevét a cseh dobře, azaz rendben szóról kapta.', true, 'Mert szinte mindenre igent mondott.'], ['A Bakócz-kápolnát egyszer szétszedték és újra összerakták.', true, 'A 19. században, az esztergomi bazilika építésekor, kb. 1600 darabban.'], ['II. Lajos harmincéves volt a mohácsi csatában.', false, 'Mindössze húszéves volt.'], ['A Hármaskönyvet a király ünnepélyesen szentesítette.', false, 'Sosem szentesítette, mégis 1848-ig ebből ítélkeztek.'], ['A felvidéki réz Indiába is eljutott.', true, 'Antwerpenből portugál hajók vitték tovább.']],
+    8: [['Buda 1541-ben csellel került török kézre.', true, 'Szulejmán barátságot színlelt, közben katonái bevonultak a várba.'], ['Az egri védők a monda szerint bikavért ittak.', true, 'Ez monda, a bikavér neve csak a 19. századból ismert.'], ['A tordai országgyűlés megtiltotta a protestáns prédikációt.', false, 'Épp ellenkezőleg, szabadságot adott a prédikátoroknak.'], ['Szulejmán szultán Szigetvár ostroma alatt halt meg.', true, 'A sátrában hunyt el, mielőtt a vár elesett.'], ['Pázmány Péter egyetemét Kolozsvárott alapította.', false, 'Nagyszombatban, 1635-ben.']],
   };
   const L = F[ERAN] || [], QQ = Q[ERAN] || [];
   const nameOf = id => { try { return DEF[id] ? DEF[id].name : id; } catch (e) { return id; } };
@@ -9622,6 +9637,11 @@ setInterval(() => { try { if (!S) return; const n = S.unified ? 3 : S.techs.aran
 // az Építés lapjain látszik, melyik részbe való az épület
 { const _rd = renderDrawer; renderDrawer = function () { const r = _rd.apply(this, arguments);
   try { if (!unified()) document.querySelectorAll('#cards .card[data-t]').forEach(c => { const z = DEF[c.dataset.t] && DEF[c.dataset.t].zone; if (!z || c.querySelector('.ztag')) return; const t = document.createElement('span'); t.className = 'ztag z' + z; t.innerHTML = `<img src="img/${ZONES[z].flag}.png" alt="">${tr(ZONES[z].short)}`; c.appendChild(t); }); } catch (e) { noteErr(e); } return r; }; }
+// betöltés közben ne egy sötét, üres térkép fogadjon
+{ const ov = document.createElement('div'); ov.id = 'hvLoad'; ov.innerHTML = `<div><img src="img/e08_tinodi.png" alt=""><b>${tr('Tinódi hangolja a lantot…')}</b><small>${tr('Töltődik a térkép és a város')}</small></div>`;
+  const st = document.createElement('style'); st.textContent = '#hvLoad{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,#6B8A3A,#3A4A22);transition:opacity .6s}#hvLoad.out{opacity:0;pointer-events:none}#hvLoad div{display:flex;flex-direction:column;align-items:center;gap:6px;color:#FFF4DF;font:900 20px Nunito,sans-serif;text-shadow:0 2px 4px rgba(0,0,0,.4)}#hvLoad img{height:150px;animation:hvBob 1.2s ease-in-out infinite alternate}#hvLoad small{font:700 14px Nunito,sans-serif;opacity:.85}@keyframes hvBob{to{transform:translateY(-8px)}}';
+  document.head.appendChild(st); document.body.appendChild(ov); const t0 = Date.now();
+  const chk = setInterval(() => { if ((IMG.e08_nagy_alapterkep && IMG.e08_nagy_alapterkep.complete) || Date.now() - t0 > 15000) { clearInterval(chk); setTimeout(() => { ov.classList.add('out'); setTimeout(() => ov.remove(), 700); }, 300); } }, 150); }
 
 
 // ---------- a három részre szakadt ország kalandjai: Eger védelme, Kettős adó, A tordai országgyűlés, Szürkemarha-hajtás ----------
@@ -9781,7 +9801,7 @@ setInterval(() => { try { if (!S) return; const n = S.unified ? 3 : S.techs.aran
     }
     async function end(won) {
       if (!alive('egSt')) return; if (won) { host.style.backgroundImage = `url(${I('e08_mg_eger_gyozelem.jpg')})`; await banner(tr('Eger kitartott!'), trf('{0} janicsár repült le a falról', down)); }
-      const rew = { hirnev: won ? 4 : 2, penz: 250 + Math.min(down, 50) * 16, kovako: won ? 3 : 1 };
+      const rew = won ? { hirnev: 4, penz: 250 + Math.min(down, 50) * 16, kovako: 3 } : { penz: 30 + Math.min(down, 40) * 6, hirnev: down >= 15 ? 1 : 0 };
       done(won ? 'EGRI CSILLAGOK' : 'ELESETT A FAL', won ? tr('A török elvonult Eger alól') : tr('A janicsárok feljutottak a falra'), [trf('{0} ostromlót dobtatok le a falról.', down), won ? tr('Dobó István kezet fog veled. Tinódi már írja is a dalt.') : tr('Most nem sikerült, de Dobó szerint holnap újra próbálhatod.')], 'eger', rew,
         'Igen, nagyjából. 1552 őszén Dobó István kétezernél alig több védővel harminckilenc napig tartotta Eger várát egy sokszoros túlerőben lévő török sereg ellen. A krónikák szerint köveket, forró szurkot és tüzes kerekeket zúdítottak a létrán mászókra, és az egri asszonyok is harcoltak a falakon. Tinódi Lantos Sebestyén még ugyanabban az évben énekbe foglalta, Gárdonyi Géza pedig az Egri csillagok című regényt írta róla.');
     }
@@ -9829,10 +9849,11 @@ setInterval(() => { try { if (!S) return; const n = S.unified ? 3 : S.techs.aran
       let miss = 0; need.forEach(n => Object.values(n).forEach(v => { miss += Math.max(0, v.want - v.got); }));
       if (miss) { const take = Math.min(kept, miss * 2); kept -= take; angry += miss; say(trf('Nem kapták meg, amit kértek, ezért {0} dolgot elvittek a falu kosarából.', take)); pop(host, host.clientWidth / 2, host.clientHeight * 0.6, trf('−{0} a kosárból', take), 'bad'); }
       else say('Mindkét adószedő elégedetten távozott. A falu fellélegzett.');
-      hud(); await sleep(1500); if (!alive('adSt')) return;
-      if (round < 3) newRound(); else finish();
+      hud(); await sleep(600); if (!alive('adSt')) return;
+      const c = document.createElement('div'); c.className = 'h8-cover'; c.innerHTML = `<div class="h8-banner">${round < 3 ? trf('Vége a(z) {0}. ősznek', round) : tr('Vége a harmadik ősznek')}<small>${trf('A falu kosarában {0} dolog van.', kept)}</small><button class="btn coral" type="button" style="margin-top:10px">${round < 3 ? tr('Jöhet a következő ősz') : tr('Lássuk az eredményt')}</button></div>`;
+      host.appendChild(c); c.querySelector('button').onclick = () => { c.remove(); if (round < 3) newRound(); else finish(); };
     }
-    function finish() { const good = angry === 0 && wasted <= 2, rew = { termeny: 60 + kept * 10, penz: 150 + kept * 25, hirnev: good ? 2 : 1 };
+    function finish() { const good = angry === 0 && wasted <= 2, rew = { termeny: Math.max(10, kept * 10 - wasted * 4), penz: Math.max(20, 40 + kept * 25 - wasted * 15), hirnev: good ? 2 : 0 };
       done(good ? 'OKOS BÍRÓ' : 'NEHÉZ ÉVEK', good ? tr('A falu jól átvészelte a három őszt') : tr('A falu átvészelte, de szűkösen'), [trf('A falu kosarában {0} dolog maradt.', kept), wasted ? trf('{0} dolgot feleslegesen adtál oda.', wasted) : tr('Egyetlen dolgot sem adtál oda feleslegesen.')], 'ado', rew,
         'Igen. A hódoltság sok falujában a parasztok kétfelé adóztak: a török szultánnak és a földbirtokot kapott szpáhinak, de közben annak a magyar földesúrnak is, aki a királyi Magyarországra menekült. A földesúr emberei a határon túlról jártak be beszedni a jussukat, és a falvak gyakran mindkét félnek fizettek, hogy békén hagyják őket. Ezt hívják kettős adóztatásnak.');
     }
@@ -9849,8 +9870,10 @@ setInterval(() => { try { if (!S) return; const n = S.unified ? 3 : S.techs.aran
       ref: ['Kálvin János tanítását követi, Genfből.', 'Debrecen hitét kérjük, amit kálvinista Rómának is hívnak.', 'Méliusz Juhász Péter tanítványát kérjük.', 'A templomunk egyszerű, fehérre meszelt, szobrok nélkül. Ilyen hitű papot kérünk.'],
       uni: ['Dávid Ferenc tanítását kérjük: egy Isten van, nem Szentháromság.', 'Kolozsvár sok polgára erre az új hitre tért át.', 'Maga János Zsigmond fejedelem is erre a hitre tért.', 'Ez az egyetlen egyház, amely Erdélyben született, és csak itt lehetett szabad.']
     };
-    const TOWNS = ['Kolozsvár', 'Torda', 'Brassó', 'Nagyszeben', 'Marosvásárhely', 'Nagyvárad', 'Gyulafehérvár', 'Medgyes', 'Segesvár', 'Dés', 'Enyed'];
-    const reqs = shuffle(P.flatMap(p => shuffle(CLUE[p[0]].slice()).slice(0, 2).map(c => [p[0], c]))), towns = shuffle(TOWNS.slice());
+    // a városokat úgy párosítjuk, ahogy a 16. században valóban jellemző volt rájuk
+    const TOWNS = { kat: ['Gyulafehérvár', 'Csíksomlyó', 'Kézdivásárhely'], ev: ['Nagyszeben', 'Brassó', 'Segesvár', 'Medgyes'], ref: ['Nagyvárad', 'Marosvásárhely', 'Debrecen', 'Nagyenyed'], uni: ['Kolozsvár', 'Torda', 'Székelykeresztúr'] };
+    const reqs = shuffle(P.flatMap(p => { const tw = shuffle(TOWNS[p[0]].slice()); return shuffle(CLUE[p[0]].slice()).slice(0, 2).map((c, i) => [p[0], c, tw[i % tw.length]]); }));
+    const towns = reqs.map(r => r[2]);
     let k = 0, ok = 0, peace = 100, running = true, busy = false, nextQ = 0, calmed = 0;
     modal(`${X_BTN}<div class="inner"><span class="eyebrow">${tr('TORDA, 1568')}</span><h2>${tr('A tordai országgyűlés')}</h2>
       <p>${tr('Minden város azt a prédikátort kapja, akinek a tanítása tetszik neki. Olvasd el, mit kér a város bírája, és koppints a megfelelő lelkészre! Közben a teremben vita tör ki: koppints a vitatkozókra, mielőtt elfogy a türelmük.')}</p>
@@ -9874,7 +9897,7 @@ setInterval(() => { try { if (!S) return; const n = S.unified ? 3 : S.techs.aran
     }
     function finish() { running = false; clearTimeout(nextQ); if (!alive('toSt')) return; host.querySelectorAll('.tr-q').forEach(q => q.remove());
       const good = ok >= 6 && peace > 30;
-      const fin = () => { const rew = { tudas: good ? 5 : 3, hirnev: good ? 3 : 1, penz: 150 + ok * 50 };
+      const fin = () => { const rew = good ? { tudas: 5, hirnev: 3, penz: 150 + ok * 50 } : { tudas: Math.max(1, Math.round(ok / 3)), penz: 20 + ok * 30 };
         done(good ? 'VALLÁSBÉKE' : 'ZAJOS GYŰLÉS', good ? tr('Kihirdették a vallásszabadságot') : tr('Nagy volt a hangzavar'), [trf('{0} városból {1} kapta meg a kért prédikátort.', reqs.length, ok), trf('{0} vitát csitítottál el.', calmed)], 'torda', rew,
           'Igen. 1568-ban a tordai országgyűlés kimondta, hogy a prédikátorok szabadon hirdethetik a tanításukat, minden község olyan lelkészt tarthat, akinek a tanítása tetszik neki, és senkit sem szabad emiatt bántani. Ez volt az egyik első ilyen törvény Európában. Négy vallás lett elismert Erdélyben: a katolikus, az evangélikus, a református és az unitárius.'); };
       if (good) { const s = document.createElement('div'); s.className = 'tr-seal'; s.innerHTML = `<img src="${I('e08_mg_bekeoklevel.png')}" alt="">`; host.appendChild(s); setTimeout(fin, 1900); } else fin(); }
@@ -10198,9 +10221,9 @@ setInterval(() => { try { if (!S) return; const n = S.unified ? 3 : S.techs.aran
   try {
     const tb = document.getElementById('navTribe');
     if (tb) {
-      const lock = (name, when) => { tb.classList.add('locked'); tb.setAttribute('aria-disabled', 'true'); tb.innerHTML = `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#CDB79A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>${tr(name)}<small>${tr(when)}</small><span id="tribeN" hidden></span><span id="bTribe" hidden></span>`; tb.onclick = () => toast(trf('{0}. {1}', tr(name), tr(when))); };
+      const lock = (name, when) => { tb.classList.add('locked'); tb.setAttribute('aria-disabled', 'true'); tb.innerHTML = `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#CDB79A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>${tr(name)}<small>${tr(when)}</small><span id="tribeN" hidden></span><span id="bTribe" hidden></span>`; tb.onclick = () => toast(trf('{0} {1}.', tr(name), tr(when))); };
       if (ERA_N === 0) lock('Törzs', '1. korszaktól');
-      if (ERA_N >= 5) lock('Udvar', 'a 8. korszakban nyílik');
+      if (ERA_N >= 5) lock('Udvar', 'egy későbbi korszakban nyílik');
       tb.style.removeProperty('display');
       const st = document.createElement('style'); st.textContent = '#nav #navTribe{display:flex!important}';
       document.head.appendChild(st);

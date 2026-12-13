@@ -459,7 +459,7 @@ textarea.pin{resize:vertical;min-height:70px;font-weight:700}
       <div><b id="pName">Törzsfő</b><small>4. korszak</small></div>
     </div>
     <div class="res" title="Pénz. Minden évben új pénzt vernek, és a régit be kell váltani, persze kicsit kevesebbre. Ez a kamara haszna."><img src="img/e03_ikon_penz.png" alt="Pénz (dénár)"><span><span class="num" id="rPenz">0</span><span class="lbl">Pénz · dénár</span></span></div>
-    <div class="res" title="Termény (a raktár legfeljebb 1 000-et tart)"><img src="img/ikon_termeny.png" alt="Termény"><span><span class="num" id="rTerm">0</span><span class="cap" id="rCap"> / 1 000</span><span class="lbl">Termény</span></span></div>
+    <div class="res" title="Termény (a raktárad mérete a szám mellett látszik)"><img src="img/ikon_termeny.png" alt="Termény"><span><span class="num" id="rTerm">0</span><span class="cap" id="rCap"> / 1 000</span><span class="lbl">Termény</span></span></div>
     <div class="res" title="Tudás, magától gyűlik és a kutatáshoz kell"><img src="img/ikon_tudas.png" alt="Tudás"><span><span class="num" id="rTud">0</span><span class="lbl">Tudás</span></span></div>
     <div class="res kincs" id="rJavak" role="button" tabindex="0" title="Fa és a többi jószág. Koppints rá, és a Raktárban mindet látod." style="cursor:pointer"><img src="img/e04_ikon_fa.png" alt="Fa"><span><span class="num" id="rKov">0</span><span class="lbl">Fa</span></span></div><div class="res jvchip" id="rGoods" role="button" tabindex="0" title="Javak. Koppints rá, és a Raktárban mindet látod." style="cursor:pointer"><div class="jv-more" id="rJvMore"></div></div>
     <div class="nep"><div class="res pop" title="Lakosok (szabad / összes)">
@@ -7189,7 +7189,7 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
   function end() {
     const pa = G.p.every(x => x.out), aa = G.a.every(x => x.out);
     if (!pa && !aa && G.round <= ROUNDS) return false;
-    G.over = true; G.phase = 'over'; if (!DEV) { try { day().played = 1; save(); } catch (e) {} } if (!DEV) { try { day().played = 1; save(); } catch (e) {} } G.win = aa || (!pa && G.sc.p > G.sc.a); G.tie = !aa && !pa && G.sc.p === G.sc.a; if (G.win) try { window.erdemInc && window.erdemInc('tabla'); } catch (e) {} finish(); return true;
+    G.over = true; G.phase = 'over'; if (!DEV) { try { day().played = 1; save(); } catch (e) {} } if (!DEV) { try { day().played = 1; save(); } catch (e) {} } if (!DEV) { try { day().played = 1; save(); } catch (e) {} } G.win = aa || (!pa && G.sc.p > G.sc.a); G.tie = !aa && !pa && G.sc.p === G.sc.a; if (G.win) try { window.erdemInc && window.erdemInc('tabla'); } catch (e) {} finish(); return true;
   }
   const fmtN = v => typeof fmt === 'function' ? fmt(v) : v;
   function finish() {
@@ -7242,7 +7242,7 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
       <div class="tbmain"><div class="tbside a">${scoreHTML('a')}${jailHTML('a')}</div><div class="tbarena"><div class="tbboard">${Array.from({ length: N }, (_, i) => cellHTML(i)).join('')}${centerHTML()}${toksHTML()}</div></div>
       <div class="tbside p">${scoreHTML('p')}${jailHTML('p')}<div class="tblog">${G.log.map(l => `<p>${l}</p>`).join('')}</div></div></div>`;
     placeAll(); requestAnimationFrame(placeAll);
-    w.querySelectorAll('[data-tbp]').forEach(b => { b.onclick = () => pMove(+b.dataset.tbp); b.onpointerup = e => { if (e.pointerType && e.pointerType !== 'mouse') pMove(+b.dataset.tbp); }; b.onpointerup = e => { if (e.pointerType && e.pointerType !== 'mouse') pMove(+b.dataset.tbp); };
+    w.querySelectorAll('[data-tbp]').forEach(b => { b.onclick = () => pMove(+b.dataset.tbp); b.onpointerup = e => { if (e.pointerType && e.pointerType !== 'mouse') pMove(+b.dataset.tbp); }; b.onpointerup = e => { if (e.pointerType && e.pointerType !== 'mouse') pMove(+b.dataset.tbp); }; b.onpointerup = e => { if (e.pointerType && e.pointerType !== 'mouse') pMove(+b.dataset.tbp); };
       b.onmouseenter = () => { if (G.phase !== 'pmove') return; const pc = G.p[+b.dataset.tbp]; const c = w.querySelector(`[data-c="${(pc.at + G.roll) % N}"]`); if (c && legal('p', pc, G.roll)) c.classList.add('tg'); };
       b.onmouseleave = () => w.querySelectorAll('.tg').forEach(c => c.classList.remove('tg')); });
     if ($('tbRoll')) $('tbRoll').onclick = pRoll;
@@ -8638,9 +8638,9 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
   try {
     const tb = document.getElementById('navTribe');
     if (tb) {
-      const lock = (name, when) => { tb.classList.add('locked'); tb.setAttribute('aria-disabled', 'true'); tb.innerHTML = `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#CDB79A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>${tr(name)}<small>${tr(when)}</small><span id="tribeN" hidden></span><span id="bTribe" hidden></span>`; tb.onclick = () => toast(trf('{0}. {1}', tr(name), tr(when))); };
+      const lock = (name, when) => { tb.classList.add('locked'); tb.setAttribute('aria-disabled', 'true'); tb.innerHTML = `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#CDB79A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>${tr(name)}<small>${tr(when)}</small><span id="tribeN" hidden></span><span id="bTribe" hidden></span>`; tb.onclick = () => toast(trf('{0} {1}.', tr(name), tr(when))); };
       if (ERA_N === 0) lock('Törzs', '1. korszaktól');
-      if (ERA_N >= 5) lock('Udvar', 'a 8. korszakban nyílik');
+      if (ERA_N >= 5) lock('Udvar', 'egy későbbi korszakban nyílik');
       tb.style.removeProperty('display');
       const st = document.createElement('style'); st.textContent = '#nav #navTribe{display:flex!important}';
       document.head.appendChild(st);

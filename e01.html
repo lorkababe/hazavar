@@ -442,7 +442,7 @@ textarea.pin{resize:vertical;min-height:70px;font-weight:700}
       <div><b id="pName">Törzsfő</b><small>1. korszak</small></div>
     </div>
     <div class="res" title="Pénz. A pusztán a jószág, vagyis a juh, a marha és a ló számít pénznek."><img src="img/ikon_penz_e01.png" alt="Pénz (jószág)"><span><span class="num" id="rPenz">0</span><span class="lbl">Pénz · jószág</span></span></div>
-    <div class="res" title="Termény (a raktár legfeljebb 1 000-et tart)"><img src="img/ikon_termeny.png" alt="Termény"><span><span class="num" id="rTerm">0</span><span class="cap" id="rCap"> / 1 000</span><span class="lbl">Termény</span></span></div>
+    <div class="res" title="Termény (a raktárad mérete a szám mellett látszik)"><img src="img/ikon_termeny.png" alt="Termény"><span><span class="num" id="rTerm">0</span><span class="cap" id="rCap"> / 1 000</span><span class="lbl">Termény</span></span></div>
     <div class="res" title="Tudás, magától gyűlik és a kutatáshoz kell"><img src="img/ikon_tudas.png" alt="Tudás"><span><span class="num" id="rTud">0</span><span class="lbl">Tudás</span></span></div>
     <div class="res kincs" title="Ló, a korszak kincse"><img src="img/ikon_kincs_lo.png" alt="Ló"><span><span class="num" id="rKov">0</span><span class="lbl">Ló · Kincs</span></span></div>
     <div class="nep"><div class="res pop" title="Lakosok (szabad / összes)">
@@ -5034,7 +5034,7 @@ window.playDur = function (m) {
   function end() {
     const pa = G.p.every(x => x.out), aa = G.a.every(x => x.out);
     if (!pa && !aa && G.round <= ROUNDS) return false;
-    G.over = true; G.phase = 'over'; if (!DEV) { try { day().played = 1; save(); } catch (e) {} } if (!DEV) { try { day().played = 1; save(); } catch (e) {} } G.win = aa || (!pa && G.sc.p > G.sc.a); G.tie = !aa && !pa && G.sc.p === G.sc.a; if (G.win) try { window.erdemInc && window.erdemInc('tabla'); } catch (e) {} finish(); return true;
+    G.over = true; G.phase = 'over'; if (!DEV) { try { day().played = 1; save(); } catch (e) {} } if (!DEV) { try { day().played = 1; save(); } catch (e) {} } if (!DEV) { try { day().played = 1; save(); } catch (e) {} } G.win = aa || (!pa && G.sc.p > G.sc.a); G.tie = !aa && !pa && G.sc.p === G.sc.a; if (G.win) try { window.erdemInc && window.erdemInc('tabla'); } catch (e) {} finish(); return true;
   }
   const fmtN = v => typeof fmt === 'function' ? fmt(v) : v;
   function finish() {
@@ -5087,7 +5087,7 @@ window.playDur = function (m) {
       <div class="tbmain"><div class="tbside a">${scoreHTML('a')}${jailHTML('a')}</div><div class="tbarena"><div class="tbboard">${Array.from({ length: N }, (_, i) => cellHTML(i)).join('')}${centerHTML()}${toksHTML()}</div></div>
       <div class="tbside p">${scoreHTML('p')}${jailHTML('p')}<div class="tblog">${G.log.map(l => `<p>${l}</p>`).join('')}</div></div></div>`;
     placeAll(); requestAnimationFrame(placeAll);
-    w.querySelectorAll('[data-tbp]').forEach(b => { b.onclick = () => pMove(+b.dataset.tbp); b.onpointerup = e => { if (e.pointerType && e.pointerType !== 'mouse') pMove(+b.dataset.tbp); }; b.onpointerup = e => { if (e.pointerType && e.pointerType !== 'mouse') pMove(+b.dataset.tbp); };
+    w.querySelectorAll('[data-tbp]').forEach(b => { b.onclick = () => pMove(+b.dataset.tbp); b.onpointerup = e => { if (e.pointerType && e.pointerType !== 'mouse') pMove(+b.dataset.tbp); }; b.onpointerup = e => { if (e.pointerType && e.pointerType !== 'mouse') pMove(+b.dataset.tbp); }; b.onpointerup = e => { if (e.pointerType && e.pointerType !== 'mouse') pMove(+b.dataset.tbp); };
       b.onmouseenter = () => { if (G.phase !== 'pmove') return; const pc = G.p[+b.dataset.tbp]; const c = w.querySelector(`[data-c="${(pc.at + G.roll) % N}"]`); if (c && legal('p', pc, G.roll)) c.classList.add('tg'); };
       b.onmouseleave = () => w.querySelectorAll('.tg').forEach(c => c.classList.remove('tg')); });
     if ($('tbRoll')) $('tbRoll').onclick = pRoll;
@@ -6355,9 +6355,9 @@ window.playDur = function (m) {
   try {
     const tb = document.getElementById('navTribe');
     if (tb) {
-      const lock = (name, when) => { tb.classList.add('locked'); tb.setAttribute('aria-disabled', 'true'); tb.innerHTML = `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#CDB79A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>${tr(name)}<small>${tr(when)}</small><span id="tribeN" hidden></span><span id="bTribe" hidden></span>`; tb.onclick = () => toast(trf('{0}. {1}', tr(name), tr(when))); };
+      const lock = (name, when) => { tb.classList.add('locked'); tb.setAttribute('aria-disabled', 'true'); tb.innerHTML = `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#CDB79A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>${tr(name)}<small>${tr(when)}</small><span id="tribeN" hidden></span><span id="bTribe" hidden></span>`; tb.onclick = () => toast(trf('{0} {1}.', tr(name), tr(when))); };
       if (ERA_N === 0) lock('Törzs', '1. korszaktól');
-      if (ERA_N >= 5) lock('Udvar', 'a 8. korszakban nyílik');
+      if (ERA_N >= 5) lock('Udvar', 'egy későbbi korszakban nyílik');
       tb.style.removeProperty('display');
       const st = document.createElement('style'); st.textContent = '#nav #navTribe{display:flex!important}';
       document.head.appendChild(st);
