@@ -857,7 +857,7 @@ function clampCam() {
   const vw = W / scale, vh = H / scale;
   if (vw >= BGW) camX = (BGW - vw) / 2; else camX = Math.min(Math.max(0, camX), BGW - vw);
   // a fejléc és az alsó menü alá is be lehet húzni a térképet, hogy semmit ne takarjanak
-  const pt = (($('top') && $('top').offsetHeight) || 0) / scale, pb = (Math.max(($('nav') && !$('nav').hidden && $('nav').offsetHeight) || 0, ($('drawer') && !$('drawer').hidden && $('drawer').offsetHeight) || 0) + 24) / scale;
+  const _tb = $('top'); const pt = Math.max(0, (_tb ? _tb.getBoundingClientRect().bottom : 0) - 10) / scale, pb = (Math.max(($('nav') && !$('nav').hidden && $('nav').offsetHeight) || 0, ($('drawer') && !$('drawer').hidden && $('drawer').offsetHeight) || 0) + 24) / scale;
   camY = Math.min(Math.max(-pt, camY), Math.max(-pt, BGH - vh + pb));
 }
 function centerOn(bx, by) { camX = bx - W / scale / 2; camY = by - H / scale / 2; clampCam(); }
@@ -5879,6 +5879,16 @@ window.playDur = function (m) {
       b.style.setProperty('bottom', 'auto', 'important'); b.style.setProperty('right', 'auto', 'important');
       y += Math.max(30, b.getBoundingClientRect().height) + 7;
     });
+    // ha a gombsor leérne a kalauzig, a kalauz a gombok mellé csúszik, nem alájuk
+    try {
+      const g = document.getElementById('guide');
+      if (g) { const gr = g.getBoundingClientRect(), cs2 = getComputedStyle(g), cur = parseFloat(cs2.left) || 0;
+        const side = Math.round(x0 - ar.left + w + 18);
+        const pic = document.querySelector('#samuBtn img'), pr = pic ? pic.getBoundingClientRect() : gr; const gTop = Math.min(gr.top, pr.top || gr.top); const over = y - 7 > gTop - 6 && gr.height > 0;
+        if (over && Math.abs(cur - side) > 1) g.style.setProperty('left', side + 'px', 'important');
+        else if (!over && g.style.left && gr.left > ar.left + 40) g.style.removeProperty('left');
+      }
+    } catch (e) {}
   }
   function restack() {
     if (!root.classList.contains('mob')) return deskStack();
