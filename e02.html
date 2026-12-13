@@ -2525,7 +2525,7 @@ window.addEventListener('resize', resize);
 window.addEventListener('keydown', e => { if (e.key === 'Escape') { if (openModal && openModal !== 'outcome' && openModal !== 'intro') closeModal(); else if (tool) endTool(); else if (!$('drawer').hidden) closeDrawer(); else hideInfo(); } });
 
 localizeData(); localizeDOM();
-S = load(); try { const left = LOTS.filter(l => !(S.lots || []).includes(l.id)).length; if ((S.lotCredits || 0) > left) S.lotCredits = left; } catch (e) {} try { let carried = S.lotsCarried; try { carried = carried || localStorage.getItem('panelvar-lotcarry-e02'); localStorage.setItem('panelvar-lotcarry-e02', '1'); } catch (e) {} if (!carried) { S.lotsCarried = 1; const pd = JSON.parse(localStorage.getItem('panelvar-e01-v1') || 'null'); const n = pd ? (pd.lots || []).length + (pd.lotCredits || 0) : 0; if (n) { S.lotCredits = (S.lotCredits || 0) + n; setTimeout(() => toast(trf('Az előző korszakban megszerzett telkeidért {0} ajándék telket kaptál. Az Építés menü Terület fülén rakhatod le őket.', n)), 3000); } save(); } } catch (e) {} try { const left = LOTS.filter(l => !(S.lots || []).includes(l.id)).length; if ((S.lotCredits || 0) > left) S.lotCredits = left; } catch (e) {} if (S.name && !PROF.name) { PROF.name = S.name; saveProf(); } setTimeout(() => { try { renderChiefPops(); renderProfileBits(); } catch (e) {} }, 0);
+S = load(); window.__hvSeen0 = S.savedAt || Date.now(); try { const left = LOTS.filter(l => !(S.lots || []).includes(l.id)).length; if ((S.lotCredits || 0) > left) S.lotCredits = left; } catch (e) {} try { let carried = S.lotsCarried; try { carried = carried || localStorage.getItem('panelvar-lotcarry-e02'); localStorage.setItem('panelvar-lotcarry-e02', '1'); } catch (e) {} if (!carried) { S.lotsCarried = 1; const pd = JSON.parse(localStorage.getItem('panelvar-e01-v1') || 'null'); const n = pd ? (pd.lots || []).length + (pd.lotCredits || 0) : 0; if (n) { S.lotCredits = (S.lotCredits || 0) + n; setTimeout(() => toast(trf('Az előző korszakban megszerzett telkeidért {0} ajándék telket kaptál. Az Építés menü Terület fülén rakhatod le őket.', n)), 3000); } save(); } } catch (e) {} try { const left = LOTS.filter(l => !(S.lots || []).includes(l.id)).length; if ((S.lotCredits || 0) > left) S.lotCredits = left; } catch (e) {} if (S.name && !PROF.name) { PROF.name = S.name; saveProf(); } setTimeout(() => { try { renderChiefPops(); renderProfileBits(); } catch (e) {} }, 0);
 loadImgs().then(() => {
   resize(); centerStart(); renderGuide(); hud();
   if (!S.intro) showIntro();
@@ -2542,10 +2542,11 @@ const HOUR = 3600e3, DAY = 24 * HOUR;
 const today = () => new Date(NOW()).toDateString();
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
-const ERA_F = [1, 1.6, 2.5, 3.5, 5, 6.5, 8, 10][typeof CUR_ERA === 'number' ? CUR_ERA : 0] || 1;
+const ERA_F = [1, 1.6, 2.5, 3.5, 5, 6.5, 8, 10, 12.5][typeof CUR_ERA === 'number' ? CUR_ERA : 0] || 1;
 const amt = n => Math.round(n * ERA_F);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const T = (x) => tr(x), TF = (x, ...a) => trf(x, ...a);
+const eraWord = x => { const e = typeof CUR_ERA === 'number' ? CUR_ERA : 0; if (e === 1 || e === 2 || typeof x !== 'string') return x; return x.replace(/Törzsszövetség/g, 'Szövetség').replace(/törzsszövetség/g, 'szövetség'); };
+const T = (x) => eraWord(tr(x)), TF = (x, ...a) => eraWord(trf(x, ...a));
 function lootChips(o) {
   const it = Object.entries(o).filter(([k, v]) => v > 0 && RES[k]); if (!it.length) return '';
   return `<p style="font-size:15px;font-weight:800;margin:14px 0 6px">${T('Zsákmány')}</p><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">` + it.map(([k, v]) => `<span style="display:inline-flex;align-items:center;gap:6px;padding:5px 12px 5px 6px;border-radius:999px;background:rgba(255,248,232,.75);border:2px solid rgba(110,68,34,.18)"><img src="img/${RES[k].file || RES[k].icon + '.png'}" alt="" style="width:32px;height:32px;object-fit:contain"><b style="font-size:18px;color:#2F6B2A">+${typeof fmt === 'function' ? fmt(Math.round(v)) : Math.round(v)}</b><span style="font-weight:700;font-size:14px;color:#5A3A1E">${T(RES[k].name)}</span></span>`).join('') + '</div>';
@@ -2626,6 +2627,17 @@ function loadSoc() {
     saveSoc();
   }
   SOC.bots.forEach(b => { b.era = typeof CUR_ERA === 'number' ? CUR_ERA : 0; b.kits = (b.kits || []).map(k => k === 'verszerzodo' ? 'aldomas' : k); });
+  // a szomszédok és a megye neve korszakonként más: kőkori csapatok, honfoglaló nemzetségek, Árpád-kori ispánok, később nemesi uradalmak
+  try { const e = typeof CUR_ERA === 'number' ? CUR_ERA : 0, g = e === 0 ? 0 : e <= 2 ? 1 : e <= 4 ? 2 : 3;
+    const LISTS = [['Nagyfülű', 'Tűzőrző', 'Kőbaltás', 'Medvebőrös', 'Csendes Láb', 'Hollószem', 'Mamutölő', 'Bogyószedő', 'Sziklaszív', 'Gyors Nyúl', 'Ködlátó', 'Agyagkéz', 'Füstorr', 'Vízjáró', 'Nyílhegy', 'Szarvasagancs', 'Csontfaragó', 'Éjbagoly'], NAMES,
+      ['Csanád', 'Vencellin', 'Hont', 'Pázmány', 'Szolnok', 'Bors', 'Bánk', 'Csák', 'Kán', 'Gutkeled', 'Rátót', 'Hermány', 'Ákos', 'Gyovad', 'Aba', 'Marcell', 'Ompud', 'Bogát'],
+      ['Báthory', 'Perényi', 'Garai', 'Kanizsai', 'Rozgonyi', 'Újlaki', 'Batthyány', 'Nádasdy', 'Thurzó', 'Drugeth', 'Bánffy', 'Pálffy', 'Esterházy', 'Forgách', 'Kendi', 'Bethlen', 'Rákóczi', 'Zrínyi']][g];
+    const FMT = ['{0} csapata', '{0} népe', '{0} ispánsága', '{0} uradalma'][g];
+    SOC.bots.forEach((b, i) => { if (b.real) return; b.leader0 = b.leader0 || b.leader; let k = NAMES.indexOf(b.leader0); if (k < 0) k = i; b.leader = LISTS[k % LISTS.length]; b.name = TF(FMT, b.leader); });
+    SOC.megye0 = SOC.megye0 || SOC.megye; const base = String(SOC.megye0).replace(/-megye$/, '').replace(/ megye$/, '');
+    const OLD = ['Bihar', 'Szerencs', 'Csongrád', 'Zala', 'Borsod', 'Tolna'], STONE = ['Vértes', 'Bükk', 'Pilis', 'Mecsek', 'Gerecse', 'Cserhát'];
+    SOC.megye = g === 0 ? TF('a {0} völgye', STONE[Math.max(0, OLD.indexOf(base))]) : g === 1 ? TF('{0} vidéke', base) : TF('{0} vármegye', base);
+  } catch (e) {}
   if (SOC.ally && SOC.ally.pact) { SOC.ally.aldomas = true; SOC.ally.aldomasAt = SOC.ally.pactAt; delete SOC.ally.pact; delete SOC.ally.pactAt; }
 }
 function saveSoc() { try { localStorage.setItem(SOC_KEY, JSON.stringify(SOC)); } catch (e) {} }
@@ -4204,7 +4216,7 @@ function rearUI() {
   function greet() {
     if (!S.intro) return; const now = Date.now(), late = hourOf(now) >= 9; nlog('greet', snapSeen);
     // ha ma még nem volt éjszakai elszámolás, most pótoljuk: az utolsó látogatás óta eltelt éjszaka termése jár
-    if (!S.night && (!S.lastNight || S.lastNight.day !== dayKey(now))) { const gap = lastNightIn(now - 20 * 3600e3, now); if (gap && gap[1] - gap[0] >= 45 * 60e3) { S.nightChk = dayKey(now); startNight(gap[0]); S.night.e = gap[2]; if (!isNight(now)) morning(false); return; } }
+    if (!S.night && (!S.lastNight || S.lastNight.day !== dayKey(now))) { const gap = lastNightIn(Math.max(now - 20 * 3600e3, window.__hvSeen0 || 0), now); if (gap && gap[1] - gap[0] >= 45 * 60e3) { S.nightChk = dayKey(now); startNight(gap[0]); S.night.e = gap[2]; if (!isNight(now)) morning(false); return; } }
     S.nightChk = dayKey(now); if (hourOf(now) >= 12) { save(); return; }
     S.greetDay = dayKey(now); save(); const ln = S.lastNight && S.lastNight.day === dayKey(now) ? S.lastNight : null;
     modal(`${X_BTN}<div class="inner hvn">
@@ -5166,7 +5178,7 @@ window.playDur = function (m) {
   function end() {
     const pa = G.p.every(x => x.out), aa = G.a.every(x => x.out);
     if (!pa && !aa && G.round <= ROUNDS) return false;
-    G.over = true; G.phase = 'over'; if (!DEV) { try { day().played = 1; save(); } catch (e) {} } if (!DEV) { try { day().played = 1; save(); } catch (e) {} } if (!DEV) { try { day().played = 1; save(); } catch (e) {} } G.win = aa || (!pa && G.sc.p > G.sc.a); G.tie = !aa && !pa && G.sc.p === G.sc.a; if (G.win) try { window.erdemInc && window.erdemInc('tabla'); } catch (e) {} finish(); return true;
+    G.over = true; G.phase = 'over'; if (!DEV) { try { day().played = 1; save(); } catch (e) {} } if (!DEV) { try { day().played = 1; save(); } catch (e) {} } if (!DEV) { try { day().played = 1; save(); } catch (e) {} } if (!DEV) { try { day().played = 1; save(); } catch (e) {} } G.win = aa || (!pa && G.sc.p > G.sc.a); G.tie = !aa && !pa && G.sc.p === G.sc.a; if (G.win) try { window.erdemInc && window.erdemInc('tabla'); } catch (e) {} finish(); return true;
   }
   const fmtN = v => typeof fmt === 'function' ? fmt(v) : v;
   function finish() {
@@ -5219,7 +5231,7 @@ window.playDur = function (m) {
       <div class="tbmain"><div class="tbside a">${scoreHTML('a')}${jailHTML('a')}</div><div class="tbarena"><div class="tbboard">${Array.from({ length: N }, (_, i) => cellHTML(i)).join('')}${centerHTML()}${toksHTML()}</div></div>
       <div class="tbside p">${scoreHTML('p')}${jailHTML('p')}<div class="tblog">${G.log.map(l => `<p>${l}</p>`).join('')}</div></div></div>`;
     placeAll(); requestAnimationFrame(placeAll);
-    w.querySelectorAll('[data-tbp]').forEach(b => { b.onclick = () => pMove(+b.dataset.tbp); b.onpointerup = e => { if (e.pointerType && e.pointerType !== 'mouse') pMove(+b.dataset.tbp); }; b.onpointerup = e => { if (e.pointerType && e.pointerType !== 'mouse') pMove(+b.dataset.tbp); }; b.onpointerup = e => { if (e.pointerType && e.pointerType !== 'mouse') pMove(+b.dataset.tbp); };
+    w.querySelectorAll('[data-tbp]').forEach(b => { b.onclick = () => pMove(+b.dataset.tbp); b.onpointerup = e => { if (e.pointerType && e.pointerType !== 'mouse') pMove(+b.dataset.tbp); };
       b.onmouseenter = () => { if (G.phase !== 'pmove') return; const pc = G.p[+b.dataset.tbp]; const c = w.querySelector(`[data-c="${(pc.at + G.roll) % N}"]`); if (c && legal('p', pc, G.roll)) c.classList.add('tg'); };
       b.onmouseleave = () => w.querySelectorAll('.tg').forEach(c => c.classList.remove('tg')); });
     if ($('tbRoll')) $('tbRoll').onclick = pRoll;
