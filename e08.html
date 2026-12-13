@@ -9692,9 +9692,9 @@ setInterval(() => { try { if (!S) return; const n = S.unified ? 3 : S.techs.aran
   .h8-banner small{display:block;font:700 14px Nunito,sans-serif;margin-top:4px}
   /* Eger */
   .eg-stage{height:min(440px,56vh);background:#5A7A3A url(${I('e08_mg_eger_hatter.jpg')}) center 40%/cover}
-  .eg-lane{position:absolute;bottom:0;height:72%;width:16%;transform:translateX(-50%);cursor:pointer}
-  .eg-lad{position:absolute;left:50%;bottom:4%;height:78%;transform:translateX(-50%) rotate(4deg) scaleX(.8);transform-origin:50% 100%;pointer-events:none;filter:drop-shadow(0 4px 4px rgba(0,0,0,.4));transition:transform .5s,opacity .5s}
-  .eg-lad.fall{transform:translateX(-50%) rotate(70deg) scaleX(.8);opacity:0}
+  .eg-lane{position:absolute;top:calc(var(--wall,32%) - 2%);bottom:5%;width:16%;transform:translateX(-50%);cursor:pointer;border-radius:12px;transition:background .2s,box-shadow .2s}.eg-stage.pour .eg-lane:has(.eg-lad){background:rgba(255,214,90,.18);box-shadow:inset 0 0 0 3px rgba(255,214,90,.7)}.eg-stage.pour .eg-lane:has(.eg-lad):hover{background:rgba(255,214,90,.35)}
+  .eg-lad{position:absolute;left:50%;top:0;bottom:0;height:100%;width:46%;object-fit:fill;transform:translateX(-50%) rotate(3deg);transform-origin:50% 100%;pointer-events:none;filter:drop-shadow(0 4px 4px rgba(0,0,0,.4));transition:transform .5s,opacity .5s}
+  .eg-lad.fall{transform:translateX(-50%) rotate(70deg);opacity:0}
   .eg-j{position:absolute;height:25%;transform:translate(-50%,-100%);cursor:pointer;filter:drop-shadow(0 3px 3px rgba(0,0,0,.4));z-index:3}
   .eg-j.big{height:28%}.eg-j.hit{filter:drop-shadow(0 0 8px #fff) brightness(1.4)}
   .eg-j.fall{transition:top .7s cubic-bezier(.5,0,1,1),transform .7s,opacity .7s;transform:translate(-50%,-100%) rotate(40deg);opacity:0;pointer-events:none}
@@ -9702,11 +9702,11 @@ setInterval(() => { try { if (!S) return; const n = S.unified ? 3 : S.techs.aran
   .eg-fx{position:absolute;pointer-events:none;z-index:6;transform:translate(-50%,-50%);animation:egFx .8s ease-out forwards}@keyframes egFx{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}25%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.15)}}
   .eg-pour{position:absolute;width:12%;pointer-events:none;z-index:6;transform:translate(-30%,-100%);animation:egPour 1s ease-out forwards}@keyframes egPour{0%{opacity:0}15%,75%{opacity:1}100%{opacity:0}}
   .eg-tar{position:absolute;width:3%;pointer-events:none;z-index:4;background:linear-gradient(#1a1410,#3a2a1a);border-radius:0 0 8px 8px;transform:translateX(-50%);animation:egTar .9s ease-in forwards;opacity:.85}@keyframes egTar{from{height:0}to{height:60%}}
-  .eg-wheel{position:absolute;bottom:58%;width:9%;pointer-events:none;z-index:7;animation:egRoll 1.6s linear forwards}@keyframes egRoll{from{left:-10%;transform:rotate(0)}to{left:105%;transform:rotate(900deg)}}
+  .eg-wheel{position:absolute;top:calc(var(--wall,32%) - 7%);width:9%;pointer-events:none;z-index:7;animation:egRoll 1.6s linear forwards}@keyframes egRoll{from{left:-10%;transform:rotate(0)}to{left:105%;transform:rotate(900deg)}}
   .eg-tools{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}
   .eg-tool{display:flex;align-items:center;gap:8px;border:0;border-radius:14px;padding:6px 14px 6px 8px;background:#FFF4DF;color:#3A2410;font:900 15px Nunito,sans-serif;cursor:pointer;box-shadow:0 3px 0 rgba(74,42,16,.35)}
   .eg-tool img{width:40px;height:40px;object-fit:contain}.eg-tool small{font:800 12px Nunito,sans-serif;opacity:.8}
-  .eg-tool[aria-pressed="true"]{background:#E8C46A;box-shadow:0 0 0 3px #8A5A10,0 3px 0 rgba(74,42,16,.35)}.eg-tool:disabled{opacity:.45;cursor:default}
+  .eg-hint{text-align:center;font-weight:800;font-size:14px;margin:6px 0 0;min-height:20px;color:var(--ink)}.eg-how{display:grid;gap:10px;max-width:520px;text-align:left}.eg-how div{display:flex;gap:12px;align-items:center;background:rgba(255,248,232,.95);border-radius:14px;padding:8px 12px;color:#3A2410;font:700 14px/1.35 Nunito,sans-serif}.eg-how img{width:46px;height:46px;object-fit:contain;flex:none}.eg-how b{font:900 15px Nunito,sans-serif;display:block}.eg-tool[aria-pressed="true"]{background:#E8C46A;box-shadow:0 0 0 3px #8A5A10,0 3px 0 rgba(74,42,16,.35)}.eg-tool:disabled{opacity:.45;cursor:default}
   .eg-wall{position:absolute;left:3%;right:3%;top:3%;height:9px;border-radius:5px;background:rgba(0,0,0,.35);z-index:8}.eg-wall i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#C0392B,#E8C46A,#6FAF52);transition:width .3s}
   .eg-stage.shake{animation:egShake .3s}@keyframes egShake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
   /* Kettős adó */
@@ -9774,11 +9774,15 @@ setInterval(() => { try { if (!S) return; const n = S.unified ? 3 : S.techs.aran
       <div class="eg-tools">
         <button class="eg-tool" type="button" data-t="ko" aria-pressed="true"><img src="${I('e08_mg_ko.png')}" alt=""><span>${tr('Kő')}<br><small>${tr('bármennyi')}</small></span></button>
         <button class="eg-tool" type="button" data-t="szurok" aria-pressed="false"><img src="${I('e08_mg_szurok.png')}" alt=""><span>${tr('Forró szurok')}<br><small id="egS"></small></span></button>
-        <button class="eg-tool" type="button" data-t="kerek" aria-pressed="false"><img src="${I('e08_mg_tuzkerek.png')}" alt=""><span>${tr('Tüzes kerék')}<br><small id="egK"></small></span></button></div>
+        <button class="eg-tool" type="button" data-t="kerek" aria-pressed="false"><img src="${I('e08_mg_tuzkerek.png')}" alt=""><span>${tr('Tüzes kerék')}<br><small id="egK"></small></span></button></div><p class="eg-hint" id="egHint"></p>
       <div class="h8-say"><img id="egF" src="${I('e08_dobo.png')}" alt=""><p id="egT">${tr('Dobó István: Itt vagyunk, Eger vára! Három rohamot kell kibírnunk.')}</p></div></div>`, '', 'mini');
-    const host = $('egSt');
+    const host = $('egSt'); let WALL = 32;
+    // a fal teteje a háttérképen a magasság 31,5%-ánál van; a kép kitöltés miatt ezt átszámoljuk a játéktérre
+    const layout = () => { if (!alive('egSt')) return; const w = host.clientWidth, h = host.clientHeight, s = Math.max(w / 1600, h / 900), oy = (h - 900 * s) * 0.4; WALL = (oy + 0.315 * 900 * s) / h * 100; host.style.setProperty('--wall', WALL + '%'); };
+    layout(); window.addEventListener('resize', layout);
+    const HINT = { ko: 'Kő: koppints egy létrán mászó janicsárra, és a katonák ledobják. A vörös ruhásra kettő kell.', szurok: 'Forró szurok: most koppints egy létrára! Mindenki leesik róla, és a létra is ledől.', kerek: 'Tüzes kerék: már gurul is, a falon végig mindenkit lesöpör.' };
     const hud = () => { if (!alive('egSt')) return; $('egD').textContent = down; $('egH').style.width = hp * 10 + '%'; $('egS').textContent = trf('még {0}', szurok); $('egK').textContent = trf('még {0}', kerek); $('egW').textContent = trf('{0}. roham', Math.min(3, wave));
-      document.querySelectorAll('.eg-tool').forEach(b => { b.setAttribute('aria-pressed', b.dataset.t === tool); b.disabled = (b.dataset.t === 'szurok' && !szurok) || (b.dataset.t === 'kerek' && !kerek); }); };
+      document.querySelectorAll('.eg-tool').forEach(b => { b.setAttribute('aria-pressed', b.dataset.t === tool); b.disabled = (b.dataset.t === 'szurok' && !szurok) || (b.dataset.t === 'kerek' && !kerek); }); host.classList.toggle('pour', tool === 'szurok'); const hn = $('egHint'); if (hn) hn.textContent = tr(HINT[tool]); };
     document.querySelectorAll('.eg-tool').forEach(b => b.onclick = () => { if (b.disabled) return; tool = b.dataset.t; hud(); if (tool === 'kerek') rollWheel(); });
     const say = (img, t) => { if (!alive('egSt')) return; $('egF').src = I(img); $('egT').textContent = tr(t); };
     function addLadder(l) { const e = document.createElement('img'); e.className = 'eg-lad'; e.src = I('e08_mg_letra.png'); e.alt = ''; host.querySelector(`[data-l="${l}"]`).appendChild(e); lad[l] = e; }
@@ -9789,19 +9793,19 @@ setInterval(() => { try { if (!S) return; const n = S.unified ? 3 : S.techs.aran
     function hitJ(j) { if (j.dead || !running) return; const k = document.createElement('img'); k.className = 'eg-ko'; k.src = I('e08_mg_ko.png'); k.alt = ''; k.style.left = j.e.style.left; k.style.top = (j.y - 12) + '%'; host.appendChild(k); setTimeout(() => k.remove(), 320);
       j.hp--; if (j.hp <= 0) setTimeout(() => knock(j, '+1'), 200); else { j.e.classList.add('hit'); setTimeout(() => j.e.classList.remove('hit'), 200); j.y = Math.min(100, j.y + 6); } }
     host.addEventListener('pointerdown', ev => { if (!running || tool !== 'szurok' || !szurok) return; const ln = ev.target.closest('.eg-lane'); if (!ln) return; pour(+ln.dataset.l); });
-    function pour(l) { szurok--; const x = LANES[l]; const p = document.createElement('img'); p.className = 'eg-pour'; p.src = I('e08_mg_szurok_ont.png'); p.alt = ''; p.style.left = x + '%'; p.style.top = '42%'; host.appendChild(p); setTimeout(() => p.remove(), 1000);
-      const t = document.createElement('div'); t.className = 'eg-tar'; t.style.left = x + '%'; t.style.top = '42%'; host.appendChild(t); setTimeout(() => t.remove(), 1100);
+    function pour(l) { szurok--; const x = LANES[l]; const p = document.createElement('img'); p.className = 'eg-pour'; p.src = I('e08_mg_szurok_ont.png'); p.alt = ''; p.style.left = x + '%'; p.style.top = (WALL + 6) + '%'; host.appendChild(p); setTimeout(() => p.remove(), 1000);
+      const t = document.createElement('div'); t.className = 'eg-tar'; t.style.left = x + '%'; t.style.top = (WALL + 6) + '%'; host.appendChild(t); setTimeout(() => t.remove(), 1100);
       setTimeout(() => { js.filter(j => !j.dead && j.l === l).forEach(j => knock(j)); if (lad[l]) { const e = lad[l]; lad[l] = null; e.classList.add('fall'); setTimeout(() => e.remove(), 600); } }, 450);
       tool = 'ko'; hud(); }
     function rollWheel() { if (!kerek || !running) { tool = 'ko'; hud(); return; } kerek--; tool = 'ko'; hud(); const w = document.createElement('img'); w.className = 'eg-wheel'; w.src = I('e08_mg_tuzkerek.png'); w.alt = ''; host.appendChild(w); setTimeout(() => w.remove(), 1700);
-      LANES.forEach((x, l) => setTimeout(() => { if (!alive('egSt')) return; const f = document.createElement('img'); f.className = 'eg-fx'; f.src = I('e08_mg_robbanas.png'); f.alt = ''; f.style.left = x + '%'; f.style.top = '55%'; f.style.width = '16%'; host.appendChild(f); setTimeout(() => f.remove(), 850);
+      LANES.forEach((x, l) => setTimeout(() => { if (!alive('egSt')) return; const f = document.createElement('img'); f.className = 'eg-fx'; f.src = I('e08_mg_robbanas.png'); f.alt = ''; f.style.left = x + '%'; f.style.top = (WALL + 10) + '%'; f.style.width = '16%'; host.appendChild(f); setTimeout(() => f.remove(), 850);
         js.filter(j => !j.dead && j.l === l && j.y < 92).forEach(j => knock(j)); }, 160 + l * 280)); }
     function loop(now) {
       if (!alive('egSt') || !running) return; const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
       if (now > nextLad) { const free = LANES.map((x, l) => l).filter(l => !lad[l]); if (free.length) addLadder(pick(free)); nextLad = now + rnd(2600, 4200) - wave * 400; }
       if (now > nextJ) { const ok = LANES.map((x, l) => l).filter(l => lad[l]); if (ok.length) addJ(pick(ok)); nextJ = now + rnd(1100, 1800) - wave * 230; }
       js.forEach(j => { if (j.dead) return; j.y -= j.v * dt; j.e.style.top = j.y + '%';
-        if (j.y <= 44) { j.dead = true; hp--; j.e.remove(); host.classList.remove('shake'); void host.offsetWidth; host.classList.add('shake'); pop(host, j.e.offsetLeft || host.clientWidth / 2, host.clientHeight * 0.35, tr('Feljutott!'), 'bad'); hud(); } });
+        if (j.y <= WALL + 4) { j.dead = true; hp--; j.e.remove(); host.classList.remove('shake'); void host.offsetWidth; host.classList.add('shake'); pop(host, j.e.offsetLeft || host.clientWidth / 2, host.clientHeight * 0.35, tr('Feljutott!'), 'bad'); hud(); } });
       for (let i = js.length - 1; i >= 0; i--) if (js[i].dead) js.splice(i, 1);
       if (hp <= 0) { running = false; return end(false); }
       if (now > tEnd) { running = false; return nextWave(); }
@@ -9823,7 +9827,13 @@ setInterval(() => { try { if (!S) return; const n = S.unified ? 3 : S.techs.aran
       done(won ? 'EGRI CSILLAGOK' : 'ELESETT A FAL', won ? tr('A török elvonult Eger alól') : tr('A janicsárok feljutottak a falra'), [trf('{0} ostromlót dobtatok le a falról.', down), won ? tr('Dobó István kezet fog veled. Tinódi már írja is a dalt.') : tr('Most nem sikerült, de Dobó szerint holnap újra próbálhatod.')], 'eger', rew,
         'Igen, nagyjából. 1552 őszén Dobó István kétezernél alig több védővel harminckilenc napig tartotta Eger várát egy sokszoros túlerőben lévő török sereg ellen. A krónikák szerint köveket, forró szurkot és tüzes kerekeket zúdítottak a létrán mászókra, és az egri asszonyok is harcoltak a falakon. Tinódi Lantos Sebestyén még ugyanabban az évben énekbe foglalta, Gárdonyi Géza pedig az Egri csillagok című regényt írta róla.');
     }
-    hud(); nextWave();
+    hud();
+    const how = document.createElement('div'); how.className = 'h8-cover'; how.innerHTML = `<div class="eg-how">
+      <div><img src="${I('e08_mg_ko.png')}" alt=""><span><b>${tr('Kő')}</b>${tr('Koppints a létrán mászó janicsárra. A vörös ruhásra két kő kell.')}</span></div>
+      <div><img src="${I('e08_mg_szurok.png')}" alt=""><span><b>${tr('Forró szurok')}</b>${tr('Előbb a gombra, aztán egy létrára koppints. Mindenki leesik róla, és a létra is ledől.')}</span></div>
+      <div><img src="${I('e08_mg_tuzkerek.png')}" alt=""><span><b>${tr('Tüzes kerék')}</b>${tr('Egyetlen koppintás a gombra, és végiggurul a falon. Csak egy van, a nagy rohamra tartogasd!')}</span></div>
+      <button class="btn coral" type="button">${tr('Védjük meg Egert!')}</button></div>`;
+    host.appendChild(how); how.querySelector('button').onclick = () => { how.remove(); nextWave(); };
   }
 
   // ---------- 2. Kettős adó ----------
