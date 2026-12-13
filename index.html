@@ -1305,7 +1305,7 @@ function renderDrawer() {
     </button>`;
   }).join('');
   $('cards').querySelectorAll('.card').forEach(c => c.onclick = () => {
-    const t = c.dataset.t; if (!unlocked(t)) { const tn = TECH.find(x => x.id === DEF[t].tech).name; toast(trf('Ehhez előbb {0} kell, nézz be a Kutatásba.', withArt(tn))); return; }
+    const t = c.dataset.t; if (!unlocked(t)) { const tn = TECH.find(x => x.id === DEF[t].tech).name; toast(trf('Ehhez {0} kutatás kell, nézz be a Kutatásba.', kutArt(tn))); return; }
     if (!canPay(costOf(t))) { c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); sfxClick(); return; }
     startBuild(t);
   });
@@ -1410,7 +1410,8 @@ function showTimeline() {
   modal(`${X_BTN}<div class="inner"><span class="eyebrow">${tr('IDŐVONAL')}</span><h2>${tr('A kőkortól napjainkig, korszakról korszakra')}</h2>
     <p>${tr('Minden korszakban új kalauz, új épületek és egy nagy Erőpróba vár. A 0–2. korszakban vándorol a nép, a 3. korszaktól a városod megmarad, és korszakról korszakra fejlődik.')}</p>
     <div class="store-row"><div class="grow"><b>${trf('Ebben a korszakban {0} / {1} kutatás kész', techCount(), TECH.length)}</b><div class="bar" style="height:10px;margin-top:6px"><i style="width:${techCount() / TECH.length * 100}%"></i></div></div><button class="btn teal" type="button" id="tlRes">${tr('Kutatás')}</button></div>
-    <div class="tl" id="tlRow">${ERAS.map(([n, y, ic], k) => `<div class="era ${k < CUR_ERA ? 'done' : k === CUR_ERA ? 'now' : 'future'}"><span class="ic">${ic ? `<img src="img/${ic}.png" alt="">` : k}</span>${k === CUR_ERA ? `<span class="tag">${tr('Most itt')}</span>` : k > 7 ? `<span class="tag soon">${tr('Még készül')}</span>` : ''}<b>${k}. ${tr(n)}</b><small>${tr(y)}</small></div>`).join('')}</div></div>`, '', 'timeline');
+    <div class="tl" id="tlRow">${ERAS.map(([n, y, ic], k) => `<div class="era ${k < CUR_ERA ? 'done' : k === CUR_ERA ? 'now' : 'future'}"><span class="ic">${ic ? `<img src="img/${ic}.png" alt="">` : k}</span>${k === CUR_ERA ? `<span class="tag">${tr('Most itt')}</span>` : k > 8 ? `<span class="tag soon">${tr('Még készül')}</span>` : ''}<b>${k}. ${tr(n)}</b><small>${tr(y)}</small>${k !== CUR_ERA && k <= 8 && k <= eraReached() ? `<button class="btn ghost tl-go" type="button" data-e="${k}" style="min-height:30px;padding:2px 10px;font-size:12px;margin-top:4px">${tr(k < CUR_ERA ? 'Megnézem' : 'Odamegyek')}</button>` : ''}</div>`).join('')}</div></div>`, '', 'timeline');
+  try { document.querySelectorAll('.tl-go').forEach(b => b.onclick = () => goEra(+b.dataset.e)); } catch (e) {}
   $('tlRes').onclick = () => showResearch();
   const row = $('tlRow'), now = row.querySelector('.now'); if (now) row.scrollLeft = Math.max(0, now.getBoundingClientRect().left - row.getBoundingClientRect().left - 140);
 }
@@ -1559,8 +1560,8 @@ function showSettings() {
     function fallback() { $('sRepMsg').innerHTML = ''; const ta = document.createElement('textarea'); ta.value = rep; ta.style.cssText = 'width:100%;height:90px;font-size:11px'; $('sRepMsg').appendChild(ta); ta.select(); }
   };
   $('sReset').onclick = () => {
-    $('resetRow').innerHTML = `<p style="color:var(--ink)">${tr('Biztosan? A mostani tábor elvész.')}</p><button class="btn coral" type="button" id="sYes">${tr('Igen, újrakezdem')}</button><button class="btn ghost" type="button" id="sNo">${tr('Mégse')}</button>`;
-    $('sYes').onclick = () => { S = fresh(); connCache = null; save(); closeModal(); renderGuide(); centerStart(); showIntro(); };
+    $('resetRow').innerHTML = `<p style="color:var(--ink)">${tr('Biztosan? Minden korszak mentése törlődik, az érdemrendek és a tervrajzok is, és a játék a kőkorszakban kezdődik újra. A neved és az avatárod megmarad.')}</p><button class="btn coral" type="button" id="sYes">${tr('Igen, mindent törlök')}</button><button class="btn ghost" type="button" id="sNo">${tr('Mégse')}</button>`;
+    $('sYes').onclick = () => fullReset();
     $('sNo').onclick = showSettings;
   };
 }
@@ -3379,7 +3380,7 @@ function rearUI() {
 
   const CALM = ['Nyugodt éjszaka volt. Csak a tücskök ciripeltek, és valahol messze egy kutya ugatott.', 'Semmi különös nem történt. Mindenki jól kialudta magát, és ez is valami.', 'Csendes éjszaka volt, a hold végig vigyázott a városra.', 'Az éjjeliőr szerint semmi sem történt. Igaz, ő is elbóbiskolt egy kicsit.']
   // ---- magyar idő ----
-  const FMT = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Budapest', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const FMT = new Intl.DateTimeFormat('en-GB', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   function parts(ms) { const o = {}; FMT.formatToParts(new Date(ms)).forEach(p => { o[p.type] = p.value; }); return { y: +o.year, mo: +o.month, d: +o.day, h: +o.hour % 24, mi: +o.minute }; }
   const hourOf = ms => { const p = parts(ms); return p.h + p.mi / 60; };
   function at(ms, hh) { const p = parts(ms), g = Date.UTC(p.y, p.mo - 1, p.d, hh, 0), q = parts(g); return g - (Date.UTC(q.y, q.mo - 1, q.d, q.h, q.mi) - g); }
@@ -3388,7 +3389,7 @@ function rearUI() {
   function lastNightIn(a, b) { for (let t = b; t > a && t > b - 15 * 86400e3; t -= 10 * 60e3) if (isNight(t)) { const [s, e] = bounds(t); return [Math.max(a, s), Math.min(b, e), e]; } return null; }
 
   // ---- állapot ----
-  let lastAct = Date.now(), nA = 0, busy = false;
+  let lastAct = Date.now(), nA = 0, busy = false, busyAt = 0;
   const seenPrev = (() => { try { return +localStorage.getItem(SEEN_KEY) || 0; } catch (e) { return 0; } })();
   // csak akkor jegyezzük fel, hogy itt voltál, ha már kiszámoltuk az éjszakát; különben egy reggeli újratöltés (például gépváltáskor) elvinné az éjszakai termést
   let awayDone = false, lastTick = 0, snapS = null, snapSeen = 0;
@@ -3443,7 +3444,7 @@ function rearUI() {
   const dayKey = ms => { const p = parts(ms); return p.y + '-' + p.mo + '-' + p.d; };
   const pickL = a => a[Math.floor(Math.random() * a.length)];
   function morning(early) { try { tudAway(); } catch (e) {}
-    if (!S.night || busy) return; busy = true;
+    if (!S.night) { renderBar(); return; } if (busy && Date.now() - busyAt < 4000) return; busy = true; busyAt = Date.now();
     const n = S.night, now = Date.now(), dawn = !n.test && now < n.e && hourOf(now) >= 5, nGt = n.test ? 8 * 3600 : dawn ? Math.max(0, (n.e - n.s) / 1000 * spd()) : Math.max(0, Math.min(S.gt - n.gt0, (Math.min(now, n.e) - n.s) / 1000 * spd()));
     S.night = null; S.nightAsk = { next: now + ASK_AGAIN };
     let got = {}; try { got = harvest(nGt, n.test); } catch (e) { try { noteErr(e); } catch (x) {} }
@@ -3604,7 +3605,8 @@ function rearUI() {
   const bar = document.createElement('div'); bar.id = 'hvnBar'; bar.hidden = true; document.body.appendChild(bar);
   function renderBar() {
     const on = !!(S && S.night); if (!on) { bar.hidden = true; return; }
-    if (bar.hidden || !bar.firstChild) { bar.innerHTML = `<span>${tr('Psszt, mindenki alszik. Reggel 7-kor beszedheted az éjszakai termést.')}</span><button type="button">${tr('Ébresztő!')}</button>`; bar.querySelector('button').onclick = () => morning(true); }
+    if (bar.hidden || !bar.firstChild) { bar.innerHTML = `<span>${tr('Psszt, mindenki alszik. A te órád szerint reggel 7-kor kel a város, de az Ébresztővel bármikor felkeltheted.')}</span><button type="button">${tr('Ébresztő!')}</button>`; bar.querySelector('button').onclick = e => { const bt = e.currentTarget; bt.disabled = true; bt.textContent = tr('Ébresztés…'); try { morning(true); } catch (x) { try { noteErr(x); } catch (y) {} } setTimeout(() => { bt.disabled = false; bt.textContent = tr('Ébresztő!'); renderBar(); }, 1500); }; }
+    { const dr = document.getElementById('drawer'); if (dr && !dr.hidden) { bar.hidden = true; return; } }
     bar.hidden = false;
   }
   if (NDEV) {
@@ -4453,7 +4455,7 @@ window.playDur = function (m) {
   function end() {
     const pa = G.p.every(x => x.out), aa = G.a.every(x => x.out);
     if (!pa && !aa && G.round <= ROUNDS) return false;
-    G.over = true; G.phase = 'over'; G.win = aa || (!pa && G.sc.p > G.sc.a); G.tie = !aa && !pa && G.sc.p === G.sc.a; if (G.win) try { window.erdemInc && window.erdemInc('tabla'); } catch (e) {} finish(); return true;
+    G.over = true; G.phase = 'over'; if (!DEV) { try { day().played = 1; save(); } catch (e) {} } if (!DEV) { try { day().played = 1; save(); } catch (e) {} } G.win = aa || (!pa && G.sc.p > G.sc.a); G.tie = !aa && !pa && G.sc.p === G.sc.a; if (G.win) try { window.erdemInc && window.erdemInc('tabla'); } catch (e) {} finish(); return true;
   }
   const fmtN = v => typeof fmt === 'function' ? fmt(v) : v;
   function finish() {
@@ -4506,7 +4508,7 @@ window.playDur = function (m) {
       <div class="tbmain"><div class="tbside a">${scoreHTML('a')}${jailHTML('a')}</div><div class="tbarena"><div class="tbboard">${Array.from({ length: N }, (_, i) => cellHTML(i)).join('')}${centerHTML()}${toksHTML()}</div></div>
       <div class="tbside p">${scoreHTML('p')}${jailHTML('p')}<div class="tblog">${G.log.map(l => `<p>${l}</p>`).join('')}</div></div></div>`;
     placeAll(); requestAnimationFrame(placeAll);
-    w.querySelectorAll('[data-tbp]').forEach(b => { b.onclick = () => pMove(+b.dataset.tbp);
+    w.querySelectorAll('[data-tbp]').forEach(b => { b.onclick = () => pMove(+b.dataset.tbp); b.onpointerup = e => { if (e.pointerType && e.pointerType !== 'mouse') pMove(+b.dataset.tbp); }; b.onpointerup = e => { if (e.pointerType && e.pointerType !== 'mouse') pMove(+b.dataset.tbp); };
       b.onmouseenter = () => { if (G.phase !== 'pmove') return; const pc = G.p[+b.dataset.tbp]; const c = w.querySelector(`[data-c="${(pc.at + G.roll) % N}"]`); if (c && legal('p', pc, G.roll)) c.classList.add('tg'); };
       b.onmouseleave = () => w.querySelectorAll('.tg').forEach(c => c.classList.remove('tg')); });
     if ($('tbRoll')) $('tbRoll').onclick = pRoll;
@@ -4529,7 +4531,7 @@ window.playDur = function (m) {
       ${legendHTML()}
       ${DEV ? `<p class="mg-devnote">${tr('Teszt mód: itt korlátlanul játszhatsz, és gyorsíthatsz is. Jutalom naponta egyszer jár. A nyilvános szerveren ez nincs.')}</p>` : `<p><small>${tr('Naponta egy játszma fér bele, és egyszer jár érte jutalom.')}</small></p>`}
       <div class="row"><button class="btn coral" type="button" id="tbGo">${tr('Leülök játszani')}</button></div></div>`, '', 'tablaintro');
-    $('tbGo').onclick = () => { if (!DEV) { d.played = 1; save(); } newGame(); open(); };
+    $('tbGo').onclick = () => { newGame(); open(); };
   }
   function open() {
     modal(`${X_BTN}<div class="inner"><span class="eyebrow">${tr(TM.game).toUpperCase()}</span><div id="tbWrap"></div></div>`, 'tbmodal-wide', 'tabla'); draw();
@@ -5814,6 +5816,52 @@ window.playDur = function (m) {
     }, 4000);
   } catch (e) {}
 })();
+
+// ===== új játék, korszakok újralátogatása =====
+(function eraNav() {
+  const ptr = () => { try { return +localStorage.getItem('panelvar-era') || 0; } catch (e) { return 0; } };
+  const fileOf = k => (k === 0 ? 'index.html' : 'e0' + k + '.html') + '?e' + k;
+  window.goEra = k => { try { save(); } catch (e) {} location.href = fileOf(k); };
+  window.eraReached = () => Math.max(CUR_ERA, ptr());
+  // Új játék: minden korszak mentése, a korszakmutató, az érdemrendek és a tervrajzok törlődnek, a szerveren is; a profil (név, avatár) és a beállítások megmaradnak
+  window.fullReset = async function () {
+    const keep = /^panelvar-(audio|lang|offline|social|profile|sync-hash|sync-at)$/, keys = [];
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if ((/^panelvar-/.test(k) && !keep.test(k)) || (/^hv-/.test(k) && k !== 'hv-dev-inf')) keys.push(k); }
+    try { save = function () {}; } catch (e) {} try { saveSoc = function () {}; } catch (e) {}
+    try { toast(tr('Minden korszak mentését törlöm…')); } catch (e) {}
+    try { if (typeof NET !== 'undefined' && NET.on && NET.sb && NET.me) {
+      await NET.sb.from('saves').delete().eq('user_id', NET.me).like('slot', 'panelvar-e0%');
+      const ks = keys.filter(k => !/^hv-/.test(k)); if (ks.length) await NET.sb.from('saves').delete().eq('user_id', NET.me).in('slot', ks);
+    } } catch (e) {}
+    keys.forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+    location.replace('index.html');
+  };
+  // ha egy korábbi korszakot nézel meg, egy kis sáv jelzi, és egy gombbal visszamész oda, ahol tartasz
+  if (CUR_ERA < ptr() && ptr() <= 8) {
+    const st = document.createElement('style');
+    st.textContent = `#visitBar{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--toph,72px) + 8px);z-index:8;display:flex;align-items:center;gap:10px;padding:6px 8px 6px 14px;border-radius:999px;background:rgba(43,26,14,.88);color:#FFF4DF;font:800 13px Nunito,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.3);max-width:calc(100vw - 32px)}
+    #visitBar button{border:0;border-radius:999px;padding:6px 12px;font:900 13px Nunito,sans-serif;background:#E8C46A;color:#2A1A08;cursor:pointer;white-space:nowrap}`;
+    document.head.appendChild(st);
+    const b = document.createElement('div'); b.id = 'visitBar'; b.innerHTML = `<span>${trf('Látogatóban a {0}. korszakban', CUR_ERA)}</span><button type="button">${trf('Vissza a {0}. korszakba', ptr())}</button>`;
+    document.body.appendChild(b); b.querySelector('button').onclick = () => goEra(ptr());
+  }
+})();
+
+// ===== kutatásnév névelővel, kamera a játékok után, jóváírások jelzése =====
+window.kutArt = n => { const t = tr(n); return (/^[aáeéiíoóöőuúüű]/i.test(t) ? 'az' : 'a') + ' „' + t + '”'; };
+(function camKeep() {
+  const GAME = /^(mini|miniend|tabla|tablaend|tablaintro|hunt|portya|raid|ls|mh)/; let cam = null, game = false;
+  const _m = modal, _c = closeModal;
+  modal = function (html, cls = '', id = '') { if (!openModal) { cam = { x: camX, y: camY, s: scale }; game = false; } if (GAME.test(id || '') || GAME.test(cls || '')) game = true; return _m.apply(this, arguments); };
+  closeModal = function () { const r = _c.apply(this, arguments); if (cam && game) { const c = cam; requestAnimationFrame(() => { try { if (openModal) return; scale = c.s; camX = c.x; camY = c.y; clampCam(); } catch (e) {} }); } cam = null; game = false; return r; };
+})();
+(function credits() {
+  const EL = { penz: 'rPenz', termeny: 'rTerm', tudas: 'rTud' }; let last = null, lastS = null, acc = {}, tmr = 0;
+  const st = document.createElement('style'); st.textContent = '.hv-plus{position:fixed;z-index:70;transform:translate(-50%,0);font:900 15px Nunito,sans-serif;color:#FFF4DF;background:rgba(47,122,42,.92);padding:1px 9px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.3);pointer-events:none;animation:hvPlus 1.6s ease-out forwards}@keyframes hvPlus{0%{opacity:0;transform:translate(-50%,-4px)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,26px)}}'; document.head.appendChild(st);
+  const flush = () => { tmr = 0; Object.entries(acc).forEach(([k, d]) => { const el = document.getElementById(EL[k]); if (!el || d < 1) return; const r = el.getBoundingClientRect(); if (!r.width) return; const c = document.createElement('span'); c.className = 'hv-plus'; c.textContent = '+' + fmt(d); c.style.left = (r.left + r.width / 2) + 'px'; c.style.top = (r.bottom + 4) + 'px'; document.body.appendChild(c); setTimeout(() => c.remove(), 1700); }); acc = {}; };
+  const _h = hud; hud = function () { const r = _h.apply(this, arguments); try { const cur = {}; Object.keys(EL).forEach(k => { cur[k] = Math.floor(S.res[k] || 0); }); if (last && lastS === S) Object.keys(EL).forEach(k => { const d = cur[k] - last[k]; if (d > 0) { acc[k] = (acc[k] || 0) + d; if (!tmr) tmr = setTimeout(flush, 500); } }); last = cur; lastS = S; } catch (e) {} return r; };
+})();
+
 /*SOCIAL-END*/
 })();
 </script>
