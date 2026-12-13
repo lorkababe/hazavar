@@ -3616,40 +3616,46 @@ function baroGrab(s) {
 const CARRY_MAP = { szanto3: 'haromnyomasos_szanto', palota2: 'palota1', palota3: 'palota1', fogado: 'fogado7', vasarter: 'vasar7', vasar: 'vasar7', budai_palota: null };
 function carryCity(s, d) {
   if (!d || !Array.isArray(d.buildings) || s.carry) return 0;
-  s.carry = 1; const occ = {}, mark = (t, i, j, rot, v) => { const [w, h] = dimsT(t, rot); for (let a = 0; a < w; a++) for (let c = 0; c < h; c++) occ[(i + a) + ',' + (j + c)] = v; };
-  s.buildings.forEach(b => mark(b.type, b.i, b.j, b.rot || 0, b.id)); Object.keys(s.roads || {}).forEach(k => { occ[k] = 'ut'; });
-  const okTile = k => !BLOCKED.has(k) && !BARON_TILES.has(k);
-  const inLot = (l, x, y) => l && x >= l.i && x < l.i + l.w && y >= l.j && y < l.j + l.h && LANDSET.has(x + ',' + y);
-  const fits = (t, i, j, rot, lot) => { const [w, h] = dimsT(t, rot), ter = DEF[t].terrain;
-    for (let a = 0; a < w; a++) for (let c = 0; c < h; c++) { const x = i + a, y = j + c, k = x + ',' + y; const inG = x >= 0 && y >= 0 && x < N && y < N; if ((!inG && !inLot(lot, x, y)) || occ[k] || !okTile(k)) return false; if (ROUGH[k] && ROUGH[k] !== ter) return false; }
+  s.carry = 1; s.carry8 = 2;
+  // a régi város a helyén marad: a telkek ugyanott vannak, így az utcák, a szomszédok és az utak is megmaradnak
+  const lotAt = {}; LOTS2.forEach(l => { for (let a = 0; a < l.w; a++) for (let c = 0; c < l.h; c++) lotAt[(l.i + a) + ',' + (l.j + c)] = l.id; });
+  const inG = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
+  const land = k => LANDSET.has(k) && !BLOCKED.has(k) && !BARON_TILES.has(k) && !(typeof wetTile === 'function' && wetTile(...k.split(',').map(Number)));
+  const occ = {}, mark = (t, i, j, rot, v) => { const [w, h] = dimsT(t, rot); for (let a = 0; a < w; a++) for (let c = 0; c < h; c++) occ[(i + a) + ',' + (j + c)] = v; };
+  s.buildings.forEach(b => mark(b.type, b.i, b.j, b.rot || 0, b.id));
+  const lots = new Set(s.lots || []); (d.lots || []).forEach(id => { if (LOTS2.some(l => l.id === id)) lots.add(id); });
+  const fits = (t, i, j, rot) => { const [w, h] = dimsT(t, rot), ter = DEF[t].terrain;
+    for (let a = 0; a < w; a++) for (let c = 0; c < h; c++) { const x = i + a, y = j + c, k = x + ',' + y; if (occ[k] || !(inG(x, y) || (lotAt[k] && land(k)))) return false; if (ROUGH[k] && ROUGH[k] !== ter) return false; }
     if (ter === 'bank') { let n = 0; for (let a = 0; a < w; a++) for (let c = 0; c < h; c++) if (T_BANK.has((i + a) + ',' + (j + c))) n++; if (!n) return false; }
     if (ter === 'forest' || ter === 'hill') { let n = 0; for (let a = 0; a < w; a++) for (let c = 0; c < h; c++) if (ROUGH[(i + a) + ',' + (j + c)] === ter) n++; if (n * 2 < w * h) return false; }
     return true; };
-  let moved = 0, refund = 0, kept = 0; const later = [];
+  const take = (t, i, j, rot) => { const [w, h] = dimsT(t, rot); for (let a = 0; a < w; a++) for (let c = 0; c < h; c++) { const id = lotAt[(i + a) + ',' + (j + c)]; if (id && !inG(i + a, j + c)) lots.add(id); } };
+  let kept = 0, moved = 0, refund = 0; const later = [];
   d.buildings.forEach(b => {
     if (b.type === 'fo') return; const t = b.type in CARRY_MAP ? CARRY_MAP[b.type] : b.type; if (!t || !DEF[t] || DEF[t].gb || DEF[t].cat === 'ut') return;
     const rot = b.rot || 0;
-    if (DEF[t].terrain === 'bank') { later.push([b, t, rot]); return; }
-    if (fits(t, b.i, b.j, rot)) { const nb = { id: s.nextId++, type: t, i: b.i, j: b.j, rot, t0: 0, mode: b.mode, c4: 1 }; if (b.ruined) nb.ruined = true; s.buildings.push(nb); mark(t, b.i, b.j, rot, nb.id); kept++; }
+    if (fits(t, b.i, b.j, rot)) { const nb = { id: s.nextId++, type: t, i: b.i, j: b.j, rot, t0: 0, mode: b.mode, c4: 1 }; if (b.ruined) nb.ruined = true; s.buildings.push(nb); mark(t, b.i, b.j, rot, nb.id); take(t, b.i, b.j, rot); kept++; }
     else later.push([b, t, rot]);
   });
+  // ami nem fér a régi helyére (víz, erdő, hegy lett alatta), az a legközelebbi jó helyre költözik
+  const cand = []; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) cand.push([i, j]); Object.keys(lotAt).forEach(k => { const [i, j] = k.split(',').map(Number); if (!inG(i, j)) cand.push([i, j]); });
   later.forEach(([b, t, rot]) => {
-    let best = null;
-    if (DEF[t].terrain !== 'bank') for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { if (!fits(t, i, j, rot)) continue; const dd = Math.hypot(i - b.i, j - b.j); if (!best || dd < best[2]) best = [i, j, dd]; }
-    // ha a városban nincs neki hely, kap egy hozzá illő telket (erdeit, dombit, vízpartit), ingyen
-    if (!best) { const want = { forest: 'E', hill: 'D', bank: 'V' }[DEF[t].terrain] || 'M';
-      for (const l of LOTS2.filter(x => x.k === want).concat(LOTS2.filter(x => x.k !== want))) { if (best) break; const own = (s.lots || []).includes(l.id);
-        for (let i = l.i; i < l.i + l.w && !best; i++) for (let j = l.j; j < l.j + l.h && !best; j++) if (fits(t, i, j, rot, l)) { best = [i, j, 0]; if (!own) { s.lots = s.lots || []; s.lots.push(l.id); s.freeLots = (s.freeLots || 0) + 1; } } } }
-    if (best) { const nb = { id: s.nextId++, type: t, i: best[0], j: best[1], rot, t0: 0, mode: b.mode, c4: 1, far: 1 }; s.buildings.push(nb); mark(t, best[0], best[1], rot, nb.id); moved++; }
-    else { refund += Math.round(((DEF[t].cost || {}).penz || 100) * 0.6); }
+    let best = null; cand.forEach(([i, j]) => { const dd = Math.hypot(i - b.i, j - b.j) + (lots.has(lotAt[i + ',' + j]) || inG(i, j) ? 0 : 3); if (best && dd >= best[2]) return; if (fits(t, i, j, rot)) best = [i, j, dd]; });
+    if (best) { const nb = { id: s.nextId++, type: t, i: best[0], j: best[1], rot, t0: 0, mode: b.mode, c4: 1, far: 1 }; s.buildings.push(nb); mark(t, best[0], best[1], rot, nb.id); take(t, best[0], best[1], rot); moved++; }
+    else refund += Math.round(((DEF[t].cost || {}).penz || 100) * 0.6);
   });
-  Object.keys(d.roads || {}).forEach(k => { const [i, j] = k.split(',').map(Number); if (i >= 0 && j >= 0 && i < N && j < N && !occ[k] && okTile(k) && !ROUGH[k]) s.roads[k] = d.roads[k]; });
-  s.res.penz += refund; s.carried = kept + moved; s.carryInfo = { kept, moved, refund, baro: baroGrab(s) }; baroMove(s); s.buildings.forEach(b => { if (b.baro && !b.exLot) delete b.baro; }); autoRoads(s); s.layoutV = 4;
+  s.roads = {}; Object.keys(d.roads || {}).forEach(k => { const [i, j] = k.split(',').map(Number); if (!occ[k] && (inG(i, j) || (lots.has(lotAt[k]) && land(k))) && !ROUGH[k]) s.roads[k] = d.roads[k]; });
+  s.lots = [...lots]; s.res.penz += refund; s.carried = kept + moved; s.carryInfo = { kept, moved, refund, baro: 0 };
+  autoRoads(s, true); s.layoutV = 4;
   return s.carried;
 }
 
-setTimeout(() => { try { if (!S || !S.carry || S.baroV || S.rozgony) return; const d = JSON.parse(localStorage.getItem('panelvar-e07-v1') || 'null'); const seen = new Set(((d && d.buildings) || []).map(b => b.type + '@' + b.i + ',' + b.j));
-  S.buildings.forEach(b => { if (b.type !== 'fo' && (DEF[b.type].b4 || seen.has(b.type + '@' + b.i + ',' + b.j))) b.c4 = 1; }); const n = baroGrab(S); baroMove(S); autoRoads(S); S.layoutV = 1; connCache = null; save(); if (n) baroNews(n); } catch (e) {} }, 3200);
+setTimeout(() => { try {
+  if (!S || !S.carry || S.carry8 === 2) return; if (S.buildings.some(b => b.type !== 'fo' && DEF[b.type] && DEF[b.type].zone)) { S.carry8 = 2; return; }
+  const d = JSON.parse(localStorage.getItem('panelvar-e07-v1') || 'null'); if (!d || !Array.isArray(d.buildings) || d.buildings.length < 2) { S.carry8 = 2; return; }
+  S.buildings = S.buildings.filter(b => b.type === 'fo'); S.roads = {}; S.lots = []; S.carry = 0; const pz = S.res.penz;
+  carryCity(S, d); S.res.penz = pz; connCache = null; save(); hud(); toast(tr('Visszaraktam a régi városodat a régi helyére, az utcáival és az útjaival együtt.'));
+} catch (e) { noteErr(e); } }, 1500);
 // aki már elkezdte a korszakot üres várossal, annak is utánaköltözik a régi város
 setTimeout(() => { try {
   if (!S || S.carry) return; const d = JSON.parse(localStorage.getItem('panelvar-e07-v1') || 'null'); if (!d || !Array.isArray(d.buildings) || d.buildings.length < 2) { S.carry = 1; return; }
@@ -4324,14 +4330,12 @@ function checkQuest() {
 function draw(now) {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
   ctx.setTransform(DPR * scale, 0, 0, DPR * scale, -camX * scale * DPR, -camY * scale * DPR);
-  if (IMG.e08_nagy_alapterkep) { // a térkép széleit tükrözve folytatjuk, ha a menük alá húzod
-    const M = IMG.e08_nagy_alapterkep, sy = M.naturalHeight / BGH, E = 400;
-    ctx.save(); ctx.scale(1, -1);
-    ctx.drawImage(M, 0, 0, M.naturalWidth, E * sy, 0, 0, BGW, E);
-    ctx.drawImage(M, 0, M.naturalHeight - E * sy, M.naturalWidth, E * sy, 0, -BGH - E, BGW, E);
-    ctx.restore(); { const sx = M.naturalWidth / BGW, E2 = 700; ctx.save(); ctx.scale(-1, 1); ctx.drawImage(M, 0, 0, E2 * sx, M.naturalHeight, 0, 0, E2, BGH); ctx.drawImage(M, M.naturalWidth - E2 * sx, 0, E2 * sx, M.naturalHeight, -BGW - E2, 0, E2, BGH); ctx.restore(); { const sy2 = M.naturalHeight / BGH, E3 = 600; ctx.save(); ctx.scale(-1, -1); [[0, 0], [M.naturalWidth - E2 * sx, -BGW - E2]].forEach(([srx, dx]) => { ctx.drawImage(M, srx, 0, E2 * sx, E3 * sy2, dx, 0, E2, E3); ctx.drawImage(M, srx, M.naturalHeight - E3 * sy2, E2 * sx, E3 * sy2, dx, -BGH - E3, E2, E3); }); ctx.restore(); } const gl = ctx.createLinearGradient(-E2, 0, 0, 0); gl.addColorStop(0, 'rgba(28,18,8,0.55)'); gl.addColorStop(1, 'rgba(28,18,8,0.12)'); ctx.fillStyle = gl; ctx.fillRect(-E2, -600, E2, BGH + 1200); const gr = ctx.createLinearGradient(BGW, 0, BGW + E2, 0); gr.addColorStop(0, 'rgba(28,18,8,0.12)'); gr.addColorStop(1, 'rgba(28,18,8,0.55)'); ctx.fillStyle = gr; ctx.fillRect(BGW, -600, E2, BGH + 1200); } ctx.drawImage(M, 0, 0, BGW, BGH);
-  }
+  // a térképen túl sötét keret van, a térkép széle lágyan beleolvad (tükrözés helyett)
+  ctx.fillStyle = '#2E2318'; ctx.fillRect(-3000, -3000, BGW + 6000, 3000); ctx.fillRect(-3000, BGH, BGW + 6000, 3000); ctx.fillRect(-3000, 0, 3000, BGH); ctx.fillRect(BGW, 0, 3000, BGH);
+  if (IMG.e08_nagy_alapterkep) ctx.drawImage(IMG.e08_nagy_alapterkep, 0, 0, BGW, BGH);
   try { drawClearLayer(); } catch (e) { noteErr(e); }
+  { const F = (x0, y0, x1, y1, rx, ry, rw, rh) => { const g = ctx.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, 'rgba(46,35,24,1)'); g.addColorStop(0.35, 'rgba(46,35,24,.55)'); g.addColorStop(1, 'rgba(46,35,24,0)'); ctx.fillStyle = g; ctx.fillRect(rx, ry, rw, rh); };
+    F(0, 0, 0, 90, 0, 0, BGW, 90); F(0, BGH, 0, BGH - 110, 0, BGH - 110, BGW, 110); F(0, 0, 90, 0, 0, 0, 90, BGH); F(BGW, 0, BGW - 90, 0, BGW - 90, 0, 90, BGH); }
   if (S.snow) { ctx.fillStyle = 'rgba(210,230,255,0.18)'; ctx.fillRect(0, 0, BGW, BGH); }
 
   const m = occ();
@@ -9531,10 +9535,16 @@ function drawZones() {
   ctx.save();
   areaTiles().forEach(([i, j]) => { const z = zoneAt(i, j); const a = t ? (z === t ? 0.2 : 0.05) : 0.07; diamond(i, j, 1, 'rgba(' + ZONES[z].tint + ',' + a + ')', null); });
   ctx.restore();
-  const P = IMG.e08_hatar_palank, K = IMG.e08_hatar_ko;
-  segs.forEach(s => { const im = s.kind === 'KH' ? P : K; const mx = (s.x0[0] + s.x1[0]) / 2, my = (s.x0[1] + s.x1[1]) / 2;
-    if (!im) { ctx.save(); ctx.strokeStyle = s.kind === 'KH' ? '#6B4420' : '#8A8478'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(...s.x0); ctx.lineTo(...s.x1); ctx.stroke(); ctx.restore(); return; }
-    const w = TW * 0.62, h = w * im.naturalHeight / im.naturalWidth; ctx.save(); ctx.translate(mx, my); if (s.d === 'i') ctx.scale(-1, 1); ctx.drawImage(im, -w / 2, -h * 0.62, w, h); ctx.restore(); });
+  // a határ festett vonal, mint egy régi térképen: lágy színes sáv és rajta szaggatott tusvonal
+  const glow = { KH: '200,120,60', KE: '120,140,200', EH: '200,150,90' };
+  ['KH', 'KE', 'EH'].forEach(kind => { const ss = segs.filter(s => s.kind === kind).sort((a, b) => a.n - b.n); if (!ss.length) return;
+    const runs = []; let cur = null; ss.forEach(s => { if (cur && Math.hypot(cur[cur.length - 1][0] - s.x0[0], cur[cur.length - 1][1] - s.x0[1]) < 2) cur.push(s.x1); else if (cur && Math.hypot(cur[0][0] - s.x1[0], cur[0][1] - s.x1[1]) < 2) cur.unshift(s.x0); else { cur = [s.x0, s.x1]; runs.push(cur); } });
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    runs.forEach(r => { const path = () => { ctx.beginPath(); ctx.moveTo(...r[0]); r.slice(1).forEach(p => ctx.lineTo(...p)); };
+      path(); ctx.strokeStyle = 'rgba(' + glow[kind] + ',.22)'; ctx.lineWidth = 16; ctx.stroke();
+      path(); ctx.strokeStyle = 'rgba(255,244,220,.35)'; ctx.lineWidth = 5; ctx.stroke();
+      path(); ctx.setLineDash([18, 12]); ctx.strokeStyle = 'rgba(70,42,20,.7)'; ctx.lineWidth = 2.5; ctx.stroke(); ctx.setLineDash([]); });
+    ctx.restore(); });
 }
 // a határjelek (őrtorony, lófarkas tug, erdélyi címeres oszlop) a sor elején, mélységben az épületekkel együtt rajzolódnak
 function borderProps() {
