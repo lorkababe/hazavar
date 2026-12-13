@@ -999,7 +999,10 @@ function faceSVG(lv) {
 }
 function mmss(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 let toastT = 0;
-function toast(msg) { const t = $('toast'); t.textContent = tr(msg); t.hidden = false; t.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => { t.style.opacity = 0; setTimeout(() => t.hidden = true, 300); }, 2600); }
+let toastQ = [], toastBusy = 0;
+function toast(msg) { const m = tr(msg); if (toastBusy && m === $('toast').textContent) return; if (toastBusy) { if (toastQ.length < 3 && !toastQ.includes(m)) toastQ.push(m); return; } toastShow(m); }
+function toastShow(m) { const t = $('toast'); t.textContent = m; t.hidden = false; t.style.opacity = 1; toastBusy = 1; clearTimeout(toastT);
+  toastT = setTimeout(() => { t.style.opacity = 0; setTimeout(() => { t.hidden = true; toastBusy = 0; const n = toastQ.shift(); if (n) toastShow(n); }, 300); }, toastQ.length ? 1900 : 2600); }
 
 // ---------- rács ----------
 const key = (i, j) => i + ',' + j;
@@ -4374,10 +4377,9 @@ function draw(now) {
   order.forEach(b => { try { drawBuilding(b, now, 0); } catch (e) { noteErr(e); } });
   try { drawLots(); } catch (e) { noteErr(e); }
   try { if (tool && DEF[tool.type] && DEF[tool.type].terrain) { const T = TERRAIN[DEF[tool.type].terrain], pl = 0.5 + 0.5 * Math.sin(performance.now() / 300); LOTS.forEach(l => { if (lotOwned(l.id)) return; let n = 0; for (let a = 0; a < l.w; a++) for (let c = 0; c < l.h; c++) if (T.test(l.i + a, l.j + c)) n++; if (n >= 2) { ctx.save(); ctx.setLineDash([10, 6]); ctx.lineWidth = 4; rectRaw(l.i, l.j, l.w, l.h, `rgba(80,230,110,${0.3 + 0.25 * pl})`, '#F4FFE8'); ctx.restore(); } });
-    // a már a tiéd területen minden jó mező zölden villog
-    const mk = (i, j) => { if (!T.test(i, j)) return; ctx.save(); ctx.lineWidth = 3; diamond(i, j, 1, `rgba(255,240,140,${0.28 + 0.22 * pl})`, `rgba(255,255,255,${0.75 + 0.25 * pl})`); ctx.restore(); };
-    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) mk(i, j);
-    LOTS.forEach(l => { if (!lotOwned(l.id)) return; for (let a = 0; a < l.w; a++) for (let c = 0; c < l.h; c++) mk(l.i + a, l.j + c); });
+    // ide tényleg leteheted: minden jó helyet megmutatunk
+    const spots = terrSpots(); ctx.save(); ctx.lineWidth = 3;
+    spots.forEach(([i, j, w, h]) => rectRaw(i, j, w, h, `rgba(255,240,140,${0.26 + 0.2 * pl})`, `rgba(255,255,255,${0.8 + 0.2 * pl})`)); ctx.restore();
   } } catch (e) { noteErr(e); }
   try { drawSurprises(now); } catch (e) { noteErr(e); }
   order.forEach(b => { try { drawBuilding(b, now, 1); } catch (e) { noteErr(e); } });
@@ -9904,7 +9906,7 @@ window.OMAP = {"w": 2600, "h": 1560, "me": {"x": 0.52308, "y": 0.32221}, "cities
     const G = { buza: ['Búza', 'e08_mg_buza'], bor: ['Bor', 'e08_mg_bor'], mez: ['Méz', 'e08_mg_mez'], tojas: ['Tojás', 'e08_mg_tojas'], szena: ['Széna', 'e08_mg_szena'], juh: ['Bárány', 'e08_mg_juh'] };
     const K = Object.keys(G); let round = 0, kept = 0, wasted = 0, angry = 0, deck = [], k = 0, need = null, busy = false;
     modal(`${X_BTN}<div class="inner"><span class="eyebrow">${tr('A HÓDOLTSÁGBAN')}</span><h2>${tr('Kettős adó')}</h2>
-      <p>${tr('A faluba két adószedő is eljön: a szpáhi a szultán zsákjába gyűjt, a tiszttartó a magyar földesúr ládájába. Mindegyik pontosan annyit kér, amennyi a cetlijén áll. Amit nem kérnek, az a falu kosarába kerüljön. Ha valaki üres kézzel megy el, dühében a kosárból vesz el. Ha többet adsz neki, azt köszöni, de nem adja vissza.')}</p>
+      <p>${tr('A faluba két adószedő is eljön: a szpáhi a szultán zsákjába gyűjt, a tiszttartó a magyar földesúr ládájába. Mindegyik pontosan annyit kér, amennyi a cetlijén áll. Amit nem kérnek, az a falu kosarába kerüljön. Ha valaki üres kézzel megy el, dühében a kosárból vesz el. Amit fölöslegesen adsz oda, az nem számít bele a kérésébe, és a falutól vész el. A szekér csak annyit hoz, amennyi kell, és néhány darabbal többet.')}</p>
       <div class="h8-hud"><span id="adR"></span><span>${tr('A falué')} <b id="adK">0</b></span></div>
       <div class="h8-stage ad-stage" id="adSt">
         <div class="ad-who"><img class="face" src="${I('e08_mg_szpahi.png')}" alt=""><b>${tr('A szpáhi')}<br><small>${tr('a szultánnak')}</small></b><div class="ad-need" id="adN0"></div></div>
@@ -9916,14 +9918,15 @@ window.OMAP = {"w": 2600, "h": 1560, "me": {"x": 0.52308, "y": 0.32221}, "cities
       <div class="h8-say"><img id="adF" src="${I('e08_mg_biro.png')}" alt=""><p id="adT">${tr('A falu bírája: Osszuk el okosan, hogy nekünk is maradjon télire!')}</p></div></div>`, '', 'mini');
     const host = $('adSt'), say = t => { if (alive('adSt')) $('adT').textContent = tr(t); };
     const needHTML = n => Object.entries(n).map(([g, v]) => `<span class="${v.got >= v.want ? 'ok' : ''}"><img src="${I(G[g][1] + '.png')}" alt="">${v.got}/${v.want}</span>`).join('');
-    const hud = () => { if (!alive('adSt')) return; $('adR').textContent = trf('{0}. ősz a háromból', round); $('adK').textContent = kept; $('adC').textContent = trf('{0} darab', kept); $('adN0').innerHTML = needHTML(need[0]); $('adN1').innerHTML = needHTML(need[1]); $('adL').textContent = trf('még {0} jön a szekéren', deck.length - k - 1); };
+    const hud = () => { if (!alive('adSt')) return; $('adR').textContent = trf('{0}. ősz a háromból', round); $('adK').textContent = kept; $('adC').textContent = trf('{0} darab', kept); $('adN0').innerHTML = needHTML(need[0]); $('adN1').innerHTML = needHTML(need[1]); { const left = Math.max(0, deck.length - k - 1); $('adL').textContent = left ? trf('még {0} jön a szekéren', left) : tr('ez az utolsó a szekéren'); } };
     function newRound() {
-      round++; const ks = shuffle(K.slice()); const mk = arr => { const o = {}; arr.forEach(g => { o[g] = { want: 1 + Math.floor(Math.random() * (round > 1 ? 3 : 2)), got: 0 }; }); return o; };
+      round++; const ks = shuffle(K.slice()); const mk = arr => { const o = {}; arr.forEach(g => { o[g] = { want: round === 1 ? 1 + Math.floor(Math.random() * 2) : 1 + Math.floor(Math.random() * 3), got: 0 }; }); return o; };
       // a második őszön már ugyanazt is kérhetik ketten
       const a = ks.slice(0, 2), b = round >= 2 ? [ks[1], ks[2]] : [ks[2], ks[3]]; need = [mk(a), mk(b)];
-      deck = []; K.forEach(g => { const w = (need[0][g] ? need[0][g].want : 0) + (need[1][g] ? need[1][g].want : 0); const n = w + 1 + Math.floor(Math.random() * 2); for (let i = 0; i < n; i++) deck.push(g); }); shuffle(deck); deck = deck.slice(0, Math.max(14, deck.length - 2));
-      // a kért mennyiség biztosan megjön
-      Object.entries(need[0]).concat(Object.entries(need[1])).forEach(() => {}); K.forEach(g => { const w = (need[0][g] ? need[0][g].want : 0) + (need[1][g] ? need[1][g].want : 0); while (deck.filter(x => x === g).length < w) deck.splice(Math.floor(Math.random() * deck.length), 0, g); });
+      // pont annyi érkezik, amennyit kérnek, és csak néhány darabbal több: ennyi marad a falunak
+      deck = []; K.forEach(gk => { const w = (need[0][gk] ? need[0][gk].want : 0) + (need[1][gk] ? need[1][gk].want : 0); for (let i = 0; i < w; i++) deck.push(gk); });
+      const spare = 2; for (let i = 0; i < spare; i++) deck.push(pick(K));
+      shuffle(deck);
       k = 0; show();
     }
     // ha a maradék pakliban már nincs elég abból, amit még kérnek, a szekér még hoz belőle
@@ -9937,7 +9940,7 @@ window.OMAP = {"w": 2600, "h": 1560, "me": {"x": 0.52308, "y": 0.32221}, "cities
       const br = b.getBoundingClientRect(), ir = im.getBoundingClientRect(); im.classList.add('go'); im.style.transform = `translate(${br.left + br.width / 2 - ir.left - ir.width / 2}px,${br.top - ir.top}px) scale(.3)`;
       b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit');
       if (d === 2) { kept++; sfx(); }
-      else { const n = need[d][g]; if (n && n.got < n.want) { n.got++; sfx(); pop(host, b.offsetLeft + b.offsetWidth / 2, b.offsetTop, tr('Rendben')); } else { wasted++; pop(host, b.offsetLeft + b.offsetWidth / 2, b.offsetTop, tr(n ? 'Ebből már eleget kapott!' : 'Ezt nem is kérte!'), 'bad'); say(d === 0 ? 'A szpáhi mosolyogva zsebre tette. Ezt már nem látjuk viszont.' : 'A tiszttartó elégedetten becsukta a ládát. Ez már az övé.'); } }
+      else { const n = need[d][g]; if (n && n.got < n.want) { n.got++; sfx(); pop(host, b.offsetLeft + b.offsetWidth / 2, b.offsetTop, tr('Rendben')); } else { wasted++; pop(host, b.offsetLeft + b.offsetWidth / 2, b.offsetTop, tr(n ? 'Ebből már eleget kapott!' : 'Ezt nem is kérte!'), 'bad'); say(d === 0 ? 'A szpáhi zsebre tette, pedig nem ebből kért. Ez nem számít bele abba, amit kér, és nem is kapjuk vissza.' : 'A tiszttartó becsukta a ládát, pedig nem ebből kért. Ez nem számít bele abba, amit kér, és nem is kapjuk vissza.'); } }
       await sleep(380); if (!alive('adSt')) return; k++;
       if (k >= deck.length) { try { await harvestEnd(); } catch (x) { try { noteErr(x); } catch (y) {} nextRound(); } } else show(); busy = false; });
     function nextRound() { if (!alive('adSt')) return; host.querySelectorAll('.h8-cover').forEach(c => c.remove()); if (round < 3) newRound(); else finish(); }
@@ -9949,7 +9952,7 @@ window.OMAP = {"w": 2600, "h": 1560, "me": {"x": 0.52308, "y": 0.32221}, "cities
       const c = document.createElement('div'); c.className = 'h8-cover'; c.innerHTML = `<div class="h8-banner">${round < 3 ? trf('Vége a(z) {0}. ősznek', round) : tr('Vége a harmadik ősznek')}<small>${trf('A falu kosarában {0} dolog van.', kept)}</small><button class="btn coral" type="button" style="margin-top:10px">${round < 3 ? tr('Jöhet a következő ősz') : tr('Lássuk az eredményt')}</button></div>`;
       host.appendChild(c); c.querySelector('button').onclick = nextRound;
     }
-    function finish() { const good = angry === 0 && wasted <= 2, rew = { termeny: Math.max(10, kept * 10 - wasted * 4), penz: Math.max(20, 40 + kept * 25 - wasted * 15), hirnev: good ? 2 : 0 };
+    function finish() { const good = angry === 0 && wasted <= 2, rew = { termeny: Math.max(20, 40 + kept * 25 - wasted * 12), penz: Math.max(40, 120 + kept * 90 - wasted * 45), hirnev: good ? 2 : 0 };
       done(good ? 'OKOS BÍRÓ' : 'NEHÉZ ÉVEK', good ? tr('A falu jól átvészelte a három őszt') : tr('A falu átvészelte, de szűkösen'), [trf('A falu kosarában {0} dolog maradt.', kept), wasted ? trf('{0} dolgot feleslegesen adtál oda.', wasted) : tr('Egyetlen dolgot sem adtál oda feleslegesen.')], 'ado', rew,
         'Igen. A hódoltság sok falujában a parasztok kétfelé adóztak: a török szultánnak és a földbirtokot kapott szpáhinak, de közben annak a magyar földesúrnak is, aki a királyi Magyarországra menekült. A földesúr emberei a határon túlról jártak be beszedni a jussukat, és a falvak gyakran mindkét félnek fizettek, hogy békén hagyják őket. Ezt hívják kettős adóztatásnak.');
     }
@@ -10403,6 +10406,25 @@ window.kutArt = n => { const t = tr(n); return (/^[aáeéiíoóöőuúüű]/i.te
   const _h = hud; hud = function () { const r = _h.apply(this, arguments); try { const cur = {}; Object.keys(EL).forEach(k => { cur[k] = Math.floor(S.res[k] || 0); }); if (last && lastS === S) Object.keys(EL).forEach(k => { const d = cur[k] - last[k]; if (d > 0) { acc[k] = (acc[k] || 0) + d; if (!tmr) tmr = setTimeout(flush, 500); } }); last = cur; lastS = S; } catch (e) {} return r; };
 })();
 
+
+// ===== építés: a megjelölt helyekre tényleg le lehet tenni, és nyíllal tolható a térkép =====
+let _spotKey = '', _spots = [];
+function terrSpots() {
+  if (!tool || !DEF[tool.type] || !DEF[tool.type].terrain) return [];
+  const k = tool.type + '|' + (tool.rot || 0) + '|' + S.buildings.length + '|' + (S.lots || []).length + '|' + Object.keys(S.roads || {}).length;
+  if (k === _spotKey) return _spots;
+  _spotKey = k; const [w, h] = dimsT(tool.type, tool.rot || 0), out = [], seen = {};
+  const try1 = (i, j) => { const kk = i + ',' + j; if (seen[kk]) return; seen[kk] = 1; if (free(tool.type, i, j, tool.id, tool.rot || 0)) out.push([i, j, w, h]); };
+  for (let i = -w; i < N; i++) for (let j = -h; j < N; j++) try1(i, j);
+  LOTS.forEach(l => { if (!lotOwned(l.id)) return; for (let a = -w; a < l.w; a++) for (let c = -h; c < l.h; c++) try1(l.i + a, l.j + c); });
+  _spots = out; return out;
+}
+window.addEventListener('keydown', e => {
+  if (openModal || /^(INPUT|TEXTAREA)$/.test((e.target || {}).tagName || '')) return;
+  const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return;
+  e.preventDefault(); const st = (e.shiftKey ? 320 : 120) / Math.max(0.3, scale);
+  camX += d[0] * st; camY += d[1] * st; clampCam();
+});
 /*SOCIAL-END*/
 })();
 </script>
