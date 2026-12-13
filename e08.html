@@ -629,7 +629,7 @@ const DEF = {
   vamhaz:    { name: 'Vámház', size: 2, img: 'e05_vamhaz', cat: 'term', cost: { penz: 380, fa: 20, termeny: 60 }, workers: 2, prod: { penz: 130 }, time: 15 * M, bt: 20 * M, road: true, modes: true, desc: 'Sorompó, pénzeszsák és egy vámszedő, aki mindig mosolyog. Te viszont nem fogsz, amikor átmész rajta.' },
   verem:     { name: 'Gabonás verem', size: 1, img: 'e01_verem', cat: 'term', cost: { penz: 100, fa: 5 }, store: 700, bt: 5 * M, desc: 'Földbe ásott gabonás verem. +700 hely a Terménynek.' },
   // ---- hangulat ----
-  kut_ter:   { name: 'Kút és tér', size: 1, img: 'e04_kut_ter', cat: 'hang', cost: { penz: 150, fa: 5 }, hang: 3, bt: 5 * M, aura: { r: 2, mul: 0.05, to: 'lak', txt: 'a közeli házak 5%-kal többet adnak' }, desc: 'Kút, pad, pletyka. Itt dől el, ki kivel házasodik.' },
+  kut_ter:   { old: 1, name: 'Kút és tér', size: 1, img: 'e04_kut_ter', cat: 'hang', cost: { penz: 150, fa: 5 }, hang: 3, bt: 5 * M, aura: { r: 2, mul: 0.05, to: 'lak', txt: 'a közeli házak 5%-kal többet adnak' }, desc: 'Kút, pad, pletyka. Itt dől el, ki kivel házasodik.' },
   szent_laszlo_szobor: { name: 'Szent László-szobor', size: 2, img: 'e05_szent_laszlo_szobor', cat: 'hang', cost: { penz: 900, vas: 10, arany: 2, termeny: 60 }, hang: 10, bt: H1, stone: true, aura: { r: 3, mul: 0.12, to: 'lak', txt: 'a közeli házak 12%-kal többet adnak' }, desc: 'Lovas szobor bronzból, a lovagkirály bárdot emel. Várad híres szobra 1390-ben készült, sajnos a török idők nem kímélték. Itt még ragyog, a galambok legnagyobb örömére.' },
   furdo: { name: 'Városi fürdő', size: 3, img: 'e05_furdo', cat: 'hang', cost: { penz: 1500, fa: 60, termeny: 200 }, workers: 2, hang: 12, prod: { penz: 260 }, time: 30 * M, bt: 2 * H1, road: true, aura: { r: 3, mul: 0.1, to: 'lak', txt: 'a közeli házak 10%-kal többet adnak' }, desc: 'Meleg forrás, fadézsák, egy korsó sör a kádban. A középkori városokban a fürdő volt a legjobb pletykahely, a borbély itt is borotvált és foghúzott.' },
   plebaniatemplom: { name: 'Plébániatemplom', size: 2, img: 'e04_plebaniatemplom', cat: 'hang', cost: { penz: 600, fa: 30, vas: 4, termeny: 120 }, hang: 8, faith: 'pog', bt: H1, stone: true, aura: { r: 3, mul: 0.1, to: 'lak', txt: 'a közeli házak 10%-kal többet adnak' }, desc: 'Kőtemplom tornyos homlokzattal. Vasárnap mindenki itt van, a többi napon csak a nagymamák.' },
@@ -685,7 +685,7 @@ const DEF = {
   kopjafa:   { old: 1, b4: 1, name: 'Mohácsi kopjafa', size: 1, img: 'e07_kopjafa', cat: 'hang', cost: {}, hang: 10, prod: { hirnev: 1 }, time: H1, secret: true, unique: true, desc: 'Faragott fa emlékoszlop a mohácsi csata emlékére, a tövében vadvirágkoszorú. Több is veszett Mohácsnál, szokták mondani, és ez azt jelenti, hogy a nehéz idők után is van tovább.' },
   // ---- a három részre szakadt ország: közös épületek ----
   polgarhaz8: { name: 'Kőből rakott polgárház', size: 2, img: 'e08_polgarhaz', cat: 'lak', cost: { penz: 700, fa: 25, termeny: 80 }, pop: 22, prod: { penz: 150 }, time: 5 * M, bt: 10 * M, road: true, desc: 'Kétszintes kőház, a földszinten bolt, fent a család. Mindhárom részben építhető, mert egy jó polgárház minden urat kibír.' },
-  kut8:      { name: 'Kút', size: 1, img: 'e08_kut', cat: 'hang', cost: { penz: 600, vas: 2 }, hang: 5, bt: 10 * M, stone: true, aura: { r: 2, mul: 0.06, to: 'lak', txt: 'a közeli házak 6%-kal többet adnak' }, desc: 'Faragott kőkáva, kis tető, vödör a láncon. Itt a hírek gyorsabban terjednek, mint Tinódi énekei.' },
+  kut8:      { name: 'Kút a piactéren', size: 1, img: 'e08_kut', cat: 'hang', cost: { penz: 250, vas: 2 }, hang: 5, bt: 10 * M, stone: true, aura: { r: 2, mul: 0.06, to: 'lak', txt: 'a közeli házak 6%-kal többet adnak' }, desc: 'Faragott kőkáva, kis tető, vödör a láncon. Itt a hírek gyorsabban terjednek, mint Tinódi énekei.' },
   fogado8:   { name: 'Fogadó a határon', size: 2, img: 'e08_fogado', cat: 'hang', cost: { penz: 1100, fa: 40 }, workers: 2, hang: 7, input: { bor: 2 }, prod: { penz: 420 }, time: 20 * M, bt: H1, road: true, modes: true, aura: { r: 3, mul: 0.1, to: 'lak', txt: 'a közeli házak 10%-kal többet adnak' }, desc: 'A határ mentén mindenki megáll itt egy pohárra: a végvári vitéz, a hajcsár és a török kereskedő is. A kocsmáros mindhárom nyelven tud számolni.' },
   // ---- Királyi Magyarország ----
   kapitanysag1: { zone: 'K', unique: true, name: 'Végvári kapitányság', size: 3, img: 'e08_kapitanysag1', cat: 'ved', cost: { penz: 2500, fa: 80, vas: 20 }, pop: 10, def: 4, hang: 3, prod: { hirnev: 1 }, time: H1, bt: H1, road: true, tech: 'harom', up: 'kapitanysag2', upT: 3 * H1, desc: 'A Királyi rész székhelye. Innen küldik a zsoldot a végvárakba, ha éppen van miből. Általában nincs.' },
@@ -787,7 +787,8 @@ const TECH = [
   { id: 'aranykor', name: 'Bethlen Gábor aranykora', cost: { tudas: 34, penz: 5000, arany: 30, forint: 10 }, req: [], unl: 'erdbanya1', bonus: 'Erdély a fénykorát éli: aranybányák, kollégium, udvari zene.' },
   { id: 'pazmany', name: 'Pázmány Péter egyeteme, 1635', cost: { tudas: 36, penz: 5600, kovako: 6, forint: 12 }, req: [], unl: 'kollegium1', bonus: 'Nagyszombatban egyetem nyílik, a mai ELTE elődje.' },
   { id: 'becs', name: 'Bécs ostroma, 1683', cost: { tudas: 40, penz: 7000, vas: 70, hirnev: 25 }, req: [], key: true, bonus: 'A török sereg vereséget szenved Bécs alatt. Megfordul a szél, kezdődik a felszabadító háború.' },
-  { id: 'buda', name: 'Buda visszafoglalása, 1686', cost: { tudas: 46, penz: 9000, forint: 30, kovako: 10, hirnev: 40 }, req: [], key: true, bonus: 'Százötvenöt év után Buda újra keresztény kézbe kerül. A három rész újra egy lesz, és 1699-ben a karlócai béke lezárja a háborút.' },
+  { id: 'buda', name: 'Buda visszafoglalása, 1686', cost: { tudas: 46, penz: 9000, forint: 30, kovako: 10, hirnev: 40 }, req: [], key: true, bonus: 'Százötvenöt év után Buda újra keresztény kézbe kerül. A három rész újra egy lesz.' },
+  { id: 'karloca', name: 'A karlócai béke, 1699', cost: { tudas: 50, penz: 10000, forint: 40, hirnev: 50 }, req: ['buda'], bonus: 'A béke lezárja a százötven éves háborút. Erdély a Habsburg Birodalomhoz kerül, és a hódoltság megszűnik. Az egész város termelése 10%-kal nő.' },
 ];
 /*PACE*/ (function () { const F = 4.0; TECH.forEach(t => { if (t.cost && t.cost.tudas) { const v = t.cost.tudas * F, r = v > 20 ? 5 : 1; t.cost.tudas = Math.max(1, Math.round(v / r) * r); } }); })();
 // sorrendben lehet kutatni, így a játék végigvezet a koron
@@ -795,6 +796,7 @@ TECH.forEach((t, k) => { if (k > 0 && !t.after) t.req = [TECH[k - 1].id]; });
 
 const QUESTS = [
   { face: 'magyaraz', text: 'Tinódi Lantos Sebestyén vagyok, vándor lantos. 1541-ben a szultán csellel bevette Budát, és az ország három részre szakadt. Látod a határokat? Te mindhármat építed. Tanuld ki a Három részre szakadt ország kutatást.', check: () => !!S.techs.harom, rew: { penz: 800 } },
+  { face: 'ehes', text: 'Mielőtt várat építenél, enni is kell valamit. Rakj le két Háromnyomásos szántót és egy Favágót. A favágó csak erdő mellé mehet, a zölden villogó mezőkre, balra fent az erdő szélén.', check: () => S.buildings.filter(b => b.type === 'haromnyomasos_szanto').length >= 2 && S.buildings.some(b => /^favago/.test(b.type)), rew: { termeny: 400, fa: 60 } },
   { face: 'orul', text: 'Minden résznek kell egy székhely. Építs Végvári kapitányságot a Királyi részbe, balra fent.', check: () => has('kapitanysag1') || has('kapitanysag2') || has('kapitanysag3'), rew: { penz: 1000, vas: 10 } },
   { face: 'magyaraz', text: 'Lent, a Hódoltságban a pasa uralkodik. Építsd fel a budai pasa szeráját. Ott minden másfélszer annyit termel, de a termés egy része a szultáné, egy másik a földesúré.', check: () => has('szeraj1') || has('szeraj2') || has('szeraj3'), rew: { penz: 1200, termeny: 300 } },
   { face: 'enekel', text: 'Jobbra, a hegyek közt Erdély. Építs fejedelmi udvart Gyulafehérváron. Erdélyben a tudás és a hírnév gyorsabban nő.', check: () => has('fejedelmi1') || has('fejedelmi2') || has('fejedelmi3'), rew: { penz: 1200, arany: 10 } },
@@ -4371,7 +4373,12 @@ function draw(now) {
   try { drawShadows(order); } catch (e) { noteErr(e); }
   order.forEach(b => { try { drawBuilding(b, now, 0); } catch (e) { noteErr(e); } });
   try { drawLots(); } catch (e) { noteErr(e); }
-  try { if (tool && DEF[tool.type] && DEF[tool.type].terrain) { const T = TERRAIN[DEF[tool.type].terrain], pl = 0.5 + 0.5 * Math.sin(performance.now() / 300); LOTS.forEach(l => { if (lotOwned(l.id)) return; let n = 0; for (let a = 0; a < l.w; a++) for (let c = 0; c < l.h; c++) if (T.test(l.i + a, l.j + c)) n++; if (n >= 2) { ctx.save(); ctx.setLineDash([10, 6]); ctx.lineWidth = 4; rectRaw(l.i, l.j, l.w, l.h, `rgba(80,230,110,${0.3 + 0.25 * pl})`, '#F4FFE8'); ctx.restore(); } }); } } catch (e) { noteErr(e); }
+  try { if (tool && DEF[tool.type] && DEF[tool.type].terrain) { const T = TERRAIN[DEF[tool.type].terrain], pl = 0.5 + 0.5 * Math.sin(performance.now() / 300); LOTS.forEach(l => { if (lotOwned(l.id)) return; let n = 0; for (let a = 0; a < l.w; a++) for (let c = 0; c < l.h; c++) if (T.test(l.i + a, l.j + c)) n++; if (n >= 2) { ctx.save(); ctx.setLineDash([10, 6]); ctx.lineWidth = 4; rectRaw(l.i, l.j, l.w, l.h, `rgba(80,230,110,${0.3 + 0.25 * pl})`, '#F4FFE8'); ctx.restore(); } });
+    // a már a tiéd területen minden jó mező zölden villog
+    const mk = (i, j) => { if (!T.test(i, j)) return; ctx.save(); ctx.lineWidth = 3; diamond(i, j, 1, `rgba(255,240,140,${0.28 + 0.22 * pl})`, `rgba(255,255,255,${0.75 + 0.25 * pl})`); ctx.restore(); };
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) mk(i, j);
+    LOTS.forEach(l => { if (!lotOwned(l.id)) return; for (let a = 0; a < l.w; a++) for (let c = 0; c < l.h; c++) mk(l.i + a, l.j + c); });
+  } } catch (e) { noteErr(e); }
   try { drawSurprises(now); } catch (e) { noteErr(e); }
   order.forEach(b => { try { drawBuilding(b, now, 1); } catch (e) { noteErr(e); } });
   if (tool && hover && tool.type !== 'ut') { try { const [ow, oh] = typeof dimsT === 'function' ? dimsT(tool.type, tool.rot) : [DEF[tool.type].size, DEF[tool.type].size]; ctx.save(); ctx.setLineDash([8, 6]); ctx.lineWidth = 2.5; rectRaw(hover[0], hover[1], ow, oh, null, 'rgba(255,255,255,0.9)'); ctx.restore(); } catch (e) {} }
@@ -4695,7 +4702,8 @@ function hud() {
     $('rMood').dataset.sig = sig;
     $('rFace').innerHTML = faceSVG(lv); $('rHangLbl').textContent = md.label;
     const eff = md.mult > 1 ? tr('A termelés 20%-kal több.') : md.mult < 1 ? tr('A termelés 25%-kal kevesebb.') : tr('A termelés rendes ütemben megy.');
-    const fa = faith(); $('moodTip').innerHTML = `<b>${trf('Hangulat {0} / 100', pts)}</b>${md.label}. ${eff}<br>${trf('Urak {0} / 100 · Nép {1} / 100', Math.round(Math.min(100, fa.ker / 1.2 * 100)), Math.round(Math.min(100, fa.pog / 1.2 * 100)))}<br>${tr('Lakótorony, kővár és tornatér az uraknak, templom, fogadó és kút a népnek. A kút, a templom és a fogadó a közeli házakat is jobb munkára sarkallja.')}`;
+    const hs = hangSum() + kerH() + 5, need = Math.max(1, pop()) * 0.45;
+    $('moodTip').innerHTML = `<b>${trf('Hangulat {0} / 100', pts)}</b>${md.label}. ${eff}<br>${trf('A szolgáltatásaid {0} pontot érnek, a {1} lakoshoz {2} kellene a teljes elégedettséghez.', Math.round(hs), pop(), Math.round(need * 1.2))}<br>${tr('Templom, fogadó, kút, fürdő és díszkút emeli a hangulatot. Minden új lakóház ront rajta, mert több embert kell ellátni.')}`;
     $('rMood').setAttribute('aria-label', trf('Hangulat {0} / 100', pts) + ', ' + md.label);
   }
   const n = TECH.filter(t => S.techs[t.id]).length; $('eraN').textContent = n + ' / ' + TECH.length; $('eraBar').style.width = (n / TECH.length * 100) + '%';
@@ -5459,7 +5467,8 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const ERA_F = [1, 1.6, 2.5, 3.5, 5, 6.5, 8, 10, 12.5][typeof CUR_ERA === 'number' ? CUR_ERA : 0] || 1;
 const amt = n => Math.round(n * ERA_F);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const eraWord = x => { const e = typeof CUR_ERA === 'number' ? CUR_ERA : 0; if (e === 1 || e === 2 || typeof x !== 'string') return x; return x.replace(/Törzsszövetség/g, 'Szövetség').replace(/törzsszövetség/g, 'szövetség'); };
+const ERA_WORDS = [[/Törzsszövetség/g, 'Szövetség'], [/törzsszövetséget/g, 'szövetséget'], [/törzsszövetség/g, 'szövetség'], [/Törzsfő/g, 'Városbíró'], [/törzsfőnk/g, 'bíránk'], [/törzsfő/g, 'városbíró'], [/törzsekkel/g, 'városokkal'], [/törzseket/g, 'városokat'], [/törzsek/g, 'városok'], [/törzsek nélkül/g, 'városok nélkül'], [/törzsedhez/g, 'városodhoz'], [/törzsedet/g, 'városodat'], [/törzsem/g, 'népem'], [/törzsben/g, 'városban'], [/törzsbe/g, 'városba'], [/törzsed/g, 'városod'], [/törzset/g, 'várost'], [/törzsi/g, 'városi'], [/Törzs/g, 'Város'], [/törzs/g, 'város'], [/törzsnek/g, 'városnak'], [/törzse/g, 'városa']];
+const eraWord = x => { const e = typeof CUR_ERA === 'number' ? CUR_ERA : 0; if (e === 1 || e === 2 || typeof x !== 'string') return x; ERA_WORDS.forEach(([a, b]) => { x = x.replace(a, b); }); return x; };
 const T = (x) => eraWord(tr(x)), TF = (x, ...a) => eraWord(trf(x, ...a));
 function lootChips(o) {
   const it = Object.entries(o).filter(([k, v]) => v > 0 && RES[k]); if (!it.length) return '';
@@ -7148,6 +7157,7 @@ function rearUI() {
     // ha ma még nem volt éjszakai elszámolás, most pótoljuk: az utolsó látogatás óta eltelt éjszaka termése jár
     if (!S.night && (!S.lastNight || S.lastNight.day !== dayKey(now))) { const gap = lastNightIn(Math.max(now - 20 * 3600e3, window.__hvSeen0 || 0), now); if (gap && gap[1] - gap[0] >= 45 * 60e3) { S.nightChk = dayKey(now); startNight(gap[0]); S.night.e = gap[2]; if (!isNight(now)) morning(false); return; } }
     S.nightChk = dayKey(now); if (hourOf(now) >= 12) { save(); return; }
+    if (openModal && openModal !== 'nightgreet') { setTimeout(() => { try { greet(); } catch (e) {} }, 4000); return; }
     S.greetDay = dayKey(now); save(); const ln = S.lastNight && S.lastNight.day === dayKey(now) ? S.lastNight : null;
     modal(`${X_BTN}<div class="inner hvn">
       <span class="eyebrow">${tr(late ? 'KÉSŐI ÉBREDÉS' : 'ÚJ NAP VIRRADT')}</span><h2>${tr(late ? 'Jó reggelt, álomszuszék!' : 'Jó reggelt!')}</h2>
@@ -8477,7 +8487,7 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
       ['e8_buda', 'start', '1541', 'Buda csellel', 'Szulejmán szultán 1541 augusztusában barátságot színlelve táborába hívta az ország vezetőit, közben katonái bevonultak Budára. A város 145 évig török kézen maradt.', 't'],
       ['e8_harom', 'kapitanysag1', '1541-1699', 'Három részre szakadt ország', 'Nyugaton és északon a Habsburg király uralta a Királyi Magyarországot, középen a török Hódoltság feküdt, keleten az Erdélyi Fejedelemség önállóan élt, a szultánnak adót fizetve.', 't'],
       ['e8_eger', 'vegvar1', '1552', 'Eger ostroma', 'Dobó István kétezernél alig több védővel harminckilenc napig tartotta Eger várát. A győzelem híre bejárta Európát.', 't'],
-      ['e8_bikaver', 'vegvar1', 'a 19. századtól', 'Az egri bikavér', 'A monda szerint az egri védők bikavérnek mondott vörösbort ittak, és ettől féltek tőlük a törökök. A történet valószínűleg jóval későbbi, a bor neve is a 19. századból ismert.', 'l'],
+      ['e8_bikaver', 'fogado8', 'a 19. századtól', 'Az egri bikavér', 'A monda szerint az egri védők bikavérnek mondott vörösbort ittak, és ettől féltek tőlük a törökök. A történet valószínűleg jóval későbbi, a bor neve is a 19. századból ismert.', 'l'],
       ['e8_tinodi', 'szekely_kapu', '1554', 'Tinódi Cronicája', 'Tinódi Lantos Sebestyén a végvári harcokat énekelte meg. Énekeit 1554-ben Kolozsvárott nyomtatták ki Cronica címmel. Ő volt az utolsó nagy lantos énekmondó.', 't'],
       ['e8_zrinyi', 'loportorony', '1566', 'Szigetvár', 'Zrínyi Miklós egy hónapig védte Szigetvárt, majd kitört a megmaradt védőkkel, és hősi halált halt. Szulejmán szultán az ostrom alatt meghalt a sátrában.', 't'],
       ['e8_torda', 'erodtemplom1', '1568', 'A tordai vallásbéke', 'A tordai országgyűlés kimondta, hogy minden község olyan prédikátort tarthat, akinek a tanítása tetszik neki. Ez az egyik első ilyen törvény volt Európában.', 't'],
@@ -9722,6 +9732,7 @@ setInterval(() => { try { if (!S) return; const n = S.unified ? 3 : S.techs.aran
   .ad-left{font:800 13px Nunito,sans-serif;color:#FFF4DF;text-shadow:0 1px 3px #000}
   .ad-dest{grid-row:3;border:0;border-radius:14px;background:rgba(255,248,232,.92);cursor:pointer;display:flex;flex-direction:column;align-items:center;padding:6px 4px 8px;font:900 14px Nunito,sans-serif;color:#3A2410;box-shadow:0 3px 0 rgba(74,42,16,.35);transition:transform .15s}
   .ad-dest img{height:min(84px,11vh);object-fit:contain}.ad-dest:hover{transform:translateY(-3px)}.ad-dest small{font:800 12px Nunito,sans-serif;opacity:.85}
+  .ad-dest.want{box-shadow:0 0 0 3px #FFD65A,0 3px 0 rgba(74,42,16,.35);animation:adWant 1.1s ease-in-out infinite}@keyframes adWant{50%{box-shadow:0 0 0 5px #FFE58A,0 0 16px rgba(255,214,90,.8),0 3px 0 rgba(74,42,16,.35)}}
   .ad-dest.hit{animation:adHit .45s}@keyframes adHit{40%{transform:scale(1.07);box-shadow:0 0 0 3px #FFE58A,0 0 18px #FFE58A}}
   .ad-cnt{font:900 13px Nunito,sans-serif}
   @media(max-width:560px){.ad-who .face{height:56px}.ad-stage{gap:5px;padding:6px}}
@@ -9864,22 +9875,28 @@ setInterval(() => { try { if (!S) return; const n = S.unified ? 3 : S.techs.aran
       Object.entries(need[0]).concat(Object.entries(need[1])).forEach(() => {}); K.forEach(g => { const w = (need[0][g] ? need[0][g].want : 0) + (need[1][g] ? need[1][g].want : 0); while (deck.filter(x => x === g).length < w) deck.splice(Math.floor(Math.random() * deck.length), 0, g); });
       k = 0; show();
     }
-    function show() { const g = deck[k]; const im = $('adI'); im.classList.remove('go'); im.style.transform = ''; im.src = I(G[g][1] + '.png'); im.style.animation = 'none'; void im.offsetWidth; im.style.animation = ''; $('adNm').textContent = tr(G[g][0]); hud(); }
+    // ha a maradék pakliban már nincs elég abból, amit még kérnek, a szekér még hoz belőle
+    function topUp() { const left = {}; deck.slice(k).forEach(x => { left[x] = (left[x] || 0) + 1; });
+      K.forEach(gk => { let w = 0; need.forEach(n => { if (n[gk]) w += Math.max(0, n[gk].want - n[gk].got); }); let have = left[gk] || 0; while (have < w) { deck.push(gk); have++; } }); }
+    function show() { topUp(); const g = deck[k]; const im = $('adI'); im.classList.remove('go'); im.style.transform = ''; im.src = I(G[g][1] + '.png'); im.style.animation = 'none'; void im.offsetWidth; im.style.animation = ''; $('adNm').textContent = tr(G[g][0]);
+      host.querySelectorAll('.ad-dest').forEach(b => { const d = +b.dataset.d; const n = d < 2 && need[d][g]; b.classList.toggle('want', !!(n && n.got < n.want)); });
+      hud(); }
     host.querySelectorAll('.ad-dest').forEach(b => b.onclick = async () => {
       if (busy || !need) return; busy = true; const d = +b.dataset.d, g = deck[k], im = $('adI');
       const br = b.getBoundingClientRect(), ir = im.getBoundingClientRect(); im.classList.add('go'); im.style.transform = `translate(${br.left + br.width / 2 - ir.left - ir.width / 2}px,${br.top - ir.top}px) scale(.3)`;
       b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit');
       if (d === 2) { kept++; sfx(); }
-      else { const n = need[d][g]; if (n && n.got < n.want) { n.got++; sfx(); pop(host, b.offsetLeft + b.offsetWidth / 2, b.offsetTop, tr('Rendben')); } else { wasted++; pop(host, b.offsetLeft + b.offsetWidth / 2, b.offsetTop, tr('Ezt nem kérte!'), 'bad'); say(d === 0 ? 'A szpáhi mosolyogva zsebre tette. Ezt már nem látjuk viszont.' : 'A tiszttartó elégedetten becsukta a ládát. Ez már az övé.'); } }
+      else { const n = need[d][g]; if (n && n.got < n.want) { n.got++; sfx(); pop(host, b.offsetLeft + b.offsetWidth / 2, b.offsetTop, tr('Rendben')); } else { wasted++; pop(host, b.offsetLeft + b.offsetWidth / 2, b.offsetTop, tr(n ? 'Ebből már eleget kapott!' : 'Ezt nem is kérte!'), 'bad'); say(d === 0 ? 'A szpáhi mosolyogva zsebre tette. Ezt már nem látjuk viszont.' : 'A tiszttartó elégedetten becsukta a ládát. Ez már az övé.'); } }
       await sleep(380); if (!alive('adSt')) return; k++;
-      if (k >= deck.length) await harvestEnd(); else show(); busy = false; });
+      if (k >= deck.length) { try { await harvestEnd(); } catch (x) { try { noteErr(x); } catch (y) {} nextRound(); } } else show(); busy = false; });
+    function nextRound() { if (!alive('adSt')) return; host.querySelectorAll('.h8-cover').forEach(c => c.remove()); if (round < 3) newRound(); else finish(); }
     async function harvestEnd() {
       let miss = 0; need.forEach(n => Object.values(n).forEach(v => { miss += Math.max(0, v.want - v.got); }));
       if (miss) { const take = Math.min(kept, miss * 2); kept -= take; angry += miss; say(trf('Nem kapták meg, amit kértek, ezért {0} dolgot elvittek a falu kosarából.', take)); pop(host, host.clientWidth / 2, host.clientHeight * 0.6, trf('−{0} a kosárból', take), 'bad'); }
       else say('Mindkét adószedő elégedetten távozott. A falu fellélegzett.');
       hud(); await sleep(600); if (!alive('adSt')) return;
       const c = document.createElement('div'); c.className = 'h8-cover'; c.innerHTML = `<div class="h8-banner">${round < 3 ? trf('Vége a(z) {0}. ősznek', round) : tr('Vége a harmadik ősznek')}<small>${trf('A falu kosarában {0} dolog van.', kept)}</small><button class="btn coral" type="button" style="margin-top:10px">${round < 3 ? tr('Jöhet a következő ősz') : tr('Lássuk az eredményt')}</button></div>`;
-      host.appendChild(c); c.querySelector('button').onclick = () => { c.remove(); if (round < 3) newRound(); else finish(); };
+      host.appendChild(c); c.querySelector('button').onclick = nextRound;
     }
     function finish() { const good = angry === 0 && wasted <= 2, rew = { termeny: Math.max(10, kept * 10 - wasted * 4), penz: Math.max(20, 40 + kept * 25 - wasted * 15), hirnev: good ? 2 : 0 };
       done(good ? 'OKOS BÍRÓ' : 'NEHÉZ ÉVEK', good ? tr('A falu jól átvészelte a három őszt') : tr('A falu átvészelte, de szűkösen'), [trf('A falu kosarában {0} dolog maradt.', kept), wasted ? trf('{0} dolgot feleslegesen adtál oda.', wasted) : tr('Egyetlen dolgot sem adtál oda feleslegesen.')], 'ado', rew,

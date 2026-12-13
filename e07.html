@@ -4307,7 +4307,12 @@ function draw(now) {
   try { drawShadows(order); } catch (e) { noteErr(e); }
   order.forEach(b => { try { drawBuilding(b, now, 0); } catch (e) { noteErr(e); } });
   try { drawLots(); } catch (e) { noteErr(e); }
-  try { if (tool && DEF[tool.type] && DEF[tool.type].terrain) { const T = TERRAIN[DEF[tool.type].terrain], pl = 0.5 + 0.5 * Math.sin(performance.now() / 300); LOTS.forEach(l => { if (lotOwned(l.id)) return; let n = 0; for (let a = 0; a < l.w; a++) for (let c = 0; c < l.h; c++) if (T.test(l.i + a, l.j + c)) n++; if (n >= 2) { ctx.save(); ctx.setLineDash([10, 6]); ctx.lineWidth = 4; rectRaw(l.i, l.j, l.w, l.h, `rgba(80,230,110,${0.3 + 0.25 * pl})`, '#F4FFE8'); ctx.restore(); } }); } } catch (e) { noteErr(e); }
+  try { if (tool && DEF[tool.type] && DEF[tool.type].terrain) { const T = TERRAIN[DEF[tool.type].terrain], pl = 0.5 + 0.5 * Math.sin(performance.now() / 300); LOTS.forEach(l => { if (lotOwned(l.id)) return; let n = 0; for (let a = 0; a < l.w; a++) for (let c = 0; c < l.h; c++) if (T.test(l.i + a, l.j + c)) n++; if (n >= 2) { ctx.save(); ctx.setLineDash([10, 6]); ctx.lineWidth = 4; rectRaw(l.i, l.j, l.w, l.h, `rgba(80,230,110,${0.3 + 0.25 * pl})`, '#F4FFE8'); ctx.restore(); } });
+    // a már a tiéd területen minden jó mező zölden villog
+    const mk = (i, j) => { if (!T.test(i, j)) return; ctx.save(); ctx.lineWidth = 3; diamond(i, j, 1, `rgba(255,240,140,${0.28 + 0.22 * pl})`, `rgba(255,255,255,${0.75 + 0.25 * pl})`); ctx.restore(); };
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) mk(i, j);
+    LOTS.forEach(l => { if (!lotOwned(l.id)) return; for (let a = 0; a < l.w; a++) for (let c = 0; c < l.h; c++) mk(l.i + a, l.j + c); });
+  } } catch (e) { noteErr(e); }
   try { drawSurprises(now); } catch (e) { noteErr(e); }
   order.forEach(b => { try { drawBuilding(b, now, 1); } catch (e) { noteErr(e); } });
   if (tool && hover && tool.type !== 'ut') { try { const [ow, oh] = typeof dimsT === 'function' ? dimsT(tool.type, tool.rot) : [DEF[tool.type].size, DEF[tool.type].size]; ctx.save(); ctx.setLineDash([8, 6]); ctx.lineWidth = 2.5; rectRaw(hover[0], hover[1], ow, oh, null, 'rgba(255,255,255,0.9)'); ctx.restore(); } catch (e) {} }
@@ -4631,7 +4636,8 @@ function hud() {
     $('rMood').dataset.sig = sig;
     $('rFace').innerHTML = faceSVG(lv); $('rHangLbl').textContent = md.label;
     const eff = md.mult > 1 ? tr('A termelés 20%-kal több.') : md.mult < 1 ? tr('A termelés 25%-kal kevesebb.') : tr('A termelés rendes ütemben megy.');
-    const fa = faith(); $('moodTip').innerHTML = `<b>${trf('Hangulat {0} / 100', pts)}</b>${md.label}. ${eff}<br>${trf('Urak {0} / 100 · Nép {1} / 100', Math.round(Math.min(100, fa.ker / 1.2 * 100)), Math.round(Math.min(100, fa.pog / 1.2 * 100)))}<br>${tr('Lakótorony, kővár és tornatér az uraknak, templom, fogadó és kút a népnek. A kút, a templom és a fogadó a közeli házakat is jobb munkára sarkallja.')}`;
+    const hs = hangSum() + kerH() + 5, need = Math.max(1, pop()) * 0.45;
+    $('moodTip').innerHTML = `<b>${trf('Hangulat {0} / 100', pts)}</b>${md.label}. ${eff}<br>${trf('A szolgáltatásaid {0} pontot érnek, a {1} lakoshoz {2} kellene a teljes elégedettséghez.', Math.round(hs), pop(), Math.round(need * 1.2))}<br>${tr('Templom, fogadó, kút, fürdő és díszkút emeli a hangulatot. Minden új lakóház ront rajta, mert több embert kell ellátni.')}`;
     $('rMood').setAttribute('aria-label', trf('Hangulat {0} / 100', pts) + ', ' + md.label);
   }
   const n = TECH.filter(t => S.techs[t.id]).length; $('eraN').textContent = n + ' / ' + TECH.length; $('eraBar').style.width = (n / TECH.length * 100) + '%';
@@ -5396,7 +5402,8 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const ERA_F = [1, 1.6, 2.5, 3.5, 5, 6.5, 8, 10, 12.5][typeof CUR_ERA === 'number' ? CUR_ERA : 0] || 1;
 const amt = n => Math.round(n * ERA_F);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const eraWord = x => { const e = typeof CUR_ERA === 'number' ? CUR_ERA : 0; if (e === 1 || e === 2 || typeof x !== 'string') return x; return x.replace(/Törzsszövetség/g, 'Szövetség').replace(/törzsszövetség/g, 'szövetség'); };
+const ERA_WORDS = [[/Törzsszövetség/g, 'Szövetség'], [/törzsszövetséget/g, 'szövetséget'], [/törzsszövetség/g, 'szövetség'], [/Törzsfő/g, 'Városbíró'], [/törzsfőnk/g, 'bíránk'], [/törzsfő/g, 'városbíró'], [/törzsekkel/g, 'városokkal'], [/törzseket/g, 'városokat'], [/törzsek/g, 'városok'], [/törzsek nélkül/g, 'városok nélkül'], [/törzsedhez/g, 'városodhoz'], [/törzsedet/g, 'városodat'], [/törzsem/g, 'népem'], [/törzsben/g, 'városban'], [/törzsbe/g, 'városba'], [/törzsed/g, 'városod'], [/törzset/g, 'várost'], [/törzsi/g, 'városi'], [/Törzs/g, 'Város'], [/törzs/g, 'város'], [/törzsnek/g, 'városnak'], [/törzse/g, 'városa']];
+const eraWord = x => { const e = typeof CUR_ERA === 'number' ? CUR_ERA : 0; if (e === 1 || e === 2 || typeof x !== 'string') return x; ERA_WORDS.forEach(([a, b]) => { x = x.replace(a, b); }); return x; };
 const T = (x) => eraWord(tr(x)), TF = (x, ...a) => eraWord(trf(x, ...a));
 function lootChips(o) {
   const it = Object.entries(o).filter(([k, v]) => v > 0 && RES[k]); if (!it.length) return '';
@@ -7070,6 +7077,7 @@ function rearUI() {
     // ha ma még nem volt éjszakai elszámolás, most pótoljuk: az utolsó látogatás óta eltelt éjszaka termése jár
     if (!S.night && (!S.lastNight || S.lastNight.day !== dayKey(now))) { const gap = lastNightIn(Math.max(now - 20 * 3600e3, window.__hvSeen0 || 0), now); if (gap && gap[1] - gap[0] >= 45 * 60e3) { S.nightChk = dayKey(now); startNight(gap[0]); S.night.e = gap[2]; if (!isNight(now)) morning(false); return; } }
     S.nightChk = dayKey(now); if (hourOf(now) >= 12) { save(); return; }
+    if (openModal && openModal !== 'nightgreet') { setTimeout(() => { try { greet(); } catch (e) {} }, 4000); return; }
     S.greetDay = dayKey(now); save(); const ln = S.lastNight && S.lastNight.day === dayKey(now) ? S.lastNight : null;
     modal(`${X_BTN}<div class="inner hvn">
       <span class="eyebrow">${tr(late ? 'KÉSŐI ÉBREDÉS' : 'ÚJ NAP VIRRADT')}</span><h2>${tr(late ? 'Jó reggelt, álomszuszék!' : 'Jó reggelt!')}</h2>

@@ -2413,7 +2413,8 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const ERA_F = [1, 1.6, 2.5, 3.5, 5, 6.5, 8, 10, 12.5][typeof CUR_ERA === 'number' ? CUR_ERA : 0] || 1;
 const amt = n => Math.round(n * ERA_F);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const eraWord = x => { const e = typeof CUR_ERA === 'number' ? CUR_ERA : 0; if (e === 1 || e === 2 || typeof x !== 'string') return x; return x.replace(/Törzsszövetség/g, 'Szövetség').replace(/törzsszövetség/g, 'szövetség'); };
+const ERA_WORDS = [[/Törzsszövetség/g, 'Szövetség'], [/törzsszövetséget/g, 'szövetséget'], [/törzsszövetség/g, 'szövetség'], [/Törzsfő/g, 'Városbíró'], [/törzsfőnk/g, 'bíránk'], [/törzsfő/g, 'városbíró'], [/törzsekkel/g, 'városokkal'], [/törzseket/g, 'városokat'], [/törzsek/g, 'városok'], [/törzsek nélkül/g, 'városok nélkül'], [/törzsedhez/g, 'városodhoz'], [/törzsedet/g, 'városodat'], [/törzsem/g, 'népem'], [/törzsben/g, 'városban'], [/törzsbe/g, 'városba'], [/törzsed/g, 'városod'], [/törzset/g, 'várost'], [/törzsi/g, 'városi'], [/Törzs/g, 'Város'], [/törzs/g, 'város'], [/törzsnek/g, 'városnak'], [/törzse/g, 'városa']];
+const eraWord = x => { const e = typeof CUR_ERA === 'number' ? CUR_ERA : 0; if (e === 1 || e === 2 || typeof x !== 'string') return x; ERA_WORDS.forEach(([a, b]) => { x = x.replace(a, b); }); return x; };
 const T = (x) => eraWord(tr(x)), TF = (x, ...a) => eraWord(trf(x, ...a));
 function lootChips(o) {
   const it = Object.entries(o).filter(([k, v]) => v > 0 && RES[k]); if (!it.length) return '';
@@ -4086,6 +4087,7 @@ function rearUI() {
     // ha ma még nem volt éjszakai elszámolás, most pótoljuk: az utolsó látogatás óta eltelt éjszaka termése jár
     if (!S.night && (!S.lastNight || S.lastNight.day !== dayKey(now))) { const gap = lastNightIn(Math.max(now - 20 * 3600e3, window.__hvSeen0 || 0), now); if (gap && gap[1] - gap[0] >= 45 * 60e3) { S.nightChk = dayKey(now); startNight(gap[0]); S.night.e = gap[2]; if (!isNight(now)) morning(false); return; } }
     S.nightChk = dayKey(now); if (hourOf(now) >= 12) { save(); return; }
+    if (openModal && openModal !== 'nightgreet') { setTimeout(() => { try { greet(); } catch (e) {} }, 4000); return; }
     S.greetDay = dayKey(now); save(); const ln = S.lastNight && S.lastNight.day === dayKey(now) ? S.lastNight : null;
     modal(`${X_BTN}<div class="inner hvn">
       <span class="eyebrow">${tr(late ? 'KÉSŐI ÉBREDÉS' : 'ÚJ NAP VIRRADT')}</span><h2>${tr(late ? 'Jó reggelt, álomszuszék!' : 'Jó reggelt!')}</h2>
