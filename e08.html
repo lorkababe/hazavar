@@ -9166,7 +9166,7 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
     _cc.apply(this, arguments);
     try {
       const vw = W / scale; const pl = padL / scale, pr = padR / scale;
-      if (vw >= BGW + pl + pr || !(pl || pr)) return;
+      if (vw >= BGW + pl + pr || !(pl || pr) || CUR_ERA === 8) return;
       camX = Math.min(Math.max(-pl, x0), BGW - vw + pr);
     } catch (e) {}
   };
