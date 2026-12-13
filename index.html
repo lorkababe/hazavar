@@ -5086,7 +5086,7 @@ window.playDur = function (m) {
   if (window.__mobInit) return; window.__mobInit = 1;
   const root = document.documentElement;
   const mqMob = matchMedia('(max-width: 760px), (max-height: 520px)');
-  const LEFT = ['btnDaily', 'btnSide', 'btnMini', 'btnMiniE', 'btnGb', 'btnKun', 'btnKron', 'btnTabla'];
+  const LEFT = ['btnDaily', 'btnSide', 'btnMini', 'btnMiniE', 'btnGb', 'btnKun', 'btnKron', 'btnTabla', 'btnMap'];
   const st = document.createElement('style');
   st.textContent = `
   #top{padding-top:max(8px,env(safe-area-inset-top,0px))!important}
@@ -5228,7 +5228,7 @@ window.playDur = function (m) {
 // ---------- a térképet oldalra is ki lehet húzni annyira, hogy a bal oldali gombok és a jobb oldali panelek alól is minden elérhető legyen ----------
 (function sideRoom() {
   if (typeof clampCam !== 'function' || window.__sideRoom) return; window.__sideRoom = 1;
-  const IDS = ['btnDaily', 'btnSide', 'btnMini', 'btnMiniE', 'btnGb', 'btnKun', 'btnKron', 'btnTabla', 'chiefPops'];
+  const IDS = ['btnDaily', 'btnSide', 'btnMini', 'btnMiniE', 'btnGb', 'btnKun', 'btnKron', 'btnTabla', 'btnMap', 'chiefPops'];
   let padL = 0, padR = 0, t = 0;
   function measure() {
     const app = document.getElementById('app') || document.body, ar = app.getBoundingClientRect(); let l = 0, r = 0;
@@ -6020,6 +6020,60 @@ window.addEventListener('keydown', e => {
   home.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFF4DF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>';
   home.onclick = () => { try { const fo = S.buildings.find(b => b.type === 'fo'); if (!fo) return; scale = Math.max(minS, Math.min(1.1, scale < 0.5 ? 0.85 : scale)); centerOn(...tileTop(fo.i + 1.5, fo.j + 1.5)); } catch (e) {} };
   { const z = document.querySelector('.zoom'); if (z) z.insertBefore(home, z.firstChild); }
+})();
+
+// ---------- Térkép gomb a bal oszlopban: a korszak országtérképe ----------
+function hvMapLoaded() {}
+(function () {
+  const TXT = {
+    0: ['A Kárpát-medence', 'Így festett a medence, amikor a törzsed a vértesszőlősi forrásnál élt. Határok még nincsenek, csak erdő, mocsár, folyó és hegy. A tábor a kép közepe táján, egy meleg vizű forrás mellett áll.'],
+    1: ['Etelköz', 'A szállásod a Dnyeper és a Dnyeszter között, a füves pusztán van. Nyugaton a Kárpátok zárják a láthatárt, azokon túl vár majd az új haza. Keleten a besenyők földje kezdődik.'],
+    2: ['A megtalált haza', 'A medence, ahogy a honfoglalók látták. Az Alföld végtelen legelő, a Dunántúl erdős domb, a hegyeken északkeleten nyílnak a hágók. A Duna és a Tisza mentén sűrű ártéri erdők és mocsarak.'],
+    3: ['István országa', 'A határ a Kárpátok gerincén fut, belül vármegyék, püspökségek és királyi vadászterületek. A városok a folyók és az utak mellett nőnek, Esztergom és Fehérvár a királyi székhely.'],
+    4: ['A tatárjárás éve', '1241 nyarán a hágókon át betört a tatár, és az Alföld nagy része elnéptelenedett. Amerre elvonultak, leégett falvak maradtak. A hegyvidéki kővárak kitartottak, ezért épül utánuk mindenhol kővár.'],
+    5: ['Az Anjouk aranyországa', 'Károly Róbert és Nagy Lajos kora. A felvidéki és erdélyi bányák aranyat és ezüstöt adnak, a körmöci forint Európa-szerte jó pénz. Északon a lengyel korona is a királyé, délen hűbéres tartományok.'],
+    6: ['A végvárak vonala', 'A déli határon Zsigmond és Hunyadi idején összefüggő várlánc épül a Száva és a Duna mentén. A folyón túl új hatalom gyülekezik, és évről évre közelebb jön.'],
+    7: ['Mátyás birodalma', 'Az ország nyugaton Bécsig, északon Morvaországig és Sziléziáig ér. A Duna a birodalom fő útja, rajta jár a só, a bor és a királyi sereg. Keleten Erdély a korona része.']
+  };
+  const st = document.createElement('style');
+  st.textContent = `#btnMap{position:absolute!important;z-index:7;width:auto;height:44px;padding:0 14px 0 10px;display:flex;align-items:center;gap:6px;border:0;border-radius:14px 18px 14px 16px;font:inherit;font-weight:800;font-size:14px;color:#FFF1D8;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.3)}
+  #btnMap:not(.wood){background:rgba(58,36,16,.88)}
+  .hvmap{position:relative;width:100%;border-radius:14px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.3),inset 0 0 0 2px rgba(120,80,40,.45)}
+  .hvmap img{display:block;width:100%;height:auto}
+  #btnMap .lph-i{font-size:17px;line-height:1}`;
+  document.head.appendChild(st);
+
+  window.hvMap = function () {
+    const n = typeof CUR_ERA === 'number' ? CUR_ERA : (typeof ERA_N === 'number' ? ERA_N : 0);
+    if (n >= 8 && typeof window.showOrszag === 'function') { showOrszag(); return; }
+    const t = TXT[n] || TXT[0];
+    modal(`${X_BTN}<div class="inner"><span class="eyebrow">${tr('TÉRKÉP')}</span><h2>${tr(t[0])}</h2>
+      <p>${tr(t[1])}</p>
+      <div class="hvmap"><img src="img/e0${n}_orszagterkep.jpg" alt="${tr(t[0])}"></div></div>`, '', 'hvmap');
+  };
+
+  function add() {
+    if (document.getElementById('btnMap')) return;
+    const b = document.createElement('button');
+    b.id = 'btnMap'; b.type = 'button'; b.className = 'ibtn wood';
+    b.setAttribute('aria-label', tr('Térkép'));
+    b.innerHTML = `<span class="newdot" hidden>!</span><span style="font-size:19px;line-height:1" aria-hidden="true">🗺️</span><span>${tr('Térkép')}</span>`;
+    b.onclick = () => { try { hvMap(); } catch (e) { noteErr(e); } };
+    document.body.appendChild(b);
+    let cls = 0;
+    setInterval(() => {
+      try {
+        const col = [...document.querySelectorAll('button.ibtn')].filter(x => x !== b && !x.hidden && getComputedStyle(x).display !== 'none' && x.getBoundingClientRect().left < 200 && x.getBoundingClientRect().top < innerHeight * 0.7);
+        if (!col.length) { b.hidden = true; return; }
+        b.hidden = false;
+        let low = col[0], r0 = low.getBoundingClientRect();
+        col.forEach(x => { const r = x.getBoundingClientRect(); if (r.bottom > r0.bottom) { low = x; r0 = r; } });
+        if (!cls && low.className) { b.className = low.className.replace(/\blocked\b|\blph\b/g, '').trim(); cls = 1; }
+        if (!b.classList.contains('lcol')) { b.style.top = (r0.bottom + 10 + scrollY) + 'px'; b.style.left = (r0.left + scrollX) + 'px'; }
+      } catch (e) {}
+    }, 700);
+  }
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', add); else setTimeout(add, 900);
 })();
 /*SOCIAL-END*/
 })();
