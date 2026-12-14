@@ -2033,7 +2033,7 @@ free = function (type, i, j, ignore, rot) {
 };
 const _placeO = place;
 place = function (i, j) {
-  if (tool && tool.type !== 'ut' && roughClash(tool.type, i, j, tool.rot)) { toast(tr('Az erdőbe csak Favágó, a szőlőhegyre és a kőfejtőbe csak Szőlőhegy és Ércbánya kerülhet.')); return; }
+  if (tool && tool.type !== 'ut' && roughClash(tool.type, i, j, tool.rot)) { let _n = 0; try { _n = terrSpots().length; } catch (e) { _n = 1; } toast(tr(_n ? 'Az erdőbe csak Favágó, a szőlőhegyre és a kőfejtőbe csak Szőlőhegy és Ércbánya kerülhet.' : 'Ennek az épületnek nincs szabad helye a területeden. Vegyél új telket, vagy helyezz át valamit.')); return; }
   if (tool && isBank(tool.type)) { // a vízi épület a nádast is eltakarítja maga alól
     const [w, h] = dimsT(tool.type, tool.rot), reeds = []; for (let a = 0; a < w; a++) for (let c = 0; c < h; c++) { const k = (i + a) + ',' + (j + c); if (OBST[k] && !isCleared(k) && OBST[k].z !== 'hill' && wetTile(i + a, j + c)) reeds.push(k); }
     const n0 = S.buildings.length, moved = tool.mode === 'move' && S.buildings.find(b => b.id === tool.id), was = moved && [moved.i, moved.j];
@@ -3596,6 +3596,15 @@ function draw(now) {
   try { drawLots(); } catch (e) { noteErr(e); }
   try { if (tool && DEF[tool.type] && DEF[tool.type].terrain) { const T = TERRAIN[DEF[tool.type].terrain], pl = 0.5 + 0.5 * Math.sin(performance.now() / 300); LOTS.forEach(l => { if (lotOwned(l.id)) return; let n = 0; for (let a = 0; a < l.w; a++) for (let c = 0; c < l.h; c++) if (T.test(l.i + a, l.j + c)) n++; if (n >= 2) { ctx.save(); ctx.setLineDash([10, 6]); ctx.lineWidth = 4; rectRaw(l.i, l.j, l.w, l.h, `rgba(80,230,110,${0.3 + 0.25 * pl})`, '#F4FFE8'); ctx.restore(); } }); } } catch (e) { noteErr(e); }
   try { drawSurprises(now); } catch (e) { noteErr(e); }
+    // minden épületnél megmutatjuk, hova fér el
+  try { if (tool && tool.type !== 'ut' && tool.type !== 'kout' && DEF[tool.type] && !DEF[tool.type].terrain && typeof terrSpots === 'function') {
+    const pl2 = 0.5 + 0.5 * Math.sin(performance.now() / 300), sp0 = terrSpots();
+    const sp = sp0.length <= 60 ? sp0 : (hover ? sp0.filter(q => Math.abs(q[0] - hover[0]) + Math.abs(q[1] - hover[1]) <= 8) : []);
+    const vx0 = camX - 240, vy0 = camY - 240, vx1 = camX + innerWidth / scale + 240, vy1 = camY + innerHeight / scale + 240;
+    ctx.save(); ctx.lineWidth = 3;
+    sp.forEach(([i, j, w, h]) => { const p = tileTop(i, j); if (p[0] < vx0 || p[0] > vx1 || p[1] < vy0 || p[1] > vy1) return; rectRaw(i, j, w, h, `rgba(255,240,140,${0.2 + 0.14 * pl2})`, `rgba(255,255,255,${0.62 + 0.18 * pl2})`); });
+    ctx.restore();
+  } } catch (e) { noteErr(e); }
   order.forEach(b => { try { drawBuilding(b, now, 1); } catch (e) { noteErr(e); } });
   if (tool && hover && tool.type !== 'ut') { try { const [ow, oh] = typeof dimsT === 'function' ? dimsT(tool.type, tool.rot) : [DEF[tool.type].size, DEF[tool.type].size]; ctx.save(); ctx.setLineDash([8, 6]); ctx.lineWidth = 2.5; rectRaw(hover[0], hover[1], ow, oh, null, 'rgba(255,255,255,0.9)'); ctx.restore(); } catch (e) {} }
   if (tool && tool.type === 'ut' && hover && inArea(hover[0], hover[1])) { const [x, y] = tileTop(hover[0], hover[1]); ctx.save(); ctx.globalAlpha = .7; ctx.fillStyle = '#D69C5E'; ctx.beginPath(); ctx.ellipse(x, y + TH / 2, TW * 0.17, TH * 0.17, 0, 0, 7); ctx.fill(); ctx.restore(); }
@@ -8761,7 +8770,7 @@ window.kutArt = n => { const t = tr(n); return (/^[aáeéiíoóöőuúüű]/i.te
 // ===== építés: a megjelölt helyekre tényleg le lehet tenni, és nyíllal tolható a térkép =====
 let _spotKey = '', _spots = [];
 function terrSpots() {
-  if (!tool || !DEF[tool.type] || !DEF[tool.type].terrain) return [];
+  if (!tool || !DEF[tool.type] || tool.type === 'ut' || tool.type === 'kout') return [];
   const k = tool.type + '|' + (tool.rot || 0) + '|' + S.buildings.length + '|' + (S.lots || []).length + '|' + Object.keys(S.roads || {}).length;
   if (k === _spotKey) return _spots;
   _spotKey = k; const [w, h] = dimsT(tool.type, tool.rot || 0), out = [], seen = {};
