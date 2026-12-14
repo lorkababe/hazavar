@@ -53,8 +53,9 @@ self.addEventListener('fetch', e => {
   if (/\/img\/|\.(png|jpe?g|webp|svg|mp3|ogg)$/.test(url.pathname)) {
     // képek és hangok: ami már megvan, azonnal jön, közben a háttérben frissül
     e.respondWith(caches.open(IMGS).then(c => c.match(req).then(hit => {
-      const net = fetch(req, { cache: 'no-cache' }).then(r => { if (r.ok) c.put(req, r.clone()); return r; }).catch(() => hit);
-      return hit || net;
+      if (hit) { return hit; }
+      return fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; })
+        .catch(() => new Response('', { status: 504, statusText: 'nincs halozat' }));
     })));
   }
 });

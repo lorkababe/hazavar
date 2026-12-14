@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HazaVár javítás</title>
+<style>
+  :root { color-scheme: light }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center;
+    background: #F3E6C8; color: #3A2410;
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: max(20px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)) }
+  .box { max-width: 30rem; background: #FFF6E2; border: 2px solid #C9A26B;
+    border-radius: 16px; padding: 22px 20px; box-shadow: 0 8px 24px rgba(90,60,20,.18) }
+  h1 { margin: 0 0 10px; font-size: 1.3rem }
+  p { margin: 0 0 12px }
+  #log { margin: 14px 0 0; padding: 10px 12px; background: #F3E6C8; border-radius: 10px; font-size: .92rem; white-space: pre-line; min-height: 3.2em }
+  a.btn { display: inline-block; margin-top: 14px; padding: 11px 18px; border-radius: 12px;
+    background: #7A4A1E; color: #FFF6E2; text-decoration: none; font-weight: 700 }
+</style>
+</head>
+<body>
+  <div class="box">
+    <h1>HazaVár javítás</h1>
+    <p>Ez az oldal kitakarítja a játék elmentett fájljait a készülékedről. A városod nem vész el, az külön van elmentve.</p>
+    <div id="log">Takarítás folyamatban</div>
+    <a class="btn" href="./index.html">Vissza a játékhoz</a>
+  </div>
+<script>
+(async function () {
+  const log = document.getElementById('log');
+  const out = [];
+  const say = t => { out.push(t); log.textContent = out.join('\n'); };
+  try {
+    if ('serviceWorker' in navigator) {
+      const rs = await navigator.serviceWorker.getRegistrations();
+      for (const r of rs) await r.unregister();
+      say(rs.length ? rs.length + ' háttérszolgáltatás leállítva' : 'Háttérszolgáltatás nem futott');
+    }
+  } catch (e) { say('A háttérszolgáltatást nem sikerült leállítani'); }
+  try {
+    if (window.caches) {
+      const ks = await caches.keys();
+      for (const k of ks) await caches.delete(k);
+      say(ks.length ? ks.length + ' gyorsítótár törölve' : 'Gyorsítótár nem volt');
+    }
+  } catch (e) { say('A gyorsítótárat nem sikerült törölni'); }
+  let saves = 0;
+  try { for (const k of Object.keys(localStorage)) if (k.indexOf('panelvar-') === 0) saves++; } catch (e) {}
+  say('A mentett városod megvan, ' + saves + ' mentés maradt érintetlenül');
+  say('Kész, nyomd meg a Vissza a játékhoz gombot');
+})();
+</script>
+</body>
+</html>
