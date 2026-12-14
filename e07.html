@@ -10108,6 +10108,48 @@ function hvQueueLoaded() {}
   }
   setInterval(pump, 500);
 })();
+
+// ---------- ha nincs hova lerakni, ezt rögtön megmondjuk, és felkínáljuk a két kiutat ----------
+function hvNoRoomLoaded() {}
+(function () {
+  if (typeof startBuild !== 'function' || typeof terrSpots !== 'function') return;
+  const TERR = { forest: 'erdőre', hill: 'szőlőhegyre vagy kőfejtőbe', viz: 'vízpartra' };
+  const _sb = startBuild;
+  startBuild = function (type) {
+    const r = _sb.apply(this, arguments);
+    try {
+      const d = DEF[type] || {};
+      if (!tool || tool.type !== type || type === 'ut' || type === 'kout' || type === 'fal') return r;
+      let n = 1; try { n = terrSpots().length; } catch (e) { return r; }
+      if (n > 0) return r;
+      try { endTool(); } catch (e) {}
+      let w = d.size || 1, h = d.size || 1;
+      try { const q = dimsT(type, 0); w = q[0]; h = q[1]; } catch (e) {}
+      const nev = tr(d.name || type);
+      const zone = d.zone && typeof ZONES !== 'undefined' && ZONES[d.zone] ? tr(ZONES[d.zone].name) : '';
+      let miert;
+      if (d.terrain) miert = trf('Csak {0} építhető, és ekkora szabad {1} most nincs a területeden.', tr(TERR[d.terrain] || 'külön terepre'), tr('folt'));
+      else if (zone) miert = trf('Csak ebben a részben állhat: {0}. Ott most nincs ekkora szabad hely.', zone);
+      else miert = tr('A területeden most nincs ekkora szabad hely.');
+      const lots = (typeof LOTS !== 'undefined' && typeof lotOwned === 'function') ? LOTS.filter(l => !lotOwned(l.id)).length : 0;
+      const canLot = typeof lotBuyable === 'function' ? lotBuyable() : false;
+      modal(`${X_BTN}<div class="inner"><span class="eyebrow">${tr('NINCS SZABAD HELY')}</span>
+        <h2>${nev}</h2>
+        <p>${trf('Ez az épület {0}×{1} mezőt foglal.', w, h)} ${miert}</p>
+        <p>${tr('Két dolgot tehetsz: veszel még területet, vagy a városszerkesztőben átrendezed a meglévő épületeket, és így szabadítasz fel helyet.')}</p>
+        <div class="row" style="display:flex;gap:9px;flex-wrap:wrap;margin-top:14px">
+          ${lots ? `<button class="btn coral" type="button" id="nrLot"${canLot ? '' : ' aria-disabled="true"'}>${tr('Területet veszek')}</button>` : ''}
+          <button class="btn" type="button" id="nrRear">${tr('Átrendezem a várost')}</button>
+          <button class="btn ghost" type="button" id="nrNo">${tr('Most nem')}</button>
+        </div></div>`, '', 'noroom');
+      const go = (id, fn) => { const b = document.getElementById(id); if (b) b.onclick = () => { closeModal(); setTimeout(() => { try { fn(); } catch (e) { try { noteErr(e); } catch (x) {} } }, 60); }; };
+      if (lots) go('nrLot', () => { if (canLot) startLotPick(); else toast(tr('Most nem tudsz területet venni. Kell egy ajándék telek, elég Pénz vagy elég Korona.')); });
+      go('nrRear', () => rearStart());
+      const no = document.getElementById('nrNo'); if (no) no.onclick = () => closeModal();
+    } catch (e) { try { noteErr(e); } catch (x) {} }
+    return r;
+  };
+})();
 /*SOCIAL-END*/
 })();
 </script>
