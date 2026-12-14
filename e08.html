@@ -1137,7 +1137,7 @@ function clampCam() {
   const vw = W / scale, vh = H / scale;
   if (vw >= BGW) camX = (BGW - vw) / 2; else camX = Math.min(Math.max(0, camX), BGW - vw);
   // a fejléc és az alsó menü alá is be lehet húzni a térképet, hogy semmit ne takarjanak
-  const _tb = $('top'); const pt = Math.max(0, (_tb ? _tb.getBoundingClientRect().bottom : 0) - 10) / scale, pb = (Math.max(($('nav') && !$('nav').hidden && $('nav').offsetHeight) || 0, ($('drawer') && !$('drawer').hidden && $('drawer').offsetHeight) || 0) + 24) / scale;
+  const _tb = $('top'); const pt = Math.max(0, (_tb ? _tb.getBoundingClientRect().bottom : 0) - 10) / scale, pb = (function () { const db = $('drawer'); if (db && !db.hidden) { const t = db.getBoundingClientRect().top; return Math.max(0, innerHeight - t - 10) / scale; } return 0; })();
   camY = Math.min(Math.max(-pt, camY), Math.max(-pt, BGH - vh + pb));
 }
 function centerOn(bx, by) { camX = bx - W / scale / 2; camY = by - H / scale / 2; clampCam(); }
@@ -4392,6 +4392,7 @@ function draw(now) {
     ctx.restore();
   } } catch (e) { noteErr(e); }
   order.forEach(b => { try { drawBuilding(b, now, 1); } catch (e) { noteErr(e); } });
+  try { drawZoneLabels(); } catch (e) { noteErr(e); }
   if (tool && hover && tool.type !== 'ut') { try { const [ow, oh] = typeof dimsT === 'function' ? dimsT(tool.type, tool.rot) : [DEF[tool.type].size, DEF[tool.type].size]; ctx.save(); ctx.setLineDash([8, 6]); ctx.lineWidth = 2.5; rectRaw(hover[0], hover[1], ow, oh, null, 'rgba(255,255,255,0.9)'); ctx.restore(); } catch (e) {} }
   if (tool && tool.type === 'ut' && hover && inArea(hover[0], hover[1])) { const [x, y] = tileTop(hover[0], hover[1]); ctx.save(); ctx.globalAlpha = .7; ctx.fillStyle = '#D69C5E'; ctx.beginPath(); ctx.ellipse(x, y + TH / 2, TW * 0.17, TH * 0.17, 0, 0, 7); ctx.fill(); ctx.restore(); }
 
@@ -9599,19 +9600,31 @@ function buildBorders() {
   push('EH', cur);
   borderSegs = runs; return runs;
 }
+let _zcSig = '', _zcVal = null;
+function zoneCenters() {
+  if (unified() || !S) return {};
+  const sig = (S.lots || []).length + '|' + zc().join(',');
+  if (sig === _zcSig && _zcVal) return _zcVal;
+  const acc = {};
+  areaTiles().forEach(([i, j]) => { const z = zoneAt(i, j); const a = acc[z] || (acc[z] = [0, 0, 0]); a[0] += i; a[1] += j; a[2]++; });
+  const out = {};
+  Object.keys(acc).forEach(z => { const a = acc[z]; if (a[2] < 14) return; const p = tileTop(a[0] / a[2], a[1] / a[2]); out[z] = [p[0], p[1] + TH / 2]; });
+  _zcSig = sig; _zcVal = out; return out;
+}
 function drawZones() {
   if (unified() || !S) return; const segs = buildBorders(); const t = tool && DEF[tool.type] && DEF[tool.type].zone;
   // halvány színezés a részeken; ha egy rész saját épületét rakod, ott erősebb
   ctx.save();
-  areaTiles().forEach(([i, j]) => { const z = zoneAt(i, j); const a = t ? (z === t ? 0.2 : 0.05) : 0.07; diamond(i, j, 1, 'rgba(' + ZONES[z].tint + ',' + a + ')', null); });
+  areaTiles().forEach(([i, j]) => { const z = zoneAt(i, j); const a = t ? (z === t ? 0.24 : 0.06) : 0.13; diamond(i, j, 1, 'rgba(' + ZONES[z].tint + ',' + a + ')', null); });
   ctx.restore();
+
   // a határ úgy néz ki, mint egy régi kézzel festett térképen: halvány árnyék, vékony színes vonal, rajta apró gyöngysor
   const col = { KH: '168,62,40', KE: '58,92,160', EH: '186,120,36' };
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   segs.forEach(r => { const path = () => { ctx.beginPath(); ctx.moveTo(...r.P[0]); r.P.slice(1).forEach(p => ctx.lineTo(...p)); };
-    path(); ctx.strokeStyle = 'rgba(' + col[r.kind] + ',.16)'; ctx.lineWidth = 22; ctx.stroke();
-    path(); ctx.strokeStyle = 'rgba(60,36,16,.22)'; ctx.lineWidth = 7; ctx.stroke();
-    path(); ctx.strokeStyle = 'rgba(' + col[r.kind] + ',.85)'; ctx.lineWidth = 4; ctx.stroke();
+    path(); ctx.strokeStyle = 'rgba(' + col[r.kind] + ',.22)'; ctx.lineWidth = 26; ctx.stroke();
+    path(); ctx.strokeStyle = 'rgba(60,36,16,.26)'; ctx.lineWidth = 8; ctx.stroke();
+    path(); ctx.strokeStyle = 'rgba(' + col[r.kind] + ',.9)'; ctx.lineWidth = 5; ctx.stroke();
     path(); ctx.setLineDash([0.1, 11]); ctx.strokeStyle = 'rgba(255,248,230,.95)'; ctx.lineWidth = 3.2; ctx.stroke(); ctx.setLineDash([]); });
   ctx.restore();
 }
@@ -9741,6 +9754,23 @@ window.OMAP = {"w": 2600, "h": 1560, "me": {"x": 0.52308, "y": 0.32221}, "cities
     });
     void fo;
   };
+}
+
+// a részek neve az épületek fölé kerül, halványan, hogy ne vágják ketté a házak
+function drawZoneLabels() {
+  if (unified() || !S) return;
+  try {
+    const ctr = zoneCenters(); ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    const fs = 30 / Math.max(0.25, scale);
+    ctx.font = '700 ' + fs.toFixed(1) + 'px Georgia, "Times New Roman", serif';
+    ctx.lineWidth = 7 / Math.max(0.25, scale);
+    Object.keys(ctr).forEach(z => {
+      const p = ctr[z], dark = ZONES[z].tint.split(',').map(v => Math.round(v * 0.42)).join(',');
+      ctx.strokeStyle = 'rgba(255,248,230,.5)'; ctx.strokeText(tr(ZONES[z].name), p[0], p[1]);
+      ctx.fillStyle = 'rgba(' + dark + ',.6)'; ctx.fillText(tr(ZONES[z].name), p[0], p[1]);
+    });
+    ctx.restore();
+  } catch (e) {}
 }
 
 

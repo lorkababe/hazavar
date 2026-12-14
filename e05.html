@@ -1035,7 +1035,7 @@ function clampCam() {
   const vw = W / scale, vh = H / scale;
   if (vw >= BGW) camX = (BGW - vw) / 2; else camX = Math.min(Math.max(0, camX), BGW - vw);
   // a fejléc és az alsó menü alá is be lehet húzni a térképet, hogy semmit ne takarjanak
-  const _tb = $('top'); const pt = Math.max(0, (_tb ? _tb.getBoundingClientRect().bottom : 0) - 10) / scale, pb = (Math.max(($('nav') && !$('nav').hidden && $('nav').offsetHeight) || 0, ($('drawer') && !$('drawer').hidden && $('drawer').offsetHeight) || 0) + 24) / scale;
+  const _tb = $('top'); const pt = Math.max(0, (_tb ? _tb.getBoundingClientRect().bottom : 0) - 10) / scale, pb = (function () { const db = $('drawer'); if (db && !db.hidden) { const t = db.getBoundingClientRect().top; return Math.max(0, innerHeight - t - 10) / scale; } return 0; })();
   camY = Math.min(Math.max(-pt, camY), Math.max(-pt, BGH - vh + pb));
 }
 function centerOn(bx, by) { camX = bx - W / scale / 2; camY = by - H / scale / 2; clampCam(); }
