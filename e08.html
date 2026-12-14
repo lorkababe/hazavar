@@ -9723,6 +9723,7 @@ window.OMAP = {"w": 2600, "h": 1560, "me": {"x": 0.52308, "y": 0.32221}, "cities
   .opin.done::after{content:"✓";position:absolute;left:-7px;top:-12px;font:900 13px Nunito,sans-serif;color:#2F7A3A;text-shadow:0 0 4px #FFF6E2,0 0 4px #FFF6E2}
   .opin.sl{flex-direction:row-reverse}.opin.su{flex-direction:column-reverse;gap:1px}.opin.sd{flex-direction:column;gap:1px}
   .opin:hover b{color:#8A3A16}
+  .ohint{margin:10px 2px 0;font-size:13.5px;line-height:1.5;color:rgba(58,36,16,.8)}
   .oleg{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:center;margin:10px 0 0;font:800 13px Nunito,sans-serif}
   .oleg span{display:inline-flex;align-items:center;gap:6px}.oleg i{width:14px;height:14px;border-radius:4px;display:inline-block}
   .onote{margin:10px auto 0;max-width:720px;min-height:54px;background:rgba(255,248,232,.9);border-radius:14px;padding:10px 14px;font:700 14.5px/1.4 Nunito,sans-serif;color:#3A2410;text-align:center}
@@ -9739,13 +9740,16 @@ window.OMAP = {"w": 2600, "h": 1560, "me": {"x": 0.52308, "y": 0.32221}, "cities
     const M = (window.OMAP && OMAP.me) || { x: 0.523, y: 0.322 };
     const me = `<button class="opin me sd" type="button" data-c="me" style="left:${M.x * 100}%;top:${M.y * 100}%"><i></i><b>${tr('A városod')}</b></button>`;
     const lv = z => seatLvl(z);
+    const SEATN = { K: 'Kapitányság', H: 'Szeráj', E: 'Fejedelmi palota' };
+    const seatTxt = z => { const n = lv(z); return n >= 2 ? '✓ ' + trf('{0} {1}. szint', tr(SEATN[z]), n) : (n ? trf('{0} {1}. szint, még {2} kell', tr(SEATN[z]), n, 2 - n) : trf('{0} még nincs', tr(SEATN[z]))); };
     modal(`${X_BTN}<div class="inner"><span class="eyebrow">${tr('ORSZÁGTÉRKÉP')}</span><h2>${tr(unified() ? 'Az ország újra egy' : 'Három részre szakadt ország')}</h2>
       <p>${tr(unified() ? 'A karlócai béke után a három rész újra egy ország. A térképen a régi határok már csak emlékek.' : 'Így festett az ország nagyjából 1570-ben. A folyók, a hegyek és a városok a valódi helyükön vannak. Koppints egy városra, és elmondom, mi történt ott.')}</p>
       <div class="omap" id="oMap"><img class="base" src="img/e08_orszagterkep.jpg" alt="${tr('A három részre szakadt ország térképe')}">${pins}${me}</div>
       <div class="oleg">
-        <span><i style="background:#7E9456"></i>${tr('Királyi Magyarország')} · ${trf('székhely {0}. szint', lv('K'))}</span>
-        <span><i style="background:#C9713C"></i>${tr('Hódoltság')} · ${trf('székhely {0}. szint', lv('H'))}</span>
-        <span><i style="background:#B3A63A"></i>${tr('Erdélyi Fejedelemség')} · ${trf('székhely {0}. szint', lv('E'))}</span></div>
+        <span><i style="background:#7E9456"></i>${tr('Királyi Magyarország')} · ${seatTxt('K')}</span>
+        <span><i style="background:#C9713C"></i>${tr('Hódoltság')} · ${seatTxt('H')}</span>
+        <span><i style="background:#B3A63A"></i>${tr('Erdélyi Fejedelemség')} · ${seatTxt('E')}</span></div>
+      <p class="ohint">${tr(unified() ? 'A három székhely már nem számít, az ország egy.' : 'Mindhárom résznek van egy székhelye: a Királyi részben a Kapitányság, a Hódoltságban a Szeráj, Erdélyben a Fejedelmi palota. Buda ostromához mind a hármat fel kell fejlesztened a 2. szintre.')}</p>
       <div class="onote" id="oNote"><b>${tr('A te városod')}</b>${tr('Ott áll, ahol a három rész találkozik. Ezért tudsz mindhárom részbe építeni.')}</div></div>`, '', 'orszag');
     document.querySelectorAll('#oMap .opin').forEach(b => b.onclick = () => {
       const n = $('oNote'); if (b.dataset.c === 'me') { n.innerHTML = `<b>${tr('A te városod')}</b>${tr('Ott áll, ahol a három rész találkozik. Ezért tudsz mindhárom részbe építeni.')}`; return; }
