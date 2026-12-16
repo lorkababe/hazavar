@@ -6745,10 +6745,11 @@ if (DEF.palota1) {
   delete DEF.palota1.up; delete DEF.palota1.upT;
 }
 // ---------- hatás szintenként ----------
+const gbScale = (l, k) => (k === 'hirnev' || k === 'tudas' || l <= 10) ? l : 10 * Math.sqrt(l / 10);
 function fx(id, l) {
   const g = GBC[id], o = { hang: (g.base.hang || 0) + (g.per.hang || 0) * l, def: (g.base.def || 0) + (g.per.def || 0) * l, pop: (g.base.pop || 0) + (g.per.pop || 0) * l, prod: {} };
-  Object.entries(g.base.prod || {}).forEach(([k, v]) => { o.prod[k] = g.per.mul ? Math.round(v * (1 + g.per.mul * l)) : v + ((g.per.add || {})[k] || 0) * l; });
-  o.city = { '*': Math.round(l * 3) / 10 };
+  Object.entries(g.base.prod || {}).forEach(([k, v]) => { o.prod[k] = g.per.mul ? Math.round(v * (1 + g.per.mul * gbScale(l, k))) : v + ((g.per.add || {})[k] || 0) * gbScale(l, k); });
+  o.city = { '*': Math.round(l * 6) / 10 };
   return o;
 }
 const imgOf = id => { const g = GBC[id]; if (g.stages) return g.stages[Math.min(2, Math.max(0, lvl(id)))]; return (IMG[g.img] || !g.alt) ? g.img : g.alt; };
@@ -6762,7 +6763,7 @@ function apply() {
   });
 }
 // a régi bónuszok helyett most az épület maga ad többet
-try { gbHang = () => 0; } catch (e) {} try { gbDef = () => 0; } catch (e) {} try { gbResMul = () => { let p = 0; MINE.forEach(id => { if (S.buildings.some(b => b.type === id && !b.ruined && !(b.until && S.gt < b.until))) p += lvl(id) * 0.3; }); return 1 + p / 100; }; } catch (e) {}
+try { gbHang = () => 0; } catch (e) {} try { gbDef = () => 0; } catch (e) {} try { gbResMul = () => { let p = 0; MINE.forEach(id => { if (S.buildings.some(b => b.type === id && !b.ruined && !(b.until && S.gt < b.until))) p += lvl(id) * 0.6; }); return 1 + p / 100; }; } catch (e) {}
 // képek
 MINE.forEach(id => { const g = GBC[id]; [g.img, g.alt].concat(g.stages || []).filter(Boolean).forEach(n => { if (!IMG[n]) { try { imgNames.push(n + '.png'); loadOne(n + '.png'); } catch (e) {} } }); });
 apply();
