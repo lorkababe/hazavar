@@ -6697,9 +6697,9 @@ window.playDur = function (m) {
 (function () {
 'use strict';
 if (typeof CUR_ERA !== 'number' || CUR_ERA < 3 || typeof DEF === 'undefined') return;
-const GBK = 'panelvar-gb-v1', NEED_TR = 5, GB_TOP = 10;
+const GBK = 'panelvar-gb-v1', NEED_TR = 5, GB_TOP = 100;
 const H = 3600, MN = 60;
-const need = l => 30 + 20 * l;
+const need = l => Math.round(25 + 15 * l + l * l / 8);
 const GBC = {
   vezeri: { era: 3, name: 'Pannonhalmi apátság', img: 'e03_pannonhalma', size: 3, cat: 'hang', faith: 'ker', cost: { penz: 500, termeny: 250 }, base: { hang: 10, pop: 6, prod: { penz: 250 } }, per: { hang: 4, pop: 3, mul: 0.4 }, time: 20 * MN, free: ['apatsag', 3],
     desc: 'Géza kezdte, István fejezte be. A bencések ezer évig itt lesznek, és közben hangulatot és pénzt hoznak a városnak.' },
@@ -6722,7 +6722,13 @@ const GBC = {
   bakocz_kapolna: { era: 7, name: 'Bakócz-kápolna', img: 'e07_bakocz_kapolna1', stages: ['e07_bakocz_kapolna1', 'e07_bakocz_kapolna2', 'e07_bakocz_kapolna3'], size: 4, cat: 'hang', faith: 'ker', cost: { penz: 7000, fa: 150, vas: 40, forint: 20 }, base: { hang: 16, pop: 8, prod: { hirnev: 6 } }, per: { hang: 6, pop: 3, add: { hirnev: 2 } }, time: H, free: ['bakocz', 3],
     desc: 'Bakócz Tamás érsek vörös márvány kápolnája Esztergomban, itáliai mesterek műve 1506 körül. Magyarország egyik legszebb épen maradt reneszánsz épülete. Amikor a 19. században felépült az esztergomi bazilika, a kápolnát kb. 1600 darabra szedték szét, és a bazilika oldalában pontosan újra összerakták. Hangulatot és Hírnevet ad, szintenként egyre többet.' },
   thurzo_haz: { era: 7, name: 'Thurzó-ház', img: 'e07_thurzo_haz1', stages: ['e07_thurzo_haz1', 'e07_thurzo_haz2', 'e07_thurzo_haz3'], size: 4, cat: 'term', faith: 'ker', cost: { penz: 8000, fa: 160, vas: 30, rez: 40 }, base: { hang: 6, pop: 10, prod: { forint: 12, penz: 1500 } }, per: { hang: 2, pop: 3, add: { forint: 4 }, mul: 0.3 }, time: H, free: ['thurzohaz', 3],
-    desc: 'A Thurzó család kereskedőháza Besztercebányán, árkádos udvarral és rézből készült szélkakassal. A Thurzók és a Fuggerek rézvagyona olyan nagy volt, hogy a király is tőlük kért kölcsön. Aranyforintot és Pénzt ad, szintenként egyre többet.' }
+    desc: 'A Thurzó család kereskedőháza Besztercebányán, árkádos udvarral és rézből készült szélkakassal. A Thurzók és a Fuggerek rézvagyona olyan nagy volt, hogy a király is tőlük kért kölcsön. Aranyforintot és Pénzt ad, szintenként egyre többet.' },
+  egri_var: { era: 8, name: 'Egri vár', img: 'e08_egri_var', alt: 'e08_vegvar3', size: 4, cat: 'ved', faith: 'ker', cost: { penz: 9000, fa: 200, vas: 90 }, base: { def: 16, hang: 6, pop: 8, prod: { vas: 60, hirnev: 5 } }, per: { def: 5, hang: 2, pop: 2, add: { vas: 20, hirnev: 2 } }, time: H,
+    desc: 'Dobó István vára, ahol kétezren tartottak ki nyolcvanezerrel szemben. Védelmet, Vasat és Hírnevet ad, szintenként egyre többet.' },
+  gul_baba: { era: 8, name: 'Gül baba türbéje', img: 'e08_gul_baba', alt: 'e08_dzsami', size: 3, cat: 'hang', cost: { penz: 8000, fa: 150, kovako: 6 }, base: { hang: 18, pop: 6, prod: { penz: 2200 } }, per: { hang: 5, pop: 2, mul: 0.35 }, time: H,
+    desc: 'A rózsák atyjának sírja Budán, rózsakerttel körülvéve. Hangulatot és Pénzt ad, szintenként egyre többet.' },
+  gyulafehervar: { era: 8, name: 'Gyulafehérvári fejedelmi palota', img: 'e08_gyulafehervar', alt: 'e08_fejedelmi3', size: 5, cat: 'hang', faith: 'ker', cost: { penz: 11000, fa: 220, vas: 60, arany: 20 }, base: { hang: 14, pop: 12, prod: { tudas: 8, hirnev: 4 } }, per: { hang: 4, pop: 4, add: { tudas: 3, hirnev: 2 } }, time: H,
+    desc: 'Bethlen Gábor fejedelmi udvara, ahol könyvtár, nyomda és iskola is működött. Tudást és Hírnevet ad, szintenként egyre többet.' }
 };
 const MINE = Object.keys(GBC).filter(k => GBC[k].era <= CUR_ERA);
 // ---------- közös tár: szint, tervrajz, beszállók ----------
@@ -6742,6 +6748,7 @@ if (DEF.palota1) {
 function fx(id, l) {
   const g = GBC[id], o = { hang: (g.base.hang || 0) + (g.per.hang || 0) * l, def: (g.base.def || 0) + (g.per.def || 0) * l, pop: (g.base.pop || 0) + (g.per.pop || 0) * l, prod: {} };
   Object.entries(g.base.prod || {}).forEach(([k, v]) => { o.prod[k] = g.per.mul ? Math.round(v * (1 + g.per.mul * l)) : v + ((g.per.add || {})[k] || 0) * l; });
+  o.city = { '*': Math.round(l * 3) / 10 };
   return o;
 }
 const imgOf = id => { const g = GBC[id]; if (g.stages) return g.stages[Math.min(2, Math.max(0, lvl(id)))]; return (IMG[g.img] || !g.alt) ? g.img : g.alt; };
@@ -6755,7 +6762,7 @@ function apply() {
   });
 }
 // a régi bónuszok helyett most az épület maga ad többet
-try { gbHang = () => 0; } catch (e) {} try { gbDef = () => 0; } catch (e) {} try { gbResMul = () => 1; } catch (e) {}
+try { gbHang = () => 0; } catch (e) {} try { gbDef = () => 0; } catch (e) {} try { gbResMul = () => { let p = 0; MINE.forEach(id => { if (S.buildings.some(b => b.type === id && !b.ruined && !(b.until && S.gt < b.until))) p += lvl(id) * 0.3; }); return 1 + p / 100; }; } catch (e) {}
 // képek
 MINE.forEach(id => { const g = GBC[id]; [g.img, g.alt].concat(g.stages || []).filter(Boolean).forEach(n => { if (!IMG[n]) { try { imgNames.push(n + '.png'); loadOne(n + '.png'); } catch (e) {} } }); });
 apply();
@@ -6767,6 +6774,7 @@ function fxChips(o, prev) {
   if (d(o.hang, prev && prev.hang)) ch.push(`<span class="gbc">😊 +${d(o.hang, prev && prev.hang)} ${tr('Hangulat')}</span>`);
   if (d(o.def, prev && prev.def)) ch.push(`<span class="gbc">🛡 +${d(o.def, prev && prev.def)} ${tr('Védelem')}</span>`);
   if (d(o.pop, prev && prev.pop)) ch.push(`<span class="gbc">👥 +${d(o.pop, prev && prev.pop)} ${tr('Lakos')}</span>`);
+  Object.entries(o.city || {}).forEach(([k, v]) => { const x = Math.round(d(v, prev ? (prev.city || {})[k] || 0 : 0) * 10) / 10; if (x) ch.push(`<span class="gbc">🏙 +${String(x).replace('.', ',')}% ${tr('minden termelésre az egész városban')}</span>`); });
   return ch.join('');
 }
 const topList = id => Object.entries(L(id).top).sort((a, b) => b[1].n - a[1].n);
@@ -6839,7 +6847,7 @@ function gfPlaces(id) {
 function showCard(id) {
   const g = GBC[id], l = lvl(id), lv = L(id), n = need(l), max = l >= GB_TOP, me = S.res.hirnev || 0, left = Math.max(0, n - lv.pts);
   gfAmt = Math.max(1, Math.min(gfAmt, me || 1, left || 1));
-  const pips = Array.from({ length: GB_TOP }, (_, k) => `<i class="${k < l ? 'on' : ''}"></i>`).join('');
+  const pips = GB_TOP > 16 ? `<i class="bar" style="--p:${Math.round(l / GB_TOP * 100)}%"></i>` : Array.from({ length: GB_TOP }, (_, k) => `<i class="${k < l ? 'on' : ''}"></i>`).join('');
   const tabs = [['be', tr('Beszállás')], ['prod', tr('Termelés')], ['top', tr('Beszállók')], ['info', tr('Történet')]];
   let body = '';
   if (gfTab === 'be') body = max ? `<p class="gbmax">${tr('Elérte a legmagasabb szintet!')}</p>` : `
@@ -6856,7 +6864,7 @@ function showCard(id) {
   modal(`${X_BTN}<div class="inner gfwrap">
     <div class="gfleft"><span class="eyebrow">${tr('NEVEZETES ÉPÜLET')}</span><h2>${g.name}</h2>
       <div class="gfpic"><img src="img/${imgOf(id)}.png" alt=""><span class="gfbadge">${trf('{0}. szint', l)}</span></div>
-      <div class="gfpips" title="${trf('{0} / {1}', l, GB_TOP)}">${pips}</div>
+      <div class="gfpips${GB_TOP > 16 ? ' wide' : ''}" title="${trf('{0} / {1}', l, GB_TOP)}">${pips}</div>
       <div class="gfnow">${fxChips(fx(id, l))}</div></div>
     <div class="gfright"><div class="gftabs">${tabs.map(([k, t]) => `<button type="button" class="${k === gfTab ? 'on' : ''}" data-gft="${k}">${t}</button>`).join('')}</div><div class="gfbody">${body}</div></div></div>`, 'gfmodal', 'gbmodal');
   const root = $('modalRoot');
@@ -6985,7 +6993,7 @@ function showGb() {
     const st = built ? `<span class="gbok">${trf('{0}. szint', l)}</span>` : done ? `<span class="gbok">${tr('Felépítve, lerakható')}</span>` : `<div class="gbtr"><i style="width:${Math.min(100, t / NEED_TR * 100)}%"></i><span>${trf('{0} / {1} tervrajz', Math.min(t, NEED_TR), NEED_TR)}</span></div><small class="trmiss">${t >= NEED_TR ? tr('Megvan mind, felépítheted!') : trf('Még {0} tervrajz kell.', NEED_TR - t)}</small>`;
     const btn = built ? `<button class="btn coral" type="button" data-gbcard="${id}">${tr('Szintezés')}</button><button class="btn teal" type="button" data-gbgo="${id}">${tr('Megnézem')}</button>` : (done || t >= NEED_TR) ? `<button class="btn coral" type="button" data-gbb="${id}">${tr('Felépítem')}</button><div class="gbcost">${Object.entries(g.cost).map(([k, v]) => `<span class="gbc${(S.res[k] || 0) < v ? ' miss' : ''}"><img src="img/${(RES[k] || {}).icon || 'ikon_hirnev'}.${(RES[k] || {}).file ? 'svg' : 'png'}" alt="">${fmt(v)}</span>`).join('')}</div>` : `<small>${GBC[id].free && !R.freeGot[id] && typeof TECH !== 'undefined' && TECH.some(x => x.id === GBC[id].free[0]) ? trf('A(z) {0} kutatás {1} tervrajzot ad hozzá. ', TECH.find(x => x.id === GBC[id].free[0]).name, GBC[id].free[1]) : ''}${tr('Szállj be a szomszédok nevezetes épületeibe, vagy nyerj a kalandokban.')}</small>`;
     return `<div class="gbcard${built ? ' on' : ''}"><img src="img/${imgOf(id)}.png" alt=""><div class="gbi"><b>${g.name}</b><small class="gbera">${g.era < CUR_ERA ? (done ? tr('Veled jött egy korábbi korból') : tr('Korábbi korból')) : tr('Ebből a korból')}</small><p>${tr(g.desc)}</p>
-      <div class="gbrow"><small>${tr(built ? 'Most ad' : 'Az 1. szinten ad')}</small><div>${fxChips(fx(id, built ? l : 0))}</div></div><div class="gbrow"><small>${tr('A 10. szinten ad')}</small><div>${fxChips(fx(id, GB_TOP))}</div></div>${st}<div class="row">${btn}</div></div></div>`;
+      <div class="gbrow"><small>${tr(built ? 'Most ad' : 'Az 1. szinten ad')}</small><div>${fxChips(fx(id, built ? l : 0))}</div></div><div class="gbrow"><small>${trf('A {0}. szinten ad', GB_TOP)}</small><div>${fxChips(fx(id, GB_TOP))}</div></div>${st}<div class="row">${btn}</div></div></div>`;
   }).join('');
   const nb = neighbours().map(({ b, real, gbs }) => Object.entries(gbs).filter(([id]) => GBC[id]).map(([id, g]) => {
     const n = g.need || need(g.lvl), you = real ? 0 : g.mine || 0;
@@ -7018,6 +7026,9 @@ st.textContent = `#btnGb{position:absolute!important;left:calc(16px + env(safe-a
   .gfpic img{width:92%;height:92%;object-fit:contain;filter:drop-shadow(0 8px 10px rgba(60,30,10,.35))}
   .gfbadge{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:linear-gradient(#7A2A1E,#5A1E14);color:#FFE58A;font-weight:900;padding:5px 16px;border-radius:12px;box-shadow:0 3px 0 rgba(0,0,0,.3),inset 0 0 0 2px #E2B33C;white-space:nowrap}
   .gfpips{display:flex;gap:4px;margin:10px 0 8px}.gfpips i{width:16px;height:8px;border-radius:4px;background:rgba(90,58,30,.2)}.gfpips i.on{background:linear-gradient(#F2C14E,#D08A2A);box-shadow:0 0 0 1px #9A6420}
+.gfpips.wide{display:block}
+.gfpips.wide i.bar{display:block;width:100%;height:12px;border-radius:6px;background:rgba(90,58,30,.2);position:relative;overflow:hidden}
+.gfpips.wide i.bar::after{content:'';position:absolute;inset:0 auto 0 0;width:var(--p);background:linear-gradient(#F2C14E,#D08A2A);border-radius:6px}
   .gfnow{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
   .gfright{min-width:0;background:rgba(255,248,232,.8);border-radius:18px;box-shadow:inset 0 0 0 2px #E2C68A;overflow:hidden}
   .gftabs{display:flex;background:rgba(201,164,106,.35);padding-right:52px}.gftabs button{flex:1;border:0;background:none;padding:11px 6px;font:800 14px Nunito,sans-serif;color:#6A4520;cursor:pointer;border-bottom:3px solid transparent}.gftabs button.on{background:rgba(255,248,232,.9);color:#33200F;border-bottom-color:#C8553D}
@@ -7070,7 +7081,7 @@ setInterval(() => {
     const ready = MINE.filter(id => !S.buildings.some(b => b.type === id) && ((R.tr[id] || 0) >= NEED_TR || R.built[id])).length, d = bt.querySelector('.gbd'); d.hidden = !ready; d.textContent = ready;
   } catch (e) {}
 }, 700);
-window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave(); }, GBC };
+window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave(); }, GBC, need, fx, lvl, GB_TOP, apply, showCard, cardHTML };
 })();
 
 // ---------- Táblajáték a fogadóban ----------
