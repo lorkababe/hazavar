@@ -6808,6 +6808,145 @@ function hvNoRoomLoaded() {}
     return r;
   };
 })();
+
+// ===== a korszak nagy pillanatai: megemlékezés, emlékfal, korszakérem =====
+function hvMomentsLoaded() {}
+// a jelenetkép eltűnik, ha a fájl még nincs meg; egyszer újrapróbálja
+addEventListener('error', e => {
+  const t = e.target; if (!t || t.tagName !== 'IMG' || t.dataset.hvhero !== '1') return;
+  const u = (t.currentSrc || t.src || '').split('?')[0];
+  if (!t.dataset.tried) { t.dataset.tried = '1'; setTimeout(() => { t.src = u + '?ujra=' + Date.now(); }, 500); return; }
+  if (t.dataset.hvfall) { const f = t.dataset.hvfall; t.removeAttribute('data-hvfall'); t.src = 'img/' + f; return; }
+  t.remove();
+}, true);
+function hvHero(img, fall) { return img ? `<img class="hero" src="img/${img}" alt="" data-hvhero="1" data-hv-retry="3"${fall ? ` data-hvfall="${fall}"` : ''}>` : ''; }
+// közös jelenetablak, ugyanaz a forma minden korszakban
+function hvScene(o) {
+  modal(`${hvHero(o.img)}<div class="inner"><span class="eyebrow">${tr(o.eyebrow)}</span><h2>${tr(o.title)}</h2>${(o.paras || []).map(p => `<p>${tr(p)}</p>`).join('')}${o.fact ? `<div class="fact" style="text-align:left"><b>${tr('Tényleg így volt?')}</b><p>${tr(o.fact)}</p></div>` : ''}<div class="row"><button class="btn coral" type="button" id="hvScOk">${tr(o.btn || 'Rendben')}</button></div></div>`, '', 'outcome');
+  $('hvScOk').onclick = () => { closeModal(); try { o.after && o.after(); } catch (e) { noteErr(e); } try { checkQuest(); renderGuide(); } catch (e) {} save(); };
+}
+// a korszak kulcspillanatai: azonosító, cím, kép, egy mondat az emlékfalra
+const HV_MOM = ({
+  0: [['szelidites', 'A tűz megszelídítése', 'e00_tuz.jpg', 'Kőgyűrűbe fogtátok a tüzet, és attól kezdve nem aludt ki.']],
+  1: [['ver', 'Vérszerződés', 'ill_e01_verszerzodes.jpg', 'A hét törzs vezére egy edénybe csorgatta a vérét, és közös vezért választott.']],
+  2: [['lech', 'A nagy hadjárat', 'e02_kalandozas.jpg', 'A lovasok utoljára indultak nyugatra, egészen Augsburg faláig.']],
+  3: [['imre', 'Az örökös kérdése', 'e03_imre.jpg', 'Imre herceg halála után István a koronát a Szűzanyának ajánlotta fel.']],
+  4: [['tatar', 'A tatár veszély', 'e04_tatarhir.jpg', 'A futár keletről hozta a hírt, hogy a tatárok átkeltek a hágón.']],
+  5: [['rozgony', 'A kiskirályok ellen', 'e05_rozgony.jpg', 'Rozgonynál dőlt el, hogy a király erősebb a tartományurakénál.'],
+      ['kiraly', 'A visegrádi királytalálkozó', 'e05_kiralytalalkozo.jpg', 'Három király ült le Visegrádon, és megnyitották a kereskedelmi utat Bécs megkerülésével.']],
+  6: [['nandor', 'Nándorfehérvár, 1456', 'e06_nandorfehervar.jpg', 'Hunyadi és Kapisztrán megvédte a várat, és azóta szól délben a harang.'],
+      ['valasztas', 'Királyválasztás a jégen', 'e06_kiralyvalasztas.jpg', 'A befagyott Duna jegén kiáltották ki királlyá a tizennégy éves Mátyást.'],
+      ['becs', 'Bécs bevétele, 1485', 'e06_becs1485.jpg', 'Mátyás bevonult Bécsbe, és a császári várost tette a székhelyévé.']],
+  7: [['rezut', 'A rézút Európába', 'e07_rezut.jpg', 'A felvidéki réz Krakkón és Danzigon át jutott el fél Európába.'],
+      ['tripartitum', 'A Hármaskönyv, 1514', 'e07_tripartitum.jpg', 'Werbőczy egy könyvbe gyűjtötte a szokásjogot, és háromszáz évig ebből ítélkeztek.'],
+      ['lajos', 'A gyermekkirály, 1516', 'e07_lajos1516.jpg', 'A tízéves Lajos került a trónra, és az urak vitatkoztak, ki nevelje.'],
+      ['nandor7', 'Nándorfehérvár eleste, 1521', 'e07_nandor_elvesz.jpg', 'Hatvanöt év után elesett a déli kapu, és nyitva maradt az út észak felé.'],
+      ['mohacs', 'A mohácsi síkon, 1526', 'e07_mh_3_tabor.jpg', 'Másfél óra alatt eldőlt a csata, és vele az ország sorsa.']],
+  8: [['eger', 'Eger ostroma, 1552', 'e08_eger1552.jpg', 'Kétezer védő harminckilenc napig tartotta a várat a nyolcvanezres sereggel szemben.'],
+      ['szigetvar', 'Szigetvár, 1566', 'e08_szigetvar1566.jpg', 'Zrínyi egy hónap után kitört az égő kapun, és ott maradt.'],
+      ['torda', 'A tordai országgyűlés, 1568', 'e08_torda1568.jpg', 'Erdélyben kimondták, hogy mindenki abban a hitben élhet, amelyikben akar.'],
+      ['becs', 'Bécs ostroma, 1683', 'e08_becs1683.jpg', 'A lengyel felmentő sereg a hegyről zúdult le, és megfordult a háború.'],
+      ['buda', 'Buda visszafoglalása, 1686', 'e08_buda1686.jpg', 'Százötvenöt év után a három rész együtt vette vissza Budát.']]
+}[CUR_ERA] || []).map(([id, title, img, note]) => ({ id, title, img, note }));
+// azok a pillanatok, amelyeket eddig nem ünnepeltünk meg sehol
+const HV_KEY = {
+  szelidites: { eyebrow: 'VÉRTESSZŐLŐS, SOK EZER ÉVE', title: 'A tűz megszelídítése', img: 'e00_tuz.jpg', btn: 'Jöhet a tél!',
+    paras: ['Eddig csak akkor volt tűz, ha a villám gyújtotta fel a száraz füvet, és addig égett, ameddig akart. Most kőgyűrűbe fogtátok, eteti a tábor, ő pedig cserébe melegen tart.',
+      'A tűz mellett hosszabb az este. Lehet beszélgetni, eszközt pattintani, húst sütni, és a hideg kint marad. A hosszú tél már nem talál készületlenül.'],
+    fact: 'Vértesszőlősön égett csontdarabokat is találtak, ami a tűzhasználat egyik legkorábbi európai nyoma lehet. A régészek vitatkoznak azon, hogy itt már maguk gyújtottak-e tüzet, vagy csak a villám gyújtotta tüzet őrizték. A kettő között óriási a különbség, és éppen ez teszi izgalmassá.' },
+  lech: { eyebrow: 'A KALANDOZÁSOK KORA', title: 'A nagy hadjárat', img: 'e02_kalandozas.jpg', btn: 'Nyeregbe!',
+    paras: ['Szólnak a kürtök, a lovasok nyugat felé indulnak. Hatvan éve járják Európát, és eddig mindig megjöttek, zsákmánnyal, hírrel, új szavakkal.',
+      'Ez a hadjárat nagyobb minden eddiginél. Bulcsú és Lél vezeti, és egészen Augsburg faláig mennek.'],
+    fact: 'A kalandozó hadjáratok 899 és 955 között tartottak. A 955-ös augsburgi, más néven Lech mezei csata lett az utolsó nagy nyugati hadjárat, a vezéreket elfogták. A Lehel kürtjeként ismert elefántcsont kürt ma is megvan Jászberényben, de a kutatók szerint nem biztos, hogy valóban az övé volt.' },
+  imre: { eyebrow: 'ESZTERGOM, 1031', title: 'Az örökös kérdése', img: 'e03_imre.jpg', btn: 'Vigyázunk az országra',
+    paras: ['Imre herceg vadászaton halt meg, és az öreg királynak nem maradt fia. Minden, amit felépített, egyetlen ember életén múlt, és az az élet elfogyott.',
+      'István a koronát a Szűzanyának ajánlotta fel. Az ország így nem egy emberé lett, hanem egy égi oltalom alatt álló királyságé. A kérdés mégis ott maradt, ki jön utána.'],
+    fact: 'Imre herceg 1031-ben halt meg, a hagyomány szerint vadkanvadászaton. István halála után valóban hosszú trónviszály következett. A korona felajánlása a 14. századi krónikákban szerepel, ezért a történészek inkább szép hagyománynak tartják, mint biztos ténynek.' },
+  tatar: { eyebrow: '1241 TAVASZA', title: 'Megjött a hír', img: 'e04_tatarhir.jpg', btn: 'Gyülekező!',
+    paras: ['A futár keletről jött, és alig áll a lábán. Azt mondja, a Vereckei-hágó torlaszain már átkeltek, és gyorsabban jönnek, mint ahogy a hír terjed.',
+      'A király összehívja a bárókat. Sokan nem hiszik el, mások késnek. Az idő viszont nem vár, és a sereg még nincs együtt.'],
+    fact: 'Batu kán serege 1241 márciusában törte át a Vereckei-hágó torlaszait. IV. Béla előre kapott figyelmeztetést Julianus baráttól, aki keleten járt a keleti magyarok között, de a bárók egy része nem vette komolyan a veszélyt. Április 11-én Muhinál dőlt el a csata.' }
+};
+// a kulcskutatás után jön a pillanat, és csak utána indul az erőpróba
+function hvKeyScene(id, next) {
+  const o = HV_KEY[id]; if (!o || !S || (S.hvKey || {})[id]) return false;
+  if (!S.hvKey) S.hvKey = {}; S.hvKey[id] = 1;
+  hvScene(Object.assign({}, o, { after: () => { try { S.res.tudas = (S.res.tudas || 0) + 3; } catch (e) {} if (next) setTimeout(() => { try { next(); } catch (e) { noteErr(e); } }, 200); } }));
+  return true;
+}
+// emlékfal: a korszak átélt pillanatai képben
+function hvWallHTML() {
+  const done = HV_MOM.filter(m => S.techs && S.techs[m.id]);
+  if (!done.length) return '';
+  return `<div class="hvwall"><b>${tr('Amit ebben a korszakban átéltél')}</b><div class="hvw-row">${done.map((m, k) => `<button class="hvw" type="button" data-m="${k}"><i style="background-image:url('img/${m.img}')"></i><span>${tr(m.title)}</span></button>`).join('')}</div></div>`;
+}
+function hvWallBind(root) {
+  const done = HV_MOM.filter(m => S.techs && S.techs[m.id]);
+  (root || document).querySelectorAll('.hvw[data-m]').forEach(b => b.onclick = () => {
+    const m = done[+b.dataset.m]; if (!m) return;
+    hvScene({ img: m.img, eyebrow: 'EMLÉKEZÜNK', title: m.title, paras: [m.note], btn: 'Bezárom' });
+  });
+}
+
+// ===== korszakzáró ünnep: érem, emlékfal, előzetes a következő korszakról =====
+function hvEraEndLoaded() {}
+{ const st = document.createElement('style'); st.textContent =
+  '.hvend{display:flex;flex-direction:column;gap:14px;margin:14px 0 4px}' +
+  '.hvmedbox{display:flex;gap:14px;align-items:center;background:rgba(120,80,30,.10);border:2px solid rgba(120,80,30,.18);border-radius:16px;padding:12px 14px}' +
+  '.hvmed{position:relative;width:92px;height:92px;flex:none;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 34% 28%,#EFCB79,#B98230 58%,#79501A);box-shadow:inset 0 2px 5px rgba(255,255,255,.45),inset 0 -3px 6px rgba(60,30,0,.35),0 5px 10px rgba(60,30,10,.28);animation:hvPop .5s cubic-bezier(.2,1.5,.5,1)}' +
+  '.hvmed i{font:900 36px Nunito,sans-serif;font-style:normal;color:#FFF3D6;text-shadow:0 2px 3px rgba(70,35,5,.55)}' +
+  '.hvmed img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}' +
+  '@keyframes hvPop{0%{transform:scale(.3) rotate(-25deg);opacity:0}100%{transform:none;opacity:1}}' +
+  '.hvmedbox b{display:block;font:900 17px Nunito,sans-serif}' +
+  '.hvmedbox small{display:block;font:700 13px Nunito,sans-serif;opacity:.8;margin-top:2px}' +
+  '.hvshelf{display:flex;gap:4px;flex-wrap:nowrap;overflow-x:auto;margin-top:8px;padding-bottom:2px}' +
+  '.hvshelf span{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:900 12px Nunito,sans-serif;color:#FFF3D6;background:radial-gradient(circle at 34% 28%,#EFCB79,#B98230 58%,#79501A);position:relative;overflow:hidden}' +
+  '.hvshelf span.off{background:rgba(90,60,20,.18);color:rgba(90,60,20,.45);box-shadow:none}' +
+  '.hvshelf span img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}' +
+  '.hvwall b{display:block;font:900 15px Nunito,sans-serif;margin-bottom:7px}' +
+  '.hvw-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}' +
+  '.hvw{flex:none;width:124px;border:0;background:none;padding:0;cursor:pointer;text-align:left;font:inherit}' +
+  '.hvw i{display:block;width:124px;height:70px;border-radius:10px;background:rgba(120,80,30,.18) center/cover no-repeat;box-shadow:inset 0 0 0 2px rgba(120,80,30,.14)}' +
+  '.hvw span{display:block;font:800 12px Nunito,sans-serif;line-height:1.25;margin-top:4px}' +
+  '.hvw-row{align-items:flex-start}' +
+  '.hvnext{background:rgba(60,100,120,.10);border:2px dashed rgba(60,100,120,.28);border-radius:16px;padding:11px 14px}' +
+  '.hvnext b{display:block;font:900 15px Nunito,sans-serif}' +
+  '.hvnext p{margin:3px 0 0;font:700 13px Nunito,sans-serif;opacity:.85}';
+  document.head.appendChild(st); }
+const HV_EREM_KEY = 'hazavar-ermek';
+function hvErmek() { try { return JSON.parse(localStorage.getItem(HV_EREM_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function hvEremAd(n) { const E = hvErmek(); if (!E[n]) { E[n] = Date.now(); try { localStorage.setItem(HV_EREM_KEY, JSON.stringify(E)); } catch (e) {} } return E; }
+const HV_NEXT = { 1: 'Etelközben vándorol a nép, és hét törzsből lesz egy ország.',
+  2: 'Átkelünk a Kárpátokon, és megkeressük az új hazát.',
+  3: 'Megszületik a királyság, és a városod végre a helyén marad.',
+  4: 'Jön a tatárjárás, és utána kőből épül újra minden.',
+  5: 'Az Anjouk aranyforintját egész Európa elfogadja.',
+  6: 'A Hunyadiak kora, Nándorfehérvár és a fekete sereg.',
+  7: 'Reneszánsz, rézút és a Hármaskönyv, a végén Mohács.',
+  8: 'Három részre szakadt ország, végvárak és Tinódi lantja.',
+  9: 'Rákóczi szabadságharca és a kuruc kor. Ez még készül.' };
+function hvEra(k) { try { return ERAS[k] || null; } catch (e) { return null; } }
+function hvMedalHTML() {
+  const n = CUR_ERA, E = hvEremAd(n), e = hvEra(n) || [], nev = e[0] || '', ev = e[1] || '';
+  const shelf = []; for (let k = 0; k <= 8; k++) shelf.push(`<span class="${E[k] ? '' : 'off'}">${k}${E[k] ? `<img src="img/e0${k}_erem.png" alt="" data-hvhero="1" data-hv-retry="3">` : ''}</span>`);
+  return `<div class="hvmedbox"><div class="hvmed"><i>${n}</i><img src="img/e0${n}_erem.png" alt="" data-hvhero="1" data-hv-retry="3"></div>
+    <div style="min-width:0"><b>${n === 1 || n === 5 ? trf('Megkaptad az {0}. korszak érmét', n) : trf('Megkaptad a {0}. korszak érmét', n)}</b><small>${tr(nev)}${ev ? ' · ' + tr(ev) : ''}</small>
+    <div class="hvshelf">${shelf.join('')}</div></div></div>`;
+}
+function hvNextHTML() {
+  const k = CUR_ERA + 1, txt = HV_NEXT[k]; if (!txt) return '';
+  const e = hvEra(k) || [], nev = e[0] || '', ev = e[1] || '';
+  return `<div class="hvnext"><b>${trf('Ami ezután jön · {0}. korszak', k)}${nev ? ' · ' + tr(nev) : ''}${ev ? ' · ' + tr(ev) : ''}</b><p>${tr(txt)}</p></div>`;
+}
+function hvEraEndExtra() {
+  const inner = document.querySelector('#modalRoot .inner'); if (!inner || inner.querySelector('.hvend')) return;
+  const box = document.createElement('div'); box.className = 'hvend';
+  box.innerHTML = hvMedalHTML() + (typeof hvWallHTML === 'function' ? hvWallHTML() : '') + hvNextHTML();
+  const rows = inner.querySelectorAll('.row'), last = rows[rows.length - 1];
+  if (last) inner.insertBefore(box, last); else inner.appendChild(box);
+  try { hvWallBind(box); } catch (e) {}
+}
+{ const _ee = showEraEnd; showEraEnd = function () { const r = _ee.apply(this, arguments); try { hvEraEndExtra(); } catch (e) { noteErr(e); } return r; }; }
 /*SOCIAL-END*/
 })();
 </script>
