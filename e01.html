@@ -5779,14 +5779,17 @@ window.playDur = function (m) {
       b.style.setProperty('bottom', 'auto', 'important'); b.style.setProperty('right', 'auto', 'important');
       y += Math.max(30, b.getBoundingClientRect().height) + 7;
     });
-    // ha a gombsor leérne a kalauzig, a kalauz a gombok mellé csúszik, nem alájuk
+    // a kalauz a saját sarkában marad. Korábban oldalra csúszott, ha a gombsor leért
+    // hozzá, és alacsony ablakban a térkép közepén állt, keret és buborék nélkül.
+    // Ha összeérnek, inkább a buboréka kerül a gombok fölé, azt be lehet csukni.
     try {
       const g = document.getElementById('guide');
-      if (g) { const gr = g.getBoundingClientRect(), cs2 = getComputedStyle(g), cur = parseFloat(cs2.left) || 0;
-        const side = Math.round(x0 - ar.left + w + 18);
-        const pic = document.querySelector('#samuBtn img'), pr = pic ? pic.getBoundingClientRect() : gr; const gTop = Math.min(gr.top, pr.top || gr.top); const over = y - 7 > gTop - 6 && gr.height > 0;
-        if (over && Math.abs(cur - side) > 1) g.style.setProperty('left', side + 'px', 'important');
-        else if (!over && g.style.left && gr.left > ar.left + 40) g.style.removeProperty('left');
+      if (g) {
+        if (g.style.left) g.style.removeProperty('left');
+        const gr = g.getBoundingClientRect();
+        const pic = document.querySelector('#samuBtn img'), pr = pic ? pic.getBoundingClientRect() : gr;
+        const gTop = Math.min(gr.top, pr.top || gr.top); const over = y - 7 > gTop - 6 && gr.height > 0;
+        g.style.setProperty('z-index', over ? '9' : '', 'important');
       }
     } catch (e) {}
   }
@@ -7028,7 +7031,7 @@ if (typeof give === 'function') {
     return out;
   };
 }
-window.BUILD_ID = '2026.12.20 17:11';
+window.BUILD_ID = '2026.12.20 17:26';
 
 // ===== az automatikus várostervet az Építés panelból is meg lehessen találni =====
 function hvAutoBtnLoaded() {}
