@@ -929,6 +929,7 @@ function checkQuest() {
 function draw(now) {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
   ctx.setTransform(DPR * scale, 0, 0, DPR * scale, -camX * scale * DPR, -camY * scale * DPR);
+  if (!IMG.alapterkep) { ctx.fillStyle = '#6F7B4C'; ctx.fillRect(-3000, -3000, BGW + 6000, BGH + 6000); }
   if (IMG.alapterkep) { // a térkép széleit tükrözve folytatjuk, ha a menük alá húzod
     const M = IMG.alapterkep, sy = M.naturalHeight / BGH, E = 400;
     ctx.save(); ctx.scale(1, -1);
@@ -5903,7 +5904,7 @@ window.playDur = function (m) {
   // ha egy korábbi korszakot nézel meg, egy kis sáv jelzi, és egy gombbal visszamész oda, ahol tartasz
   if (CUR_ERA < ptr() && ptr() <= 8) {
     const st = document.createElement('style');
-    st.textContent = `#visitBar{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--toph,72px) + 8px);z-index:8;display:flex;align-items:center;gap:10px;padding:6px 8px 6px 14px;border-radius:999px;background:rgba(43,26,14,.88);color:#FFF4DF;font:800 13px Nunito,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.3);max-width:calc(100vw - 32px)}
+    st.textContent = `#visitBar{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--toph,72px) + 8px);z-index:8;display:flex;align-items:center;gap:10px;padding:6px 8px 6px 14px;border-radius:999px;background:rgba(43,26,14,.88);color:#FFF4DF;font:800 13px Nunito,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.3);max-width:min(560px,calc(100vw - 260px))}#visitBar>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:700px){#visitBar{top:auto;bottom:calc(92px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 24px)}body:has(#visitBar) #arc{top:calc(var(--toph,64px) + 44px)!important}}
     #visitBar button{border:0;border-radius:999px;padding:6px 12px;font:900 13px Nunito,sans-serif;background:#E8C46A;color:#2A1A08;cursor:pointer;white-space:nowrap}`;
     document.head.appendChild(st);
     const b = document.createElement('div'); b.id = 'visitBar'; b.innerHTML = `<span>${trf('Látogatóban a {0}. korszakban', CUR_ERA)}</span><button type="button">${trf('Vissza a {0}. korszakba', ptr())}</button>`;
@@ -6448,7 +6449,7 @@ if (typeof give === 'function') {
     return out;
   };
 }
-window.BUILD_ID = '2026.12.20 16:36';
+window.BUILD_ID = '2026.12.20 17:08';
 
 // ===== az automatikus várostervet az Építés panelból is meg lehessen találni =====
 function hvAutoBtnLoaded() {}
@@ -6585,7 +6586,8 @@ function hvRaidTLoaded() {}
 function hvSpotLoaded() {}
 // A favágónak, a halásznak és a többi terephez kötött épületnek néha csak a térkép
 // legszélén van helye, a képernyőn kívül. A játékos zöld mezőt sehol nem látott,
-// és azt hitte, elromlott a lerakás. Építés indításakor odavisszük a kamerát.
+// és azt hitte, elromlott a lerakás. Építés indításakor odavisszük a kamerát, és ha
+// a kamera nem ér el odáig, kijjebb húzzuk a képet.
 function hvSpotLathato(i, j) {
   try {
     const [bx, by] = tileTop(i + 0.5, j + 0.5);
@@ -6593,14 +6595,23 @@ function hvSpotLathato(i, j) {
     const t = document.getElementById('top'), pb = document.getElementById('placebar');
     const felul = t && !t.hidden ? t.getBoundingClientRect().bottom + 16 : 16;
     const alul = H - (pb && !pb.hidden ? pb.getBoundingClientRect().height + 16 : 16);
-    return sx > 24 && sx < W - 24 && sy > felul && sy < alul;
+    return sx > 96 && sx < W - 24 && sy > felul && sy < alul;
   } catch (e) { return true; }
 }
+function hvNagy(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
 function hvSpotOda() {
   try {
     if (!tool || tool.mode === 'move' || tool.type === 'ut' || tool.type === 'kout' || isWall(tool.type)) return;
-    const sp = terrSpots();
-    if (!sp.length || sp.some(s => hvSpotLathato(s[0], s[1]))) return;
+    let sp = terrSpots();
+    // csak oda vigyük, ahol a lerakás tényleg sikerülne: a terepfeltételt a terrSpots
+    // nem nézi, ezért korábban olyan mezőre vitt, amit a lerakás utána visszadobott
+    try { sp = sp.filter(s => riverOk(tool.type, s[0], s[1])); } catch (e) {}
+    const nev = DEF[tool.type] && DEF[tool.type].name ? withArt(DEF[tool.type].name) : '';
+    if (!sp.length) {
+      toast(hvNagy(trf('{0} most sehova nem fér el. Nyiss új telket, vagy bonts el valamit.', nev)));
+      return;
+    }
+    if (sp.some(s => hvSpotLathato(s[0], s[1]))) return;
     // a kamerához legközelebbi szabad hely, hogy ne a térkép túlsó végébe ugorjunk
     const kx = camX + W / scale / 2, ky = camY + H / scale / 2;
     let jo = sp[0], tav = Infinity;
@@ -6609,8 +6620,16 @@ function hvSpotOda() {
       const d = (bx - kx) * (bx - kx) + (by - ky) * (by - ky) * 4;
       if (d < tav) { tav = d; jo = s; }
     });
-    centerOn(...tileTop(jo[0] + 0.5, jo[1] + 0.5));
-    toast(trf('{0} csak néhány helyre fér el, odavittelek.', withArt(DEF[tool.type].name)));
+    const oda = () => centerOn(...tileTop(jo[0] + 0.5, jo[1] + 0.5));
+    oda();
+    // a térkép sarkáig a kamera nem mindig tud elmenni, mert a határ visszafogja:
+    // ilyenkor addig húzzuk kijjebb a képet, amíg a hely látszik
+    let n = 0;
+    while (n++ < 5 && !hvSpotLathato(jo[0], jo[1]) && scale > minS * 1.02) {
+      scale = Math.max(minS, scale * 0.72);
+      oda();
+    }
+    toast(hvNagy(trf('{0} csak néhány helyre fér el, odavittelek.', nev)));
   } catch (e) {}
 }
 /*SOCIAL-END*/
