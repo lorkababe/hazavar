@@ -7,8 +7,8 @@
 .era .tag.soon{background:#8C7A62;color:#FFF4DF}
 #top::after,#nav::before{display:none!important;background:none!important}
 .spdb:focus-visible{outline:2px solid #FFD36A;outline-offset:2px}
-#nav #navTribe.locked{opacity:.55;filter:grayscale(.7)}
-.lph{position:fixed;left:16px;top:120px;z-index:30;opacity:.6;filter:grayscale(.75)}.lph small{font-size:10px;font-weight:700;opacity:.85;margin-left:4px}.lph-i{font-size:18px}
+#nav #navTribe.locked{opacity:.78;filter:grayscale(.45)}
+.lph{position:fixed;left:16px;top:120px;z-index:30;opacity:.8;filter:grayscale(.45)}.lph small{font-size:10px;font-weight:700;opacity:1;margin-left:4px}.lph-i{font-size:18px}
 @media (max-width:560px){.spdb{height:30px;padding:0 8px;font-size:13px;margin:0 3px}}
 </style>
 <style id="uiTabla3">@media (min-width:900px){.modal.modal.tbmodal-wide{width:fit-content!important;max-width:calc(100vw - 24px)!important}
@@ -4116,7 +4116,7 @@ function draw(now) {
     { const G = window.__grid || (window.__grid = {}), sig = S.buildings.length + ':' + S.buildings.reduce((a, b) => a + b.i * 131 + b.j * 17 + (b.rot || 0) * 7 + (b.id || 0), 0) + ':' + Object.keys(S.roads).length + ':' + Object.keys(S.roads).reduce((a, k) => a + k.length * 3 + k.charCodeAt(0), 0) + ':' + (S.lots || []).join(',') + ':' + Object.keys(S.cleared || {}).length + ':' + (G.bank = !!(typeof tool !== 'undefined' && tool && DEF[tool.type] && DEF[tool.type].terrain === 'bank')) + (G.hill = !!(typeof tool !== 'undefined' && tool && DEF[tool.type] && DEF[tool.type].terrain === 'hill')); if (G.sig !== sig || !G.cv) { G.sig = sig; const AT = areaTiles(); if (!AT.length) { G.cv = null; } else { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; AT.forEach(([i, j]) => { const [ax, ay] = tileTop(i, j); x0 = Math.min(x0, ax - TW / 2 - 4); x1 = Math.max(x1, ax + TW / 2 + 4); y0 = Math.min(y0, ay - 4); y1 = Math.max(y1, ay + TH + 4); }); const sc = 0.75, cv = G.cv && G.cv.width === Math.ceil((x1 - x0) * sc) && G.cv.height === Math.ceil((y1 - y0) * sc) ? G.cv : document.createElement('canvas'); cv.width = Math.ceil((x1 - x0) * sc); cv.height = Math.ceil((y1 - y0) * sc); const g = cv.getContext('2d'); g.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc); const pf = new Path2D(), ps = new Path2D(), add = (P, i, j) => { const [ax, ay] = tileTop(i, j), [bx, by] = tileTop(i + 1, j), [cx, cy] = tileTop(i + 1, j + 1), [dx, dy] = tileTop(i, j + 1); P.moveTo(ax, ay); P.lineTo(bx, by); P.lineTo(cx, cy); P.lineTo(dx, dy); P.closePath(); }; const NG = window.NOGO, NW = window.NEARW, rough = (i, j) => { const k = key(i, j); return NG && NG.has(k) && !(G.bank && NW && NW.has(k)) && !(G.hill && ((typeof ROUGH === 'object' && ROUGH[k] === 'hill') || (TERRAIN.hill && TERRAIN.hill.test && TERRAIN.hill.test(i, j)))); }; AT.forEach(([i, j]) => { if (rough(i, j) && !m[key(i, j)]) return; add(ps, i, j); if (!m[key(i, j)]) add(pf, i, j); }); g.fillStyle = 'rgba(255,248,220,0.22)'; g.fill(pf); g.lineWidth = 3.5; g.strokeStyle = 'rgba(40,25,5,0.28)'; g.stroke(ps); g.lineWidth = 1.6; g.strokeStyle = 'rgba(255,255,255,0.8)'; g.stroke(ps); G.cv = cv; G.x0 = x0; G.y0 = y0; G.sc = sc; } } if (G.cv) ctx.drawImage(G.cv, G.x0, G.y0, G.cv.width / G.sc, G.cv.height / G.sc); }
     ctx.lineWidth = 6; diamondRaw(0, 0, N, null, 'rgba(40,25,5,0.3)');
     ctx.lineWidth = 3; diamondRaw(0, 0, N, null, 'rgba(255,236,170,0.95)');
-    if (hover && tool) { const [hw, hh] = dimsT(tool.type, tool.rot); const ok = free(tool.type, hover[0], hover[1], tool.mode === 'move' ? S.buildings.find(b => b.id === tool.id) : null, tool.rot) && (typeof riverOk !== 'function' || riverOk(tool.type, hover[0], hover[1]));
+    if (hover && tool) { const [hw, hh] = dimsT(tool.type, tool.rot); const ok = hvEpithet(tool.type, hover[0], hover[1], tool.rot, tool.mode === 'move' ? S.buildings.find(b => b.id === tool.id) : null);
       const noRoad = ok && DEF[tool.type].road && !connected({ type: tool.type, i: hover[0], j: hover[1], rot: tool.rot });
       rectRaw(hover[0], hover[1], hw, hh, !ok ? 'rgba(230,70,50,0.45)' : noRoad ? 'rgba(240,180,40,0.45)' : 'rgba(60,200,120,0.45)', !ok ? '#E64632' : noRoad ? '#F0B428' : '#3CC878');
       roadHint(noRoad);
@@ -9830,7 +9830,7 @@ function terrSpots() {
   const k = tool.type + '|' + (tool.rot || 0) + '|' + S.buildings.length + '|' + (S.lots || []).length + '|' + Object.keys(S.roads || {}).length;
   if (k === _spotKey) return _spots;
   _spotKey = k; const [w, h] = dimsT(tool.type, tool.rot || 0), out = [], seen = {};
-  const try1 = (i, j) => { const kk = i + ',' + j; if (seen[kk]) return; seen[kk] = 1; if (free(tool.type, i, j, tool.id, tool.rot || 0) && (typeof riverOk !== 'function' || riverOk(tool.type, i, j))) out.push([i, j, w, h]); };
+  const try1 = (i, j) => { const kk = i + ',' + j; if (seen[kk]) return; seen[kk] = 1; if (free(tool.type, i, j, tool.id, tool.rot || 0)) out.push([i, j, w, h]); };
   for (let i = -w; i < N; i++) for (let j = -h; j < N; j++) try1(i, j);
   LOTS.forEach(l => { if (!lotOwned(l.id)) return; for (let a = -w; a < l.w; a++) for (let c = -h; c < l.h; c++) try1(l.i + a, l.j + c); });
   _spots = out; return out;
@@ -10344,7 +10344,7 @@ if (typeof give === 'function') {
     return out;
   };
 }
-window.BUILD_ID = '2026.12.20 17:59';
+window.BUILD_ID = '2026.12.20 18:43';
 
 // ===== az automatikus várostervet az Építés panelból is meg lehessen találni =====
 function hvAutoBtnLoaded() {}
@@ -10479,6 +10479,18 @@ function hvRaidTLoaded() {}
   }, 1000);
 })();
 function hvSpotLoaded() {}
+// Egyetlen helyen döntjük el, hogy egy épület lerakható-e. Korábban az előnézet
+// zöldje csak a helyfoglalást nézte, a szabad helyek listája mást, a lerakás pedig
+// harmadik feltételt is: a terepet a terrOk, a bozótot a roughClash. Ezért volt zöld
+// olyan mező, amit a kattintás utána visszadobott.
+function hvEpithet(type, i, j, rot, ignore) {
+  try {
+    if (!free(type, i, j, ignore || null, rot || 0)) return false;
+    if (typeof riverOk === 'function' && !riverOk(type, i, j)) return false;
+    if (typeof roughClash === 'function' && roughClash(type, i, j, rot || 0)) return false;
+    return true;
+  } catch (e) { return false; }
+}
 // A favágónak, a halásznak és a többi terephez kötött épületnek néha csak a térkép
 // legszélén van helye, a képernyőn kívül. A játékos zöld mezőt sehol nem látott,
 // és azt hitte, elromlott a lerakás. Építés indításakor odavisszük a kamerát, és ha
