@@ -516,7 +516,7 @@ textarea.pin{resize:vertical;min-height:70px;font-weight:700}
     <button type="button" class="stone" id="navResearch"><span class="newdot" id="bResearch" hidden aria-label="Van elérhető kutatás">!</span><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#FFF4DF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Kutatás</button>
     <button type="button" class="stone" id="navTribe"><span class="newdot" id="bTribe" hidden aria-label="Vezér vár rád">!</span><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#FFF4DF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4"/><path d="M6 4h11l-2.5 3.5L17 11H6"/><path d="M14 21v-6M18 21v-4M10 21v-3"/></svg>Törvények<small id="tribeN">0 / 2 érvényben</small></button>
     <button type="button" class="stone" id="navStore"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#FFF4DF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Raktár</button>
-    <button type="button" class="stone" id="navShop"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#FFF4DF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>Bolt</button>
+    <button type="button" class="stone" id="navShop"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#FFF4DF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>Megye</button>
   </nav>
 
   <section id="drawer" aria-label="Építés" hidden>
@@ -558,7 +558,7 @@ const trf = (x, ...a) => tr(x).replace(/\{(\d)\}/g, (_, i) => a[i]);
 const BGW = 3200, BGH = 1600, TW = 120, TH = 60, N = 20, OX = 1600, OY = 215;
 const SAVE_KEY = 'panelvar-e05-v1';
 const GRASS = 8;
-const TERM_CAP = 2000, TUDAS_CAP = 80, TUDAS_EVERY = 90, WINTER_LEN = 24 * 3600;
+const TERM_CAP = 2000, TUDAS_CAP = 210, TUDAS_EVERY = 90, WINTER_LEN = 24 * 3600;
 
 const RES = {
   penz: { name: 'Pénz', icon: 'e03_ikon_penz' },
@@ -1079,7 +1079,7 @@ function roadHint(noRoad) {
 }
 function startBuild(type) { lastHint = null; setTimeout(rotBtn, 0);
   closeDrawer(); tool = { mode: 'build', type }; hideInfo();
-  $('placebar').hidden = false; $('nav').hidden = true;
+  $('placebar').hidden = false; $('nav').hidden = true; setTimeout(hvSpotOda, 0);
   $('placeText').textContent = type === 'fal' ? tr('Húzd végig az ujjad vagy az egered, ahová falat szeretnél, mint az utat. A fal magától fordul, a sarkokra bástya kerül. Ha egy meglévő falról indulsz, azt bontod le. Ami a falon belül van, az zölden látszik, azt a tatár nem égeti fel.') : type === 'ut' ? tr('Húzd végig az ujjad vagy az egered a mezőkön, és ösvény lesz belőle. Ha egy meglévő ösvényről indulsz, azt törlöd, és visszakapod az árát. Ha végeztél, nyomd meg a Kész gombot.') : trf('Hová kerüljön {0}? Koppints egy szabad mezőre.', withArt(DEF[type].name));
 }
 function startMove(b) { lastHint = null; setTimeout(rotBtn, 0); tool = { mode: 'move', type: b.type, id: b.id, rot: b.rot || 0 }; hideInfo(); $('placebar').hidden = false; $('nav').hidden = true; $('placeText').textContent = trf('Hová kerüljön {0}? Koppints az új helyére.', withArt(DEF[b.type].name)); }
@@ -1353,7 +1353,7 @@ function satBar(label, pct, val, col) {
 }
 function showLaws() {
   hideInfo(); closeDrawer();
-  if (!S.techs.aranybulla) { toast(trf('A Törvények menü {0} kikutatása után nyílik meg.', withArt(TECH.find(x => x.id === 'aranybulla').name))); return; }
+  if (!S.techs.aranybulla) { const _ab = TECH.find(x => x.id === 'aranybulla'); if (_ab) { toast(trf('A Törvények menü {0} kikutatása után nyílik meg.', withArt(_ab.name))); return; } }
   const on = S.laws || [], now = sats(); const combosOn = activeCombos();
   modal(`${X_BTN}<div class="inner"><span class="eyebrow">${tr('TÖRVÉNYEK')}</span><h2>${tr('IV. Béla törvényei')}</h2>
     <p>${trf('Egyszerre {0} törvény lehet érvényben. Egy törvény kihirdetése 80 Pénz, a visszavonása ingyen van.', lawSlots())} ${tr('Ha az urak vagy a nép elégedettsége sokáig a jelölés alatt marad, abból baj lesz.')}</p>
@@ -4420,14 +4420,27 @@ function readyAt(bx, by) {
 }
 function harvestAt(sx, sy) { const [bx, by] = toBg(sx, sy); const x = surpAt(bx, by); if (x) { takeSurp(x); return true; } const b = readyAt(bx, by); if (b) collect(b); return !!b; }
 let roadPaint = null;
-function roadPaintAt(sx, sy) {
-  const [bx, by] = toBg(sx, sy); const [i, j] = tileAt(bx, by); const k = key(i, j); if (!roadPaint || roadPaint.last === k) return; roadPaint.last = k;
+function roadPaintEgy(i, j) {
+  const k = key(i, j);
   if (roadPaint.mode === 'erase') { if (S.roads[k]) { give(S.roads[k] === 2 ? DEF.kout.cost : DEF.ut.cost); delete S.roads[k]; connCache = null; save(); sfxClick(); } }
   else if (!S.roads[k] || (tool && tool.stone && S.roads[k] === 1)) { const before = JSON.stringify(S.roads[k]); place(i, j); if (JSON.stringify(S.roads[k]) !== before) sfxClick(); }
 }
+function roadPaintAt(sx, sy) {
+  const [bx, by] = toBg(sx, sy); const [i, j] = tileAt(bx, by); const k = key(i, j); if (!roadPaint || roadPaint.last === k) return;
+  const el = roadPaint.lastIJ; roadPaint.last = k; roadPaint.lastIJ = [i, j];
+  if (el && Math.abs(el[0] - i) + Math.abs(el[1] - j) > 1) {
+    let ci = el[0], cj = el[1], n = 0;
+    while ((ci !== i || cj !== j) && n++ < 80) {
+      if (ci !== i) ci += Math.sign(i - ci); else cj += Math.sign(j - cj);
+      roadPaintEgy(ci, cj);
+    }
+    return;
+  }
+  roadPaintEgy(i, j);
+}
 cv.addEventListener('pointerdown', e => { if (!$('drawer').hidden && !tool && !(typeof lotPick !== 'undefined' && lotPick)) { const [bx0, by0] = toBg(e.offsetX, e.offsetY), [ti0, tj0] = tileAt(bx0, by0); const onLot = typeof lotAt === 'function' && !inGrid(ti0, tj0) && lotAt(ti0, tj0) && !lotOwned(lotAt(ti0, tj0).id);  } if ($('info') && !$('info').hidden && !tool) { const [bx0, by0] = toBg(e.offsetX, e.offsetY); if (!pick(bx0, by0)) { hideInfo(); return; } } cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.offsetX, e.offsetY]); downAt = [e.offsetX, e.offsetY, camX, camY]; dragging = false; harvesting = false; roadPaint = null;
   if (tool && tool.type !== 'ut' && tool.type !== 'fal') { const [bx9, by9] = toBg(e.offsetX, e.offsetY); const [i9, j9] = tileAt(bx9, by9); const [hw9, hh9] = dimsT(tool.type, tool.rot); hover = [i9 - Math.floor((hw9 - 1) / 2), j9 - Math.floor((hh9 - 1) / 2)]; }
-  if (ptrs.size === 1 && tool && tool.type === 'ut') { const [bx, by] = toBg(e.offsetX, e.offsetY); const [i, j] = tileAt(bx, by); if (!inArea(i, j)) { endTool(); return; } roadPaint = { mode: S.roads[key(i, j)] && !(tool.stone && S.roads[key(i, j)] === 1) && !(!tool.stone && S.roads[key(i, j)] === 2 && false) ? 'erase' : 'add', last: null }; roadPaintAt(e.offsetX, e.offsetY); dragging = true; }
+  if (ptrs.size === 1 && tool && tool.type === 'ut') { const [bx, by] = toBg(e.offsetX, e.offsetY); const [i, j] = tileAt(bx, by); if (!inArea(i, j)) { endTool(); return; } roadPaint = { mode: S.roads[key(i, j)] && !(tool.stone && S.roads[key(i, j)] === 1) && !(!tool.stone && S.roads[key(i, j)] === 2 && false) ? 'erase' : 'add', last: null, lastIJ: [i, j] }; roadPaintAt(e.offsetX, e.offsetY); dragging = true; }
   if (ptrs.size === 1 && !tool && harvestAt(e.offsetX, e.offsetY)) harvesting = true;
   if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
 cv.addEventListener('pointermove', e => {
@@ -4778,7 +4791,7 @@ function dailyCheck() {
   const pool = DAILY.slice(); const pick = [];
   while (pick.length < 3) pick.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0].id);
   const first = !S.daily; const rf = relics().reduce((a, r) => a + (r.hir || 0), 0); if (!first && rf) S.res.hirnev = (S.res.hirnev || 0) + rf; S.daily = { day: today(), tasks: pick.map(id => ({ id, p: 0, claimed: false })), chest: false, dawn: false };
-  if (!first && (function () { try { if (localStorage.getItem('panelvar-dawn') === today()) return false; localStorage.setItem('panelvar-dawn', today()); } catch (e) {} return true; })()) { S.daily.dawn = true; hvNoCap = true; try { give({ penz: 40, termeny: 40 }); } finally { hvNoCap = false; } setTimeout(() => toast('Hajnali ajándék! A nép összegyűjtött neked egy kis ellátmányt. +40 Pénz, +40 Termény'), 1500); }
+  if (!first && (function () { try { if (localStorage.getItem('panelvar-dawn') === new Date().toDateString()) return false; localStorage.setItem('panelvar-dawn', new Date().toDateString()); } catch (e) {} return true; })()) { S.daily.dawn = true; hvNoCap = true; try { give({ penz: 40, termeny: 40 }); } finally { hvNoCap = false; } setTimeout(() => toast('Hajnali ajándék! A nép összegyűjtött neked egy kis ellátmányt. +40 Pénz, +40 Termény'), 1500); }
   save();
 }
 function dailyHit(id, n = 1) { if (!S.daily) return; const t = S.daily.tasks.find(x => x.id === id); if (!t || t.claimed) return; const def = DAILY.find(x => x.id === id); const was = t.p >= def.n; t.p = Math.min(def.n, t.p + n); if (!was && t.p >= def.n) toast(trf('Napi feladat kész: {0}. Vedd át a jutalmat!', trf(def.txt, def.n))); }
@@ -7504,8 +7517,8 @@ function botGbs(b) {
   return s;
 }
 function payBot(b, id, mine, n) {
-  const rank = mine >= n * 0.4 ? 1 : mine >= n * 0.2 ? 2 : 3, rew = { hirnev: Math.round(mine * [1.6, 1.35, 1.15][rank - 1]), penz: mine * 20 };
-  Object.entries(rew).forEach(([k, v]) => { S.res[k] = (S.res[k] || 0) + v; }); addTr(id, rank === 1 ? 2 : 1, trf('{0}. hely a szomszédnál', rank));
+  const rank = mine >= n * 0.4 ? 1 : mine >= n * 0.2 ? 2 : 3, rew = { hirnev: Math.round(mine * [1.6, 1.35, 1.15][rank - 1]), penz: mine * 5 };
+  try { give(rew); } catch (e) { Object.entries(rew).forEach(([k, v]) => { S.res[k] = (S.res[k] || 0) + v; }); } addTr(id, rank === 1 ? 2 : 1, trf('{0}. hely a szomszédnál', rank));
   R.log.unshift({ t: Date.now(), text: trf('{0} {1} épülete szintet lépett. {2}. helyen végeztél: +{3} Hírnév, +{4} Pénz{5}', b.name, GBC[id].name, rank, rew.hirnev, fmt(rew.penz), ' ' + (rank === 1 ? tr('és két tervrajz') : tr('és egy tervrajz'))) }); R.log = R.log.slice(0, 20);
   toast(trf('{0} épülete szintet lépett, a {1}. helyen végeztél! +{2} Hírnév', GBC[id].name, rank, rew.hirnev));
 }
@@ -7524,7 +7537,7 @@ function neighbours() {
 // a saját állapot a szomszédoknak
 window.gbTown = () => { const o = {}; MINE.forEach(id => { if (S.buildings.some(b => b.type === id)) o[id] = { lvl: lvl(id), pts: L(id).pts, need: need(lvl(id)) }; }); return o; };
 window.gbRecv = (from, who, p) => { if (!p || !GBC[p.gb] || !R.built[p.gb]) return; const lv = L(p.gb), n = Math.max(0, Math.min(500, p.n | 0)); lv.pts += n; lv.top[from] = { n: ((lv.top[from] || {}).n || 0) + n, name: who }; R.log.unshift({ t: Date.now(), text: trf('{0} {1} Hírnevet tett a(z) {2} épületedbe.', who, n, GBC[p.gb].name) }); levelUp(p.gb); apply(); gsave(); save(); };
-window.gbGot = (who, p) => { if (!p || !p.rew) return; Object.entries(p.rew).forEach(([k, v]) => { if (RES[k]) S.res[k] = (S.res[k] || 0) + Math.min(v | 0, 5000); }); if (p.tr && GBC[p.gb]) addTr(p.gb, 1, 'Helyezés egy szomszédnál'); R.log.unshift({ t: Date.now(), text: trf('{0} {1} épülete szintet lépett. {2}. helyen végeztél.', who, p.name || '', p.rank) }); gsave(); save(); try { hud(); } catch (e) {} toast(trf('{0} épülete szintet lépett, a {1}. helyen végeztél!', who, p.rank)); };
+window.gbGot = (who, p) => { if (!p || !p.rew) return; try { const o = {}; Object.entries(p.rew).forEach(([k, v]) => { if (RES[k]) o[k] = Math.min(v | 0, 5000); }); give(o); } catch (e) { Object.entries(p.rew).forEach(([k, v]) => { if (RES[k]) S.res[k] = (S.res[k] || 0) + Math.min(v | 0, 5000); }); } if (p.tr && GBC[p.gb]) addTr(p.gb, 1, 'Helyezés egy szomszédnál'); R.log.unshift({ t: Date.now(), text: trf('{0} {1} épülete szintet lépett. {2}. helyen végeztél.', who, p.name || '', p.rank) }); gsave(); save(); try { hud(); } catch (e) {} toast(trf('{0} épülete szintet lépett, a {1}. helyen végeztél!', who, p.rank)); };
 // ---------- a Nevezetes épületek ablak ----------
 let tab = 'mine';
 function trPanel() {
@@ -9832,7 +9845,8 @@ window.addEventListener('keydown', e => {
 // ===== Korszak-ív: a küldetéssor mint iránytű, egygombos begyűjtés, kamera gomb =====
 (function arc() {
   const st = document.createElement('style');
-  st.textContent = `#arc{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--toph,64px) + 44px);z-index:7;width:min(560px,calc(100vw - 32px));display:flex;align-items:center;gap:10px;padding:7px 12px;border-radius:16px;background:linear-gradient(180deg,rgba(62,40,20,.93),rgba(47,30,14,.93));box-shadow:0 4px 12px rgba(0,0,0,.3),inset 0 0 0 2px rgba(214,178,110,.35);color:#FFF4DF;cursor:pointer;border:0;font:inherit;text-align:left}
+  st.textContent = `body:has(#visitBar) #arc{top:calc(var(--toph,64px) + 92px)!important}
+#arc{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--toph,64px) + 44px);z-index:7;width:min(560px,calc(100vw - 32px));display:flex;align-items:center;gap:10px;padding:7px 12px;border-radius:16px;background:linear-gradient(180deg,rgba(62,40,20,.93),rgba(47,30,14,.93));box-shadow:0 4px 12px rgba(0,0,0,.3),inset 0 0 0 2px rgba(214,178,110,.35);color:#FFF4DF;cursor:pointer;border:0;font:inherit;text-align:left}
   #arc[hidden]{display:none}
   #arc .n{flex:none;font:900 13px Nunito,sans-serif;background:rgba(0,0,0,.25);border-radius:999px;padding:3px 9px}
   #arc .mid{flex:1;min-width:0}
@@ -10326,7 +10340,7 @@ if (typeof give === 'function') {
     return out;
   };
 }
-window.BUILD_ID = '2026.12.20 12:31';
+window.BUILD_ID = '2026.12.20 16:36';
 
 // ===== az automatikus várostervet az Építés panelból is meg lehessen találni =====
 function hvAutoBtnLoaded() {}
@@ -10460,6 +10474,37 @@ function hvRaidTLoaded() {}
     if (kesz) { try { if (typeof showRaids === 'function' && document.querySelector('[data-claim]')) showRaids(); } catch (x) {} }
   }, 1000);
 })();
+function hvSpotLoaded() {}
+// A favágónak, a halásznak és a többi terephez kötött épületnek néha csak a térkép
+// legszélén van helye, a képernyőn kívül. A játékos zöld mezőt sehol nem látott,
+// és azt hitte, elromlott a lerakás. Építés indításakor odavisszük a kamerát.
+function hvSpotLathato(i, j) {
+  try {
+    const [bx, by] = tileTop(i + 0.5, j + 0.5);
+    const sx = (bx - camX) * scale, sy = (by - camY) * scale;
+    const t = document.getElementById('top'), pb = document.getElementById('placebar');
+    const felul = t && !t.hidden ? t.getBoundingClientRect().bottom + 16 : 16;
+    const alul = H - (pb && !pb.hidden ? pb.getBoundingClientRect().height + 16 : 16);
+    return sx > 24 && sx < W - 24 && sy > felul && sy < alul;
+  } catch (e) { return true; }
+}
+function hvSpotOda() {
+  try {
+    if (!tool || tool.mode === 'move' || tool.type === 'ut' || tool.type === 'kout' || isWall(tool.type)) return;
+    const sp = terrSpots();
+    if (!sp.length || sp.some(s => hvSpotLathato(s[0], s[1]))) return;
+    // a kamerához legközelebbi szabad hely, hogy ne a térkép túlsó végébe ugorjunk
+    const kx = camX + W / scale / 2, ky = camY + H / scale / 2;
+    let jo = sp[0], tav = Infinity;
+    sp.forEach(s => {
+      const [bx, by] = tileTop(s[0] + 0.5, s[1] + 0.5);
+      const d = (bx - kx) * (bx - kx) + (by - ky) * (by - ky) * 4;
+      if (d < tav) { tav = d; jo = s; }
+    });
+    centerOn(...tileTop(jo[0] + 0.5, jo[1] + 0.5));
+    toast(trf('{0} csak néhány helyre fér el, odavittelek.', withArt(DEF[tool.type].name)));
+  } catch (e) {}
+}
 /*SOCIAL-END*/
 })();
 </script>
