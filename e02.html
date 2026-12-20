@@ -2086,7 +2086,7 @@ function dailyCheck() {
   const pool = DAILY.slice(); const pick = [];
   while (pick.length < 3) pick.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0].id);
   const first = !S.daily; const rf = relics().reduce((a, r) => a + (r.hir || 0), 0); if (!first && rf) S.res.hirnev = (S.res.hirnev || 0) + rf; S.daily = { day: today(), tasks: pick.map(id => ({ id, p: 0, claimed: false })), chest: false, dawn: false };
-  if (!first) { S.daily.dawn = true; give({ penz: 40, termeny: 40 }); setTimeout(() => toast('Hajnali ajándék! A nép összegyűjtött neked egy kis ellátmányt. +40 Pénz, +40 Termény'), 1500); }
+  if (!first && (function () { try { if (localStorage.getItem('panelvar-dawn') === today()) return false; localStorage.setItem('panelvar-dawn', today()); } catch (e) {} return true; })()) { S.daily.dawn = true; hvNoCap = true; try { give({ penz: 40, termeny: 40 }); } finally { hvNoCap = false; } setTimeout(() => toast('Hajnali ajándék! A nép összegyűjtött neked egy kis ellátmányt. +40 Pénz, +40 Termény'), 1500); }
   save();
 }
 function dailyHit(id, n = 1) { if (!S.daily) return; const t = S.daily.tasks.find(x => x.id === id); if (!t || t.claimed) return; const def = DAILY.find(x => x.id === id); const was = t.p >= def.n; t.p = Math.min(def.n, t.p + n); if (!was && t.p >= def.n) toast(trf('Napi feladat kész: {0}. Vedd át a jutalmat!', trf(def.txt, def.n))); }
@@ -6438,7 +6438,7 @@ window.playDur = function (m) {
     const close = () => { closeModal(); try { document.body.classList.remove('pv-apopen'); } catch (e) {} };
     const ok = $('apOk'); if (ok) ok.onclick = close; const x = $('modalRoot') && $('modalRoot').querySelector('.close'); if (x) x.onclick = close;
     const sl = $('apSell'); if (sl) sl.onclick = () => { const got = {}; sug.forEach(b => { const d = DEF[b.type] || {}; Object.entries(d.cost || {}).forEach(([k, v]) => { got[k] = (got[k] || 0) + Math.floor(v / 2); }); });
-      S.buildings = S.buildings.filter(b => !sug.includes(b)); REAR.tray = REAR.tray.filter(b => !sug.includes(b)); try { give(got); } catch (e) {}
+      S.buildings = S.buildings.filter(b => !sug.includes(b)); REAR.tray = REAR.tray.filter(b => !sug.includes(b)); try { hvNoCap = true; give(got); } catch (e) {} finally { hvNoCap = false; }
       REAR.apGot = Object.fromEntries(Object.entries(got).map(([k, v]) => [k, (REAR.apGot && REAR.apGot[k] || 0) + v])); close(); window.__autoPlanRun(); };
   }
   const go = m => { MODE = m; toast(tr('Tervezem a várost, több változatot is kipróbálok. Ez 5-20 másodperc is lehet.')); setTimeout(() => { try { plan(); } catch (e) { try { noteErr(e); } catch (x) {} toast(tr('A tervezés most nem sikerült, minden maradt a régiben.')); try { rearCancel(); } catch (x) {} } }, 60); };
@@ -6867,40 +6867,6 @@ function hvTipsLoaded() {}
   addEventListener('resize', hide);
 })();
 
-// ---------- induláskor egyszerre csak egy ablak: előbb a belépés, aztán a többi sorban ----------
-function hvQueueLoaded() {}
-(function () {
-  if (typeof modal !== 'function') return;
-  const T0 = Date.now(), q = [];
-  let lastBusy = 0, acted = false;
-  ['pointerdown', 'click', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { acted = true; }, true));
-  const login = () => !!document.getElementById('netLogin') || window.__netWait === true;
-  const startup = () => Date.now() - T0 < 12000;
-  const busy = () => {
-    const b = login() || (typeof openModal !== 'undefined' && !!openModal);
-    if (b) lastBusy = Date.now();
-    return b;
-  };
-  const _modal = modal;
-  modal = function () {
-    // amíg a belépés kérdése nyitva van, minden ablak vár. Induláskor, az első koppintásig szintén sorba állunk,
-    // de ha a játékos már nyúlt a játékhoz, az általa nyitott ablak azonnal jön
-    if (busy() && (login() || (!acted && startup()))) { q.push([].slice.call(arguments)); return; }
-    return _modal.apply(this, arguments);
-  };
-  function pump() {
-    if (!q.length) return;
-    if (busy()) return;
-    if (Date.now() - lastBusy < 400) return;   // a belépés panel épp most tűnt el, hagyunk neki egy pillanatot
-    const a = q.shift();
-    try { _modal.apply(null, a); } catch (e) { try { noteErr(e); } catch (x) {} }
-  }
-  if (typeof closeModal === 'function') {
-    const _close = closeModal;
-    closeModal = function () { const r = _close.apply(this, arguments); setTimeout(pump, 300); return r; };
-  }
-  setInterval(pump, 500);
-})();
 
 // ---------- ha nincs hova lerakni, ezt rögtön megmondjuk, és felkínáljuk a két kiutat ----------
 function hvNoRoomLoaded() {}
@@ -7082,6 +7048,94 @@ function hvEraEndExtra() {
   try { hvWallBind(box); } catch (e) {}
 }
 { const _ee = showEraEnd; showEraEnd = function () { const r = _ee.apply(this, arguments); try { hvEraEndExtra(); } catch (e) { noteErr(e); } return r; }; }
+
+// ---------- induláskor egyszerre csak egy ablak: a megnyitót tesszük sorba, nem magát az ablakot ----------
+// (a korábbi változat a modal() hívást állította sorba, ezért a hívó által utána bekötött
+//  gombok eseménykezelője elveszett, és a 4. korszak Indulás gombja nem reagált)
+function hvQueueLoaded() {}
+(function () {
+  const T0 = Date.now(), q = [];
+  let lastBusy = 0, acted = false;
+  ['pointerdown', 'click', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { acted = true; }, true));
+  const login = () => !!document.getElementById('netLogin') || window.__netWait === true;
+  const startup = () => Date.now() - T0 < 20000;
+  const busy = () => {
+    const b = login() || (typeof openModal !== 'undefined' && !!openModal);
+    if (b) lastBusy = Date.now();
+    return b;
+  };
+  // csak az induláskor maguktól felbukkanó ablakokat soroljuk, a játékos által nyitottakat soha
+  function wrap(get, set) {
+    const orig = get(); if (typeof orig !== 'function') return;
+    set(function () {
+      const args = [].slice.call(arguments), self = this;
+      if (busy() && (login() || startup())) { q.push(() => orig.apply(self, args)); return; }
+      return orig.apply(self, args);
+    });
+  }
+  try { wrap(() => showIntro, v => { showIntro = v; }); } catch (e) {}
+  try { wrap(() => showMorning, v => { showMorning = v; }); } catch (e) {}
+  try { wrap(() => showWelcome, v => { showWelcome = v; }); } catch (e) {}
+  function pump() {
+    if (!q.length || busy()) return;
+    if (Date.now() - lastBusy < 400) return;
+    const f = q.shift();
+    try { f(); } catch (e) { try { noteErr(e); } catch (x) {} }
+  }
+  if (typeof closeModal === 'function') {
+    const _close = closeModal;
+    closeModal = function () { const r = _close.apply(this, arguments); setTimeout(pump, 300); return r; };
+  }
+  setInterval(pump, 500);
+  // induláskor a koppanó üzenetek is megvárják, amíg elfogynak az ablakok
+  if (typeof toast === 'function') {
+    const _toast = toast, tq = [];
+    toast = function () {
+      const args = [].slice.call(arguments);
+      if (busy() && startup()) { if (tq.length < 6) tq.push(args); return; }
+      return _toast.apply(this, args);
+    };
+    setInterval(() => { if (!tq.length || busy()) return; _toast.apply(null, tq.shift()); }, 900);
+  }
+})();
+
+// ===== jutalomplafon: egyetlen jutalom se érjen többet két épület áránál =====
+function hvRewLoaded() {}
+let hvNoCap = false;                       // az éjszakai termés nem jutalom, azt nem vágjuk
+const _hvCapC = {};
+function hvCap(k) {
+  if (_hvCapC[k] != null) return _hvCapC[k];
+  let v;
+  try {
+    const a = Object.values(DEF).filter(d => d && d.cost && d.cost[k] > 0 && !d.gb).map(d => d.cost[k]).sort((x, y) => x - y);
+    v = a.length ? 2 * a[Math.floor(a.length / 2)] : null;
+  } catch (e) { v = null; }
+  if (v == null) {
+    // amiből nem épül semmi: a legjobb műhely néhány órányi termése
+    let best = 0;
+    try { Object.values(DEF).forEach(d => { if (d && d.prod && d.prod[k] && d.time && d.time <= 3600 && !d.gb) best = Math.max(best, d.prod[k]); }); } catch (e) {}
+    v = best ? Math.round(best * 4) : (k === 'tudas' || k === 'hirnev' ? 12 : 60);
+  }
+  _hvCapC[k] = Math.max(8, Math.round(v));
+  return _hvCapC[k];
+}
+function hvFit(o) {
+  if (!o || typeof o !== 'object') return o;
+  let cut = false; const out = {};
+  Object.entries(o).forEach(([k, v]) => {
+    if (typeof v !== 'number' || v <= 0 || k === 'korona') { out[k] = v; return; }
+    const c = hvCap(k);
+    if (v > c) { out[k] = c; cut = true; } else out[k] = v;
+  });
+  return cut ? out : o;
+}
+if (typeof give === 'function') {
+  const _give = give;
+  give = function (r) {
+    if (!hvNoCap && r && typeof r === 'object' && !Array.isArray(r)) arguments[0] = hvFit(r);
+    return _give.apply(this, arguments);
+  };
+}
 /*SOCIAL-END*/
 })();
 </script>
