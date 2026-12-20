@@ -361,7 +361,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset
 .oath li small{display:block;color:var(--ink-soft);font-style:italic}
 #btnDaily{position:absolute!important;left:calc(16px + env(safe-area-inset-left,0px));top:calc(var(--toph,72px) + 16px);z-index:7;width:auto;height:44px;padding:0 14px 0 10px;gap:6px;border:0;border-radius:14px 18px 14px 16px;font:inherit;font-weight:800;font-size:14px;color:#FFF1D8;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.3)}
 #btnDaily .newdot{position:absolute;right:-4px;top:-4px}
-#chiefPops{position:absolute;left:calc(16px + env(safe-area-inset-left,0px));top:calc(var(--toph,72px) + 72px);z-index:7;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+#chiefPops{position:absolute;left:auto;right:calc(16px + env(safe-area-inset-right,0px));top:calc(var(--toph,72px) + 72px);z-index:7;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}.cpop{align-items:flex-start!important}.cpop>span{min-width:0;overflow:hidden}.cpop .t{display:block;overflow-wrap:anywhere;white-space:normal}
 .cpop{pointer-events:auto;display:flex;align-items:center;gap:10px;width:min(300px,calc(100vw - 32px));padding:8px 12px 8px 8px;border-radius:14px;border:2px solid rgba(90,55,25,.35);background:#F3E2BE;box-shadow:0 6px 16px rgba(0,0,0,.35);cursor:pointer;text-align:left;font:inherit;color:var(--ink);animation:cpopIn .35s ease-out}
 .cpop:hover{background:#F8EBCD}
 .cpop .pt{position:relative;flex:none;width:52px;height:60px;border-radius:10px;overflow:hidden;background:var(--c);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:24px;color:#FFF1D8}
@@ -3465,7 +3465,7 @@ function testServerTweaks() {
     orig();
     const spd = document.getElementById('spd'); if (spd) { const pr = spd.previousElementSibling; spd.remove(); if (pr && pr.tagName === 'P') pr.remove(); }
     const rep = document.getElementById('sReport'); if (rep) rep.parentElement.remove();
-    document.querySelectorAll('#modalRoot .inner > p').forEach(pp => { if (/böngésződben|browser/.test(pp.textContent)) pp.textContent = T('A játékod a szerverre mentődik, és bármelyik gépen vagy telefonon ott folytatod, ahol abbahagytad.'); });
+    document.querySelectorAll('#modalRoot .inner > p').forEach(pp => { if (/böngésződben|browser/.test(pp.textContent) && typeof NET !== 'undefined' && NET && NET.on) pp.textContent = T('A játékod a szerverre mentődik, és bármelyik gépen vagy telefonon ott folytatod, ahol abbahagytad.'); });
     ['sEra', 'sEra2', 'sEra3'].forEach(id => { const e = document.getElementById(id); if (e) { const row = e.parentElement; e.remove(); if (row && !row.children.length) row.remove(); } });
     const inner = document.querySelector('#modalRoot .inner'); if (inner && !document.getElementById('sFb')) { const row = document.createElement('div'); row.className = 'row'; row.innerHTML = `<button class="btn coral" type="button" id="sFb">${T('Visszajelzés Lorkának')}</button>`; inner.insertBefore(row, inner.children[2] || null); document.getElementById('sFb').onclick = showFeedback; }
   };
@@ -6486,7 +6486,7 @@ window.playDur = function (m) {
   // ha egy korábbi korszakot nézel meg, egy kis sáv jelzi, és egy gombbal visszamész oda, ahol tartasz
   if (CUR_ERA < ptr() && ptr() <= 8) {
     const st = document.createElement('style');
-    st.textContent = `#visitBar{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--toph,72px) + 8px);z-index:8;display:flex;align-items:center;gap:10px;padding:6px 8px 6px 14px;border-radius:999px;background:rgba(43,26,14,.88);color:#FFF4DF;font:800 13px Nunito,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.3);max-width:min(560px,calc(100vw - 260px))}#visitBar>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:700px){#visitBar{top:auto;bottom:calc(92px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 24px)}body:has(#visitBar) #arc{top:calc(var(--toph,64px) + 44px)!important}}
+    st.textContent = `#visitBar{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--toph,72px) + 8px);z-index:8;display:flex;align-items:center;gap:10px;padding:6px 8px 6px 14px;border-radius:999px;background:rgba(43,26,14,.88);color:#FFF4DF;font:800 13px Nunito,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.3);max-width:min(560px,calc(100vw - 260px))}#visitBar>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:700px){#visitBar{top:auto;bottom:calc(92px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 24px)}body:has(#visitBar) #arc{top:calc(var(--toph,64px) + 44px)!important}body:has(#visitBar) #era{top:calc(var(--toph,46px) + 6px)!important}}
     #visitBar button{border:0;border-radius:999px;padding:6px 12px;font:900 13px Nunito,sans-serif;background:#E8C46A;color:#2A1A08;cursor:pointer;white-space:nowrap}`;
     document.head.appendChild(st);
     const b = document.createElement('div'); b.id = 'visitBar'; b.innerHTML = `<span>${trf('Látogatóban a {0}. korszakban', CUR_ERA)}</span><button type="button">${trf('Vissza a {0}. korszakba', ptr())}</button>`;
@@ -6517,7 +6517,7 @@ function terrSpots() {
   const k = tool.type + '|' + (tool.rot || 0) + '|' + S.buildings.length + '|' + (S.lots || []).length + '|' + Object.keys(S.roads || {}).length;
   if (k === _spotKey) return _spots;
   _spotKey = k; const [w, h] = dimsT(tool.type, tool.rot || 0), out = [], seen = {};
-  const try1 = (i, j) => { const kk = i + ',' + j; if (seen[kk]) return; seen[kk] = 1; if (free(tool.type, i, j, tool.id, tool.rot || 0)) out.push([i, j, w, h]); };
+  const try1 = (i, j) => { const kk = i + ',' + j; if (seen[kk]) return; seen[kk] = 1; if (free(tool.type, i, j, tool.id, tool.rot || 0) && (typeof riverOk !== 'function' || riverOk(tool.type, i, j))) out.push([i, j, w, h]); };
   for (let i = -w; i < N; i++) for (let j = -h; j < N; j++) try1(i, j);
   LOTS.forEach(l => { if (!lotOwned(l.id)) return; for (let a = -w; a < l.w; a++) for (let c = -h; c < l.h; c++) try1(l.i + a, l.j + c); });
   _spots = out; return out;
@@ -6536,7 +6536,7 @@ window.addEventListener('keydown', e => {
 // ===== Korszak-ív: a küldetéssor mint iránytű, egygombos begyűjtés, kamera gomb =====
 (function arc() {
   const st = document.createElement('style');
-  st.textContent = `body:has(#visitBar) #arc{top:calc(var(--toph,64px) + 92px)!important}
+  st.textContent = `body:has(#visitBar) #arc{top:calc(var(--toph,64px) + 92px)!important}body:has(#visitBar) #era{top:calc(var(--toph,46px) + 52px)!important}
 #arc{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--toph,64px) + 44px);z-index:7;width:min(560px,calc(100vw - 32px));display:flex;align-items:center;gap:10px;padding:7px 12px;border-radius:16px;background:linear-gradient(180deg,rgba(62,40,20,.93),rgba(47,30,14,.93));box-shadow:0 4px 12px rgba(0,0,0,.3),inset 0 0 0 2px rgba(214,178,110,.35);color:#FFF4DF;cursor:pointer;border:0;font:inherit;text-align:left}
   #arc[hidden]{display:none}
   #arc .n{flex:none;font:900 13px Nunito,sans-serif;background:rgba(0,0,0,.25);border-radius:999px;padding:3px 9px}
@@ -7031,7 +7031,7 @@ if (typeof give === 'function') {
     return out;
   };
 }
-window.BUILD_ID = '2026.12.20 17:26';
+window.BUILD_ID = '2026.12.20 17:59';
 
 // ===== az automatikus várostervet az Építés panelból is meg lehessen találni =====
 function hvAutoBtnLoaded() {}
