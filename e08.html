@@ -7303,13 +7303,15 @@ function rearUI() {
   #hvnReady img{width:42px;height:42px;object-fit:contain;pointer-events:none}#hvnReady[hidden]{display:none}
   #hvnReady b{position:absolute;top:-6px;right:-6px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:#C9472F;color:#fff;font:800 13px/24px Nunito,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.3)}
   #hvnReady span{position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);white-space:nowrap;font:800 11px Nunito,sans-serif;color:#FFF4DF;text-shadow:0 1px 3px rgba(0,0,0,.8)}
-  @keyframes hvnBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}`;
+  @media(max-width:560px){#hvnReady{width:52px;height:52px;right:calc(10px + env(safe-area-inset-right,0px));bottom:calc(185px + env(safe-area-inset-bottom,0px))}}
+@keyframes hvnBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}`;
   document.head.appendChild(st2);
   let rIdx = 0, focus = null, pan = null, rSig = '';
   const readyList = () => S.buildings.filter(b => { try { return DEF[b.type] && DEF[b.type].prod && ready(b) && !(typeof storeFull === 'function' && storeFull(b)); } catch (e) { return false; } });
   const ctr = b => { const r = spriteRect(b); if (!r) return null; return [r.cx != null ? r.cx : (r.L[0] + r.R[0]) / 2, r.y + r.h * 0.55]; };
   function updReady() {
-    const list = S && !S.night && !(typeof tool !== 'undefined' && tool) ? readyList() : [];
+    const dr = document.getElementById('drawer'), blokkol = (dr && dr.classList.contains('open')) || (typeof openModal !== 'undefined' && !!openModal);
+    const list = S && !S.night && !blokkol && !(typeof tool !== 'undefined' && tool) ? readyList() : [];
     if (!list.length) { rdy.hidden = true; rSig = ''; return; }
     const k = Object.keys(DEF[list[0].type].prod)[0], im = (typeof IMG !== 'undefined' && IMG[RES[k] && RES[k].icon]) || null, src = im ? im.src : 'img/' + (RES[k] && RES[k].icon) + '.png';
     const sig = list.length + '|' + src; if (sig !== rSig) { rSig = sig; rdy.innerHTML = `<img src="${src}" alt=""><b>${list.length}</b><span>${tr('Beszedhető')}</span>`; rdy.title = tr('Van mit beszedni! Koppints, és megmutatom, hol.'); }
@@ -8763,8 +8765,8 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
     const deal = () => { if (n >= ROUNDS) { finish(); return; } n++; hud(); if (!deck.length) deck = DOCS.slice().map(d => [Math.random() + (d[2] ? 0.6 : 0), d]).sort((a, b) => a[0] - b[0]).map(x => x[1]); const d = $('dzD'); d.className = 'dz-doc';
       if (n > 2 && n % 3 === 0 && qdeck.length) { const q = qdeck.pop(), sw = Math.random() < 0.5; cur = { q: 1, ok: !sw }; d.innerHTML = `<small>${tr('A KIRÁLY KÉRDEZ')}</small>${tr(q[0])}`; $('dzOk').textContent = tr(sw ? q[2] : q[1]); $('dzNo').textContent = tr(sw ? q[1] : q[2]); }
       else { cur = deck.pop(); $('dzOk').textContent = tr('Lepecsételem'); $('dzNo').textContent = tr('A kandallóba'); d.innerHTML = `<img src="${I('e07_mg_irat.png')}" alt=""><small>${tr('KIRÁLYI IRAT')}</small>${tr(cur[0])}`; } left = Math.max(2.4, T - n * 0.25);
-      sleepy = n > 3 && Math.random() < 0.25; setSleep(sleepy); };
-    const judge = stamp => { if (over || !cur) return; if (sleepy) { pop(host, host.clientWidth / 2, host.clientHeight * 0.5, tr('Előbb ébreszd fel!'), 'bad'); return; }
+      sleepy = n > 3 && Math.random() < 0.25; setSleep(sleepy); if (sleepy) setTimeout(() => { if (alive('dzSt') && sleepy) { sleepy = false; setSleep(false); try { pop(host, host.clientWidth / 2, host.clientHeight * 0.5, tr('A király magától felriadt.')); } catch (e) {} } }, 6000); };
+    const judge = stamp => { if (over || !cur) return; if (sleepy) { sleepy = false; setSleep(false); const kk = $('dzK'); if (kk) { kk.classList.remove('jolt'); void kk.offsetWidth; kk.classList.add('jolt'); } pop(host, host.clientWidth / 2, host.clientHeight * 0.5, tr('Felébresztetted! Most döntsd el.')); return; }
       if (cur.q) { const right = stamp === cur.ok; if (right) { score++; try { sfxCollect(); } catch (e) {} pop(host, host.clientWidth / 2, host.clientHeight * 0.3, tr('Okos válasz!')); } else { miss++; pop(host, host.clientWidth / 2, host.clientHeight * 0.3, tr('Nem egészen!'), 'bad'); }
         $('dzD').classList.add('ok'); cur = null; hud(); setTimeout(() => { if (alive('dzSt')) deal(); }, 900); return; }
       const right = stamp === cur[1]; if (right) { score++; try { sfxCollect(); } catch (e) {} pop(host, host.clientWidth / 2, host.clientHeight * 0.3, stamp ? tr('Dobzse!') : tr('Hamuba vele!')); } else { miss++; pop(host, host.clientWidth / 2, host.clientHeight * 0.3, tr('Hoppá!'), 'bad'); }
@@ -10527,7 +10529,7 @@ window.addEventListener('keydown', e => {
   #arc .seg i.on{background:#E8C46A}#arc .seg i.now{background:#F5A83C;box-shadow:0 0 6px rgba(245,168,60,.8)}
   #arc .go{flex:none;border:0;border-radius:999px;padding:6px 12px;background:#C9542E;color:#FFF4DF;font:900 12.5px Nunito,sans-serif;cursor:pointer;white-space:nowrap}
   #arc .go:hover{background:#DB6238}
-  @media(max-width:620px){#arc{width:calc(100vw - 20px);padding:6px 9px;gap:7px}#arc .t{font-size:12.5px}#arc .go{padding:5px 9px;font-size:11.5px}}
+  @media(max-width:620px){#arc{width:calc(100vw - 20px);padding:6px 9px;gap:7px}#arc .t{font-size:12.5px}#arc .go{padding:5px 9px;font-size:11.5px}}\n  @media(max-width:560px){#arc{left:68px;right:10px;width:auto;transform:none;max-width:none}}
   .arcq{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:14px;background:rgba(255,248,232,.85);margin-bottom:7px}
   .arcq.now{background:#FFF0CF;box-shadow:inset 0 0 0 2px #E2B33C}
   .arcq.soon{opacity:.75}

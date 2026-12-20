@@ -4613,13 +4613,15 @@ function rearUI() {
   #hvnReady img{width:42px;height:42px;object-fit:contain;pointer-events:none}#hvnReady[hidden]{display:none}
   #hvnReady b{position:absolute;top:-6px;right:-6px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:#C9472F;color:#fff;font:800 13px/24px Nunito,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.3)}
   #hvnReady span{position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);white-space:nowrap;font:800 11px Nunito,sans-serif;color:#FFF4DF;text-shadow:0 1px 3px rgba(0,0,0,.8)}
-  @keyframes hvnBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}`;
+  @media(max-width:560px){#hvnReady{width:52px;height:52px;right:calc(10px + env(safe-area-inset-right,0px));bottom:calc(185px + env(safe-area-inset-bottom,0px))}}
+@keyframes hvnBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}`;
   document.head.appendChild(st2);
   let rIdx = 0, focus = null, pan = null, rSig = '';
   const readyList = () => S.buildings.filter(b => { try { return DEF[b.type] && DEF[b.type].prod && ready(b) && !(typeof storeFull === 'function' && storeFull(b)); } catch (e) { return false; } });
   const ctr = b => { const r = spriteRect(b); if (!r) return null; return [r.cx != null ? r.cx : (r.L[0] + r.R[0]) / 2, r.y + r.h * 0.55]; };
   function updReady() {
-    const list = S && !S.night && !(typeof tool !== 'undefined' && tool) ? readyList() : [];
+    const dr = document.getElementById('drawer'), blokkol = (dr && dr.classList.contains('open')) || (typeof openModal !== 'undefined' && !!openModal);
+    const list = S && !S.night && !blokkol && !(typeof tool !== 'undefined' && tool) ? readyList() : [];
     if (!list.length) { rdy.hidden = true; rSig = ''; return; }
     const k = Object.keys(DEF[list[0].type].prod)[0], im = (typeof IMG !== 'undefined' && IMG[RES[k] && RES[k].icon]) || null, src = im ? im.src : 'img/' + (RES[k] && RES[k].icon) + '.png';
     const sig = list.length + '|' + src; if (sig !== rSig) { rSig = sig; rdy.innerHTML = `<img src="${src}" alt=""><b>${list.length}</b><span>${tr('Beszedhető')}</span>`; rdy.title = tr('Van mit beszedni! Koppints, és megmutatom, hol.'); }
@@ -7300,7 +7302,7 @@ window.addEventListener('keydown', e => {
   #arc .seg i.on{background:#E8C46A}#arc .seg i.now{background:#F5A83C;box-shadow:0 0 6px rgba(245,168,60,.8)}
   #arc .go{flex:none;border:0;border-radius:999px;padding:6px 12px;background:#C9542E;color:#FFF4DF;font:900 12.5px Nunito,sans-serif;cursor:pointer;white-space:nowrap}
   #arc .go:hover{background:#DB6238}
-  @media(max-width:620px){#arc{width:calc(100vw - 20px);padding:6px 9px;gap:7px}#arc .t{font-size:12.5px}#arc .go{padding:5px 9px;font-size:11.5px}}
+  @media(max-width:620px){#arc{width:calc(100vw - 20px);padding:6px 9px;gap:7px}#arc .t{font-size:12.5px}#arc .go{padding:5px 9px;font-size:11.5px}}\n  @media(max-width:560px){#arc{left:68px;right:10px;width:auto;transform:none;max-width:none}}
   .arcq{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:14px;background:rgba(255,248,232,.85);margin-bottom:7px}
   .arcq.now{background:#FFF0CF;box-shadow:inset 0 0 0 2px #E2B33C}
   .arcq.soon{opacity:.75}
