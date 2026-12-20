@@ -5890,9 +5890,10 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
       <div class="tbmain"><div class="tbside a">${scoreHTML('a')}${jailHTML('a')}</div><div class="tbarena"><div class="tbboard">${Array.from({ length: N }, (_, i) => cellHTML(i)).join('')}${centerHTML()}${toksHTML()}</div></div>
       <div class="tbside p">${scoreHTML('p')}${jailHTML('p')}<div class="tblog">${G.log.map(l => `<p>${l}</p>`).join('')}</div></div></div>`;
     placeAll(); requestAnimationFrame(placeAll);
-    w.querySelectorAll('[data-tbp]').forEach(b => { b.onclick = () => pMove(+b.dataset.tbp); b.onpointerup = e => { if (e.pointerType && e.pointerType !== 'mouse') pMove(+b.dataset.tbp); };
+    w.querySelectorAll('[data-tbp]').forEach(b => { const _n = +b.dataset.tbp, _pc = G.p[_n]; if (G.phase === 'pmove' && _pc && !_pc.out) b.classList.toggle('canmv', legal('p', _pc, G.roll)); const _go = () => { if (!busy && G.phase === 'pmove' && _pc && !_pc.out && !legal('p', _pc, G.roll)) { say(trf('{0} bábuddal most nem tudsz lépni, a célmező foglalt. Koppints egy villogó bábura.', az(_pc.name))); draw(); return; } pMove(_n); }; b.onclick = _go; b.onpointerup = e => { if (e.pointerType && e.pointerType !== 'mouse') _go(); };
       b.onmouseenter = () => { if (G.phase !== 'pmove') return; const pc = G.p[+b.dataset.tbp]; const c = w.querySelector(`[data-c="${(pc.at + G.roll) % N}"]`); if (c && legal('p', pc, G.roll)) c.classList.add('tg'); };
       b.onmouseleave = () => w.querySelectorAll('.tg').forEach(c => c.classList.remove('tg')); });
+    w.querySelectorAll('[data-c]').forEach(c => { c.onclick = () => { if (busy || G.phase !== 'pmove') return; const to = +c.dataset.c, k = G.p.findIndex(pc => !pc.out && legal('p', pc, G.roll) && (pc.at + G.roll) % N === to); if (k >= 0) pMove(k); }; });
     if ($('tbRoll')) $('tbRoll').onclick = pRoll;
     w.querySelectorAll('[data-tbk]').forEach(b => b.onclick = () => aTurn(+b.dataset.tbk));
     if ($('tbFast')) $('tbFast').onclick = () => { fast = !fast; draw(); };
@@ -6001,7 +6002,9 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
   @keyframes tbFly{0%{transform:none;opacity:1}50%{transform:scale(.4) rotate(180deg);opacity:.5}100%{transform:none;opacity:1}}
   .tbt.mv{cursor:pointer;z-index:4}.tbt.mv .tbspr{animation:tbPulse 1s infinite;filter:drop-shadow(0 0 4px #FFD54A) drop-shadow(0 0 2px #FFD54A)}
   @keyframes tbPulse{50%{transform:translateY(-8%)}}
-  .tbt.hit{z-index:5}.tbt.hit .tbspr{animation:tbHit .75s ease-in forwards}
+  .tbt.canmv{animation:tbPulse 1.1s ease-in-out infinite;cursor:pointer}
+@keyframes tbPulse{0%,100%{filter:drop-shadow(0 0 0 rgba(255,210,90,0))}50%{filter:drop-shadow(0 0 9px rgba(255,210,90,.95))}}
+.tbt.hit{z-index:5}.tbt.hit .tbspr{animation:tbHit .75s ease-in forwards}
   @keyframes tbHit{0%{transform:none}15%{transform:translateX(-8%) rotate(-10deg)}30%{transform:translateX(8%) rotate(10deg)}45%{transform:translateX(-6%) rotate(-8deg)}100%{transform:translateY(-40%) rotate(80deg) scale(.4);opacity:0}}
   .tbpop{position:absolute;z-index:6;transform:translate(-50%,-30%);font:900 clamp(15px,3vw,22px) Nunito,sans-serif;white-space:nowrap;pointer-events:none;animation:tbPop 1.3s ease-out forwards;text-shadow:0 2px 0 #fff,0 0 6px #fff}
   .tbpop.good{color:#1F6A2A}.tbpop.bad{color:#B8402C}
@@ -6803,8 +6806,8 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
   const hasN = typeof window.NOGO === 'object' && window.NOGO && window.NOGO.size;
   if (!hasN && !(typeof ROUGH === 'object' && ROUGH && Object.values(ROUGH).some(v => v === 'forest'))) return;
   const badTile = (ter, k, i, j) => {
-    if (hasN) { if (!window.NOGO.has(k)) return false; if (ter === 'hill' && ((typeof ROUGH === 'object' && ROUGH[k] === 'hill') || (TERRAIN.hill && TERRAIN.hill.test(i, j)))) return false; if (ter === 'bank' && window.NEARW.has(k)) return false; return true; }
-    return ROUGH[k] === 'forest';
+    if (hasN) { if (!window.NOGO.has(k)) return false; if (ter === 'hill' && ((typeof ROUGH === 'object' && ROUGH[k] === 'hill') || (TERRAIN.hill && TERRAIN.hill.test(i, j)))) return false; if (ter === 'bank' && window.NEARW.has(k)) return false; if (ter === 'forest' && !(window.WETS && window.WETS.has(k)) && !window.NEARW.has(k)) return false; return true; }
+    return ter !== 'forest' && ROUGH[k] === 'forest';
   };
   const onBad = (type, i, j, rot) => { let w = 1, h = 1; try { [w, h] = dimsT(type, rot || 0); } catch (e) {} const ter = (DEF[type] || {}).terrain; for (let a = 0; a < w; a++) for (let c = 0; c < h; c++) if (badTile(ter, (i + a) + ',' + (j + c), i + a, j + c)) return true; return false; };
   window.onPaintBad = onBad;
