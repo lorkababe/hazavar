@@ -3104,7 +3104,7 @@ const GS_CARDS = [
   { t: 'Emese álmában egy turulmadár jelent meg, és megjövendölte, hogy fiából nagy királyok származnak.', f: 0, a: 'Gyönyörű álom, nagyon szeretem. De mondának számít.' },
   { t: 'Hunor és Magor egy csodaszarvast követve találtak új hazát.', f: 0, a: 'Szarvast követni szép dolog, de a térképészek inkább térképet használnak.' },
   { t: 'Lehel a kürtjével agyonütötte a német vezért.', f: 0, a: 'A kürtöt ma is mutogatják Jászberényben. Hogy mire használták, az monda.' },
-  { t: 'Botond a buzogányával betörte Bizánc kapuját.', f: 0, a: 'Akkora lyukat ütött rajta, hogy egy gyerek is átfért. Állítólag.' },
+  { t: 'Botond a buzogányával betörte Bizánc kapuját.', f: 1, a: 'Ez monda. Anonymus és Kézai krónikájában szerepel, több mint háromszáz évvel az esemény után, egykorú forrás nem tud róla. A 955 utáni bizánci hadjáratok viszont valóban voltak.' },
   { t: 'Szent László imájára a kunok szórta aranypénzek kővé váltak.', f: 0, a: 'Ha ez igaz lenne, ma minden kő arany volna. Monda, de szép.' },
   { t: 'Álmos vezér Attila hun király leszármazottja volt.', f: 0, a: 'Ezt én magam írtam bele. Jól hangzik, ugye? Csak éppen nem bizonyítható.' },
   { t: 'Szent László lovának patkónyoma ma is látszik egy sziklán.', f: 0, a: 'Több sziklán is látszik. Ez a ló nagyon sokat utazott.' },
@@ -4012,7 +4012,7 @@ $('navBuild').onclick = openDrawer; $('drawerClose').onclick = closeDrawer; $('p
 $('navResearch').onclick = () => showResearch(); $('era').onclick = () => showTimeline();
 $('navTribe').onclick = () => showLaws();
 $('navStore').onclick = () => showStore();
-$('navShop').onclick = $('btnShop').onclick = () => toast('A Bolt még zárva van, a következő változatban nyitjuk meg.');
+$('navShop').onclick = $('btnShop').onclick = () => toast(typeof NET !== 'undefined' ? 'A Megye még tölt, egy pillanat.' : 'A Bolt még zárva van, a következő változatban nyitjuk meg.');
 $('btnPrep').onclick = () => showWinter();
 $('btnSettings').onclick = () => showSettings();
 $('btnDaily').onclick = () => showDaily();
@@ -4381,7 +4381,7 @@ function showEraEnd() {
   $('eNext').onclick = () => { try { localStorage.setItem('panelvar-era', '5'); } catch (e) {} save(); location.href = 'e05.html'; };
 }
 function showSettings() {
-  modal(`${X_BTN}<div class="inner"><span class="eyebrow">${tr('BEÁLLÍTÁSOK')}</span><h2>${tr('Hang és tesztelés')}</h2>
+  modal(`${X_BTN}<div class="inner"><span class="eyebrow">${tr('BEÁLLÍTÁSOK')}</span><h2>${tr('Hang és tesztelés')}</h2>\n    <p style="margin:0 0 8px;font:700 12px Nunito,sans-serif;opacity:.7">${trf('Változat {0} · {1}', (typeof BUILD_ID !== 'undefined' ? BUILD_ID : (document.lastModified || '').slice(0, 10)), (typeof NET !== 'undefined' && NET && NET.on ? tr('a mentés a szerverre megy') : tr('a mentés ezen az eszközön marad')))}</p>
     <div class="row"><button class="btn ghost" type="button" id="sProf">${tr('Profil és avatár')}</button></div>
     <div class="snd-row"><span>${tr('Zene')}</span><button class="tab" type="button" id="sMusic" aria-pressed="${AS.music}">${AS.music ? tr('Be') : tr('Ki')}</button><label for="sVol" class="vis">${tr('Zene hangereje')}</label><input type="range" id="sVol" min="0" max="100" value="${Math.round(AS.vol * 100)}"></div>
       <div class="snd-row"><span>${tr('Kattintás hangja')}</span><button class="tab" type="button" id="sSfx" aria-pressed="${AS.sfx}">${AS.sfx ? tr('Be') : tr('Ki')}</button><label for="sSfxVol" class="vis">${tr('Kattintás hangereje')}</label><input type="range" id="sSfxVol" min="0" max="100" value="${Math.round(AS.sfxVol * 100)}"></div>
@@ -7407,7 +7407,7 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
   .tbjp{position:relative;width:46px;height:38px;flex:none}.tbjp .tbspr{position:absolute;inset:0 6px;transform:rotate(-78deg);filter:grayscale(.35) drop-shadow(0 2px 1px rgba(0,0,0,.3))}.tbjp b{position:absolute;right:0;bottom:0;width:17px;height:17px;border-radius:50%;color:#fff;font:900 10px/17px Nunito,sans-serif;text-align:center}
   .tbjp.new{animation:tbJail .6s ease-out}@keyframes tbJail{0%{transform:scale(1.8);opacity:0}100%{transform:none;opacity:1}}
   .tbmid{grid-row:2/8;grid-column:2/8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px;text-align:center;border-radius:12px;background:rgba(255,244,223,.55);min-width:0;overflow:hidden}
-  .tbmsg{margin:0;font-weight:800;font-size:clamp(12px,2.4vw,15px);line-height:1.35;max-width:30ch;background:rgba(255,248,232,.8);border-radius:10px;padding:4px 10px}
+  .tbmsg{margin:0;font-weight:800;font-size:clamp(12px,2.4vw,15px);line-height:1.35;max-width:min(48ch,100%);background:rgba(255,248,232,.8);border-radius:10px;padding:4px 10px}
   .tbq{margin:0;font-weight:900;background:rgba(255,248,232,.8);border-radius:10px;padding:2px 10px}
   .tbch{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
   .tbdice{display:flex;gap:10px}
@@ -8873,12 +8873,12 @@ window.addEventListener('keydown', e => {
     const rows = QUESTS.map((q, k) => {
       if (k < cur) return `<div class="arcq done"><span class="k">✓</span><p>${shortOf(q)}</p></div>`;
       if (k === cur) return `<div class="arcq now"><span class="k">${k + 1}</span><div><p>${qT(q)}</p>${q.rew ? rewardHTML(q.rew) : ''}</div></div>`;
-      if (k <= cur + 2) return `<div class="arcq soon"><span class="k">${k + 1}</span><p>${tr('Még zárva. Tinódi akkor mondja el, ha ideértél.')}</p></div>`;
+      if (k <= cur + 2) return `<div class="arcq soon"><span class="k">${k + 1}</span><p>${tr('Még zárva. István akkor mondja el, ha ideértél.')}</p></div>`;
       if (k === cur + 3) return `<div class="arcq soon"><span class="k">…</span><p>${trf('Még {0} lépés vár ebben a korszakban. A végén nagy pillanat zárja az ívet.', n - cur - 3)}</p></div>`;
       return '';
     }).join('');
     modal(`${X_BTN}<div class="inner"><span class="eyebrow">${tr('KORSZAK-ÍV')}</span><h2>${trf('{0}. korszak · {1} / {2} lépés', CUR_ERA, Math.min(cur + 1, n), n)}</h2>
-      <p>${tr('Ez a korszak útja az elejétől a végéig. A kész lépések pipát kapnak, a mostanit Tinódi épp most kéri, a többi akkor nyílik, ha odaérsz.')}</p>
+      <p>${tr('Ez a korszak útja az elejétől a végéig. A kész lépések pipát kapnak, a mostanit István épp most kéri, a többi akkor nyílik, ha odaérsz.')}</p>
       ${rows}
       <div class="row" style="justify-content:center;margin-top:8px"><button class="btn coral" type="button" id="arcGo">${tr('Ugrás a mostani lépéshez')}</button></div></div>`, '', 'arc');
     const g = document.getElementById('arcGo'); if (g) g.onclick = () => { closeModal(); goTo(QUESTS[cur]); };
@@ -8998,14 +8998,14 @@ function hvTipsLoaded() {}
   const visText = el => {
     const c = el.cloneNode(true);
     c.querySelectorAll('[hidden],svg,small,.newdot,.badge').forEach(n => n.remove());
-    return (c.textContent || '').replace(/\s+/g, ' ').trim();
+    return (c.textContent || '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, '').replace(/\s+/g, ' ').trim();
   };
   const textOf = el => {
     if (el.dataset && el.dataset.lock) return el.dataset.lock;
     const sms = el.querySelectorAll ? el.querySelectorAll('small') : [];
     const when = sms.length ? (sms[sms.length - 1].textContent || '').replace(/\s+/g, ' ').trim() : '';
     const name = visText(el);
-    if (when) return (name ? name + ' ' : '') + when;
+    if (when) return (name ? name + ' · ' : '') + (/^[a-záéíóöőúüű0-9]/.test(when) ? when.charAt(0).toUpperCase() + when.slice(1) : when);
     return name || (el.getAttribute && el.getAttribute('aria-label')) || '';
   };
   const show = el => {
@@ -9305,6 +9305,7 @@ if (typeof give === 'function') {
     return out;
   };
 }
+window.BUILD_ID = '2026.12.20 11:49';
 
 // ===== az automatikus várostervet az Építés panelból is meg lehessen találni =====
 function hvAutoBtnLoaded() {}
