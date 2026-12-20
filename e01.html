@@ -2147,7 +2147,7 @@ function showSettings() {
     <div class="snd-row"><span>${tr('Nyelv')}</span><button class="tab" type="button" data-lang="hu" aria-pressed="${LANG === 'hu'}">Magyar</button><button class="tab" type="button" data-lang="en" aria-pressed="${LANG === 'en'}">English</button></div>
     <p>${tr('A tesztsebességgel gyorsabban telik a játékidő: a termelés, a Tudás és az Erőpróba is.')}</p>
     <div class="row" id="spd">${[1, 2, 5, 10].map(s => `<button class="tab" type="button" data-s="${s}" aria-pressed="${S.speed === s}">${s}×</button>`).join('')}</div>
-    <p>${tr('A játék a böngésződben mentődik, és ott folytatódik, ahol abbahagytad.')}</p>
+    <p>${(typeof NET !== 'undefined' && NET && NET.on) ? tr('A játék a szerveren mentődik, és bármelyik eszközödön ott folytatódik, ahol abbahagytad.') : tr('A játék a böngésződben mentődik, és ott folytatódik, ahol abbahagytad.')}</p>
 <div class="row"><button class="btn ghost" type="button" id="sEra">${tr('Vissza a 0. korszakba (teszt)')}</button><button class="btn ghost" type="button" id="sEra2">${tr('Ugrás a 2. korszakba (teszt)')}</button></div>
     <div class="row"><button class="btn ghost" type="button" id="sReport">${tr('Hibajelentés másolása')}</button><span id="sRepMsg" style="font-size:13px;font-weight:700"></span></div>
     <div class="row" id="resetRow"><button class="btn ghost" type="button" id="sReset">${tr('Új játék kezdése')}</button></div></div>`, '', 'settings');
@@ -7028,7 +7028,7 @@ if (typeof give === 'function') {
     return out;
   };
 }
-window.BUILD_ID = '2026.12.20 17:08';
+window.BUILD_ID = '2026.12.20 17:11';
 
 // ===== az automatikus várostervet az Építés panelból is meg lehessen találni =====
 function hvAutoBtnLoaded() {}
