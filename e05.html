@@ -4459,7 +4459,7 @@ function tap(sx, sy) {
 
 // ---------- HUD ----------
 function hud() {
-  $('rPenz').textContent = fmt(S.res.penz); $('rTerm').textContent = fmt(S.res.termeny); $('rTud').textContent = fmt(S.res.tudas); $('rKov').textContent = fmt(S.res.fa || 0); { const jm = $('rJvMore'); if (jm) jm.innerHTML = GOODS.map(k => `<span class="jv" title="${tr(RES[k].name)}"><img src="img/${RES[k].icon}.png" alt=""><span><b>${fmt(S.res[k] || 0)}</b><i>${tr(RES[k].name)}</i></span></span>`).join(''); }
+  $('rPenz').textContent = fmt(S.res.penz); $('rTerm').textContent = fmt(S.res.termeny); $('rTud').textContent = (typeof TUDAS_CAP === 'number' ? fmt(Math.min(S.res.tudas, TUDAS_CAP)) + ' / ' + TUDAS_CAP : fmt(S.res.tudas)); $('rKov').textContent = fmt(S.res.fa || 0); { const jm = $('rJvMore'); if (jm) jm.innerHTML = GOODS.map(k => `<span class="jv" title="${tr(RES[k].name)}"><img src="img/${RES[k].icon}.png" alt=""><span><b>${fmt(S.res[k] || 0)}</b><i>${tr(RES[k].name)}</i></span></span>`).join(''); }
   const capT = ' / ' + fmt(termCap()); if ($('rCap').textContent !== capT) $('rCap').textContent = capT; $('rTerm').parentElement.parentElement.classList.toggle('full', S.res.termeny >= termCap());
   $('korN').textContent = S.korona == null ? 25 : S.korona;
   const p = pop(), w = workers(); $('rPop').textContent = (p - w) + ' / ' + p;
@@ -5908,7 +5908,7 @@ function netBoot() {
   });
 }
 function showLogin() {
-  try { if (sessionStorage.getItem('panelvar-offline')) return; } catch (e) {}
+  try { if (sessionStorage.getItem('panelvar-offline')) return; const t = +(localStorage.getItem('panelvar-offline-ig') || 0); if (t > Date.now()) return; } catch (e) {}
   if (document.getElementById('netLogin')) return;
   const el = document.createElement('div'); el.id = 'netLogin';
   el.style.cssText = 'position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:rgba(30,18,8,.72);padding:16px';
@@ -5921,7 +5921,7 @@ function showLogin() {
     <p id="nlMsg" style="margin:10px 0 0;font-size:14px;font-weight:700" role="status"></p></div>`;
   document.body.appendChild(el);
   const msg = t => { document.getElementById('nlMsg').textContent = t; };
-  document.getElementById('nlSkip').onclick = () => { try { sessionStorage.setItem('panelvar-offline', '1'); } catch (e) {} el.remove(); };
+  document.getElementById('nlSkip').onclick = () => { try { sessionStorage.setItem('panelvar-offline', '1'); try { localStorage.setItem('panelvar-offline-ig', String(Date.now() + 7 * 864e5)); } catch (e) {} } catch (e) {} el.remove(); };
   document.getElementById('nlSend').onclick = async () => {
     const email = (document.getElementById('nlMail').value || '').trim(); if (!/^\S+@\S+\.\S+$/.test(email)) { msg(T('Ez nem tűnik e-mail címnek.')); return; }
     msg(T('Küldöm…'));
@@ -6248,6 +6248,7 @@ function showFeedback() {
 function testServerTweaks() {
   if (!ONLINE) return;
   try { if (S.speed !== 1) { S.speed = 1; save(); } } catch (e) {}
+  try { const sp = document.getElementById('spd') || document.querySelector('.spdb'); const w = sp && sp.closest('.pill, .hudpill, .topitem'); (w || sp) && ((w || sp).style.display = 'none'); } catch (e) {}
   const st = document.getElementById('speedTag'); if (st) st.style.display = 'none';
   { const st = document.createElement('style'); st.textContent = '#top{z-index:12!important}'; document.head.appendChild(st); }
   if (!document.getElementById('fbBtn')) {
@@ -9611,7 +9612,7 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
       if (Object.keys(miss).length) gone = `<div class="hvn-box bad"><b>${tr('Ezeket az Átrendezés közben eladtad')}</b><ul>${li(miss)}</ul><p>${tr('A termelés emiatt esik vissza, nem a terv miatt. Ha vissza akarod kapni őket, nyomd meg a Mégse gombot: minden visszakerül, az eladásért kapott pénzt pedig visszaadod. Utána újra kérhetsz tervet, eladás nélkül.')}</p></div>`; } catch (e) {}
     try { document.body.classList.add('pv-apopen'); } catch (e) {}
     modal(`${X_BTN}<div class="inner"><span class="eyebrow">${tr('AUTOMATIKUS VÁROSTERV')}</span><h2>${tr(MODE_NAME[MODE])}</h2>
-      <p>${trf('{0} épületet raktam le, {1} útdarab köti össze őket.', n, roads)}${extra ? ' ' + (paid ? trf('Ehhez {0} új útdarab kellett, ezt kifizettem.', extra) : trf('Ehhez {0} új útdarab kellett, ezt most ingyen adom.', extra)) : ''}${spare ? ' ' + trf('{0} útdarab megmaradt, a Kész gombnál az árukat visszakapod.', spare) : ''}</p>
+      <p>${n === 0 ? tr('Nem volt mit lerakni: a városban még nincs olyan épület, amit át lehetne rendezni. Építkezz egy kicsit, és utána hívj vissza.') : trf('{0} épületet raktam le, {1} útdarab köti össze őket.', n, roads)}${extra ? ' ' + (paid ? trf('Ehhez {0} új útdarab kellett, ezt kifizettem.', extra) : trf('Ehhez {0} új útdarab kellett, ezt most ingyen adom.', extra)) : ''}${spare ? ' ' + trf('{0} útdarab megmaradt, a Kész gombnál az árukat visszakapod.', spare) : ''}</p>
       ${STRICT ? '' : `<p><b>${tr('A városod szűkös, ezért nem kapott minden épület saját utcát: csak azok, amelyeknek a játék szerint út kell. Így fér el minden.')}</b></p>`}${gone}${cmp}
       ${last.length ? `<div class="hvn-box bad"><b>${tr('Ezek nem fértek el')}</b><ul>${li(cnt(last))}</ul><p>${tr('A tálcán maradtak. Nyiss új területet, vagy add el őket.')}</p></div>` : ''}
       ${sug.length ? `<div class="hvn-box"><b>${tr('Eladásra javaslom')}</b><ul>${li(cnt(sug))}</ul><p>${tr('Ezek régi korszakból maradt épületek, kevesebbet termelnek, mint az új kor épületei. Ha eladod őket, a költségük fele visszajár, és a helyükre újraépíthetsz.')}</p><button class="btn coral" type="button" id="apSell">${trf('Eladom ezt a {0} épületet, és újratervezek', sug.length)}</button></div>` : ''}
@@ -10316,9 +10317,37 @@ if (typeof give === 'function') {
   const _give = give;
   give = function (r) {
     if (!hvNoCap && r && typeof r === 'object' && !Array.isArray(r)) arguments[0] = hvFit(r);
-    return _give.apply(this, arguments);
+    const out = _give.apply(this, arguments);
+    // a Tudás plafonja fölé semmi nem vihet, se jutalom, se kaland
+    try { if (typeof TUDAS_CAP === 'number' && S && S.res && S.res.tudas > TUDAS_CAP) S.res.tudas = TUDAS_CAP; } catch (e) {}
+    return out;
   };
 }
+
+// ===== az automatikus várostervet az Építés panelból is meg lehessen találni =====
+function hvAutoBtnLoaded() {}
+(function () {
+  if (typeof rearStart !== 'function') return;
+  const st = document.createElement('style');
+  st.textContent = '#hvAutoRow{display:flex;gap:8px;align-items:center;padding:6px 10px 2px}' +
+    '#hvAutoRow button{flex:none;border:0;border-radius:999px;padding:7px 13px;cursor:pointer;font:900 12.5px Nunito,sans-serif;' +
+    'background:linear-gradient(#FFE58A,#E8B84A);color:#5A3A0A;box-shadow:0 2px 5px rgba(60,35,5,.25)}' +
+    '#hvAutoRow small{font:700 11.5px Nunito,sans-serif;opacity:.75;min-width:0}';
+  document.head.appendChild(st);
+  function add() {
+    const dr = document.getElementById('drawer');
+    if (!dr || dr.hidden || document.getElementById('hvAutoRow')) return;
+    const row = document.createElement('div'); row.id = 'hvAutoRow';
+    row.innerHTML = '<button type="button" id="hvAutoGo">✨ ' + tr('Automatikus terv') +
+      '</button><small>' + tr('A gép elrendezi a várost, és utána visszavonhatod.') + '</small>';
+    dr.insertBefore(row, dr.firstChild);
+    document.getElementById('hvAutoGo').onclick = () => {
+      try { const c = document.getElementById('drawerClose'); if (c) c.click(); } catch (e) {}
+      setTimeout(() => { try { rearStart(); } catch (e) { noteErr(e); } }, 120);
+    };
+  }
+  setInterval(add, 700);
+})();
 /*SOCIAL-END*/
 })();
 </script>
