@@ -6748,7 +6748,7 @@ if (DEF.palota1) {
 const gbScale = (l, k) => (k === 'hirnev' || k === 'tudas' || l <= 10) ? l : 10 * Math.sqrt(l / 10);
 function fx(id, l) {
   const g = GBC[id], o = { hang: (g.base.hang || 0) + (g.per.hang || 0) * l, def: (g.base.def || 0) + (g.per.def || 0) * l, pop: (g.base.pop || 0) + (g.per.pop || 0) * l, prod: {} };
-  Object.entries(g.base.prod || {}).forEach(([k, v]) => { o.prod[k] = g.per.mul ? Math.round(v * (1 + g.per.mul * gbScale(l, k))) : v + ((g.per.add || {})[k] || 0) * gbScale(l, k); });
+  Object.entries(g.base.prod || {}).forEach(([k, v]) => { o.prod[k] = Math.round(g.per.mul ? v * 0.5 * (1 + g.per.mul * gbScale(l, k)) : v * 0.5 + ((g.per.add || {})[k] || 0) * gbScale(l, k)); });
   o.city = { '*': Math.round(l * 6) / 10 };
   return o;
 }
@@ -6788,7 +6788,7 @@ function cardHTML(id) {
     <div class="row gbbtns"><button class="btn teal" type="button" data-gbi="5" ${me ? '' : 'disabled'}>+5</button><button class="btn teal" type="button" data-gbi="25" ${me ? '' : 'disabled'}>+25</button><button class="btn coral" type="button" data-gbi="9999" ${me ? '' : 'disabled'}>${tr('Amennyi kell')}</button></div>
     <small class="gbnote">${trf('Neked {0} Hírneved van.', fmt(me))}</small>`}
     ${max ? '' : `<div class="gbtop"><b>${tr('Beszállók ebben a szintben')}</b>${topList(id).length ? `<table>${topList(id).map(([k, v], i) => `<tr${k === 'me' ? ' class="me"' : ''}><td>${i + 1}.</td><td>${k === 'me' ? tr('Te') : esc(v.name || '?')}</td><td>${v.n} ${tr('Hírnév')}</td><td>${Math.round(v.n / n * 100)}%</td><td>${i < 3 && k !== 'me' ? trf('jutalma ×{0}', [1.6, 1.35, 1.15][i]) : ''}</td></tr>`).join('')}</table>` : `<p>${tr('Még senki nem szállt be ebbe a szintbe.')}</p>`}
-      <small class="gbnote">${tr('Amikor a szint megtelik, az első három szomszéd a beszállt Hírneve 1,6, 1,35 és 1,15-szörösét kapja vissza, az első két tervrajzot, a második és a harmadik egyet-egyet.')}</small></div>`}</div>`;
+      <small class="gbnote">${tr('Amikor a szint megtelik, az első három szomszéd a beszállt Hírneve 0,9, 0,7 és 0,5-szörösét kapja vissza, az első két tervrajzot, a második és a harmadik egyet-egyet. A tervrajzért éri meg beszállni, nem a Hírnévért.')}</small></div>`}</div>`;
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function levelUp(id) {
@@ -6798,7 +6798,7 @@ function levelUp(id) {
     // minden új szint híre mestereket vonz: egy tervrajz egy még meg nem épült nevezetes épülethez
     try { const g = randUnbuilt(); if (g) setTimeout(() => addTr(g, 1, 'A szintlépés híre mestereket vonzott'), 1500); } catch (e) {}
     const rank = topList(id).slice(0, 3); lv.top = {};
-    rank.forEach(([k, v], i) => { if (k === 'me') return; const rew = { hirnev: Math.round(v.n * [1.6, 1.35, 1.15][i]), penz: Math.round(v.n * 20 * (typeof ERA_F !== 'undefined' ? 1 : 1)) }; if (k.startsWith('u_') && window.__gbNet) window.__gbNet.send(k, 'gbrew', { gb: id, name: GBC[id].name, rank: i + 1, rew, tr: i === 0 ? 1 : 0 }); });
+    rank.forEach(([k, v], i) => { if (k === 'me') return; const rew = { hirnev: Math.round(v.n * [0.9, 0.7, 0.5][i]), penz: Math.round(v.n * 5) }; if (k.startsWith('u_') && window.__gbNet) window.__gbNet.send(k, 'gbrew', { gb: id, name: GBC[id].name, rank: i + 1, rew, tr: i === 0 ? 1 : 0 }); });
   }
   if (lv.lvl >= GB_TOP) lv.pts = 0;
   if (ups) { apply(); try { sfxCollect(); } catch (e) {} toast(trf('{0} elérte a(z) {1}. szintet! Mostantól többet ad.', GBC[id].name, lv.lvl)); }
@@ -6831,7 +6831,7 @@ function miniHTML(id) {
 }
 // Forge-stílusú ablak: balra a nagy épület a szintjével, jobbra fülek (Beszállás, Termelés, Beszállók, Történet)
 let gfTab = 'be', gfAmt = 10;
-const PL = [1.6, 1.35, 1.15];
+const PL = [0.9, 0.7, 0.5];
 function gfProdTable(id) {
   const l = lvl(id), a = fx(id, l), b = l < GB_TOP ? fx(id, l + 1) : null, rows = [];
   const keys = [...new Set(Object.keys(a.prod).concat(b ? Object.keys(b.prod) : []))];
@@ -6860,7 +6860,7 @@ function showCard(id) {
     <div class="gfpls"><small>${tr('Jutalomhelyek a szomszédoknak')}</small>${gfPlaces(id)}</div>`;
   else if (gfTab === 'prod') body = gfProdTable(id);
   else if (gfTab === 'top') body = `<div class="gbtop">${topList(id).length ? `<table>${topList(id).map(([k, v], i) => `<tr${k === 'me' ? ' class="me"' : ''}><td>${i + 1}.</td><td>${k === 'me' ? tr('Te') : esc(v.name || '?')}</td><td>${v.n} ${tr('Hírnév')}</td><td>${Math.round(v.n / n * 100)}%</td><td>${i < 3 && k !== 'me' ? '×' + String(PL[i]).replace('.', ',') : ''}</td></tr>`).join('')}</table>` : `<p>${tr('Még senki nem szállt be ebbe a szintbe.')}</p>`}
-    <small class="gbnote">${tr('Amikor a szint megtelik, az első három szomszéd a beszállt Hírneve 1,6, 1,35 és 1,15-szörösét kapja vissza, az első két tervrajzot, a második és a harmadik egyet-egyet.')}</small></div>`;
+    <small class="gbnote">${tr('Amikor a szint megtelik, az első három szomszéd a beszállt Hírneve 0,9, 0,7 és 0,5-szörösét kapja vissza, az első két tervrajzot, a második és a harmadik egyet-egyet. A tervrajzért éri meg beszállni, nem a Hírnévért.')}</small></div>`;
   else body = `<p class="gfdesc">${tr(g.desc)}</p>`;
   modal(`${X_BTN}<div class="inner gfwrap">
     <div class="gfleft"><span class="eyebrow">${tr('NEVEZETES ÉPÜLET')}</span><h2>${g.name}</h2>
