@@ -4313,10 +4313,10 @@ function draw(now) {
   try { drawShadows(order); } catch (e) { noteErr(e); }
   order.forEach(b => { try { drawBuilding(b, now, 0); } catch (e) { noteErr(e); } });
   try { drawLots(); } catch (e) { noteErr(e); }
-  try { if (tool && DEF[tool.type] && DEF[tool.type].terrain) { const T = TERRAIN[DEF[tool.type].terrain], pl = 0.5 + 0.5 * Math.sin(performance.now() / 300); LOTS.forEach(l => { if (lotOwned(l.id)) return; let n = 0; for (let a = 0; a < l.w; a++) for (let c = 0; c < l.h; c++) if (T.test(l.i + a, l.j + c)) n++; if (n >= 2) { ctx.save(); ctx.setLineDash([10, 6]); ctx.lineWidth = 4; rectRaw(l.i, l.j, l.w, l.h, `rgba(80,230,110,${0.3 + 0.25 * pl})`, '#F4FFE8'); ctx.restore(); } });
+  try { if (tool && DEF[tool.type] && DEF[tool.type].terrain) { const T = TERRAIN[DEF[tool.type].terrain], pl = 0.5 + 0.5 * Math.sin(performance.now() / 300); LOTS.forEach(l => { if (lotOwned(l.id)) return; let n = 0; for (let a = 0; a < l.w; a++) for (let c = 0; c < l.h; c++) if (T.test(l.i + a, l.j + c)) n++; if (n >= 2) { ctx.save(); ctx.setLineDash([10, 6]); ctx.lineWidth = 4; rectRaw(l.i, l.j, l.w, l.h, `rgba(245,197,66,${0.26 + 0.22 * pl})`, '#FFF4DF'); ctx.restore(); } });
     // ide tényleg leteheted: minden jó helyet megmutatunk
     const spots = terrSpots(); ctx.save(); ctx.lineWidth = 3;
-    spots.forEach(([i, j, w, h]) => rectRaw(i, j, w, h, `rgba(255,240,140,${0.26 + 0.2 * pl})`, `rgba(255,255,255,${0.8 + 0.2 * pl})`)); ctx.restore();
+    spots.forEach(([i, j, w, h]) => rectRaw(i, j, w, h, `rgba(96,226,120,${0.3 + 0.3 * pl})`, `rgba(234,255,224,${0.85 + 0.15 * pl})`)); ctx.restore();
   } } catch (e) { noteErr(e); }
   try { drawSurprises(now); } catch (e) { noteErr(e); }
     // minden épületnél megmutatjuk, hova fér el
@@ -9036,7 +9036,7 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
   html.mob.mobL .bubble{max-height:34vh}
   html.mob.tooling #guide,html.mob.tooling .lbtn,html.mob.tooling #btnSoc,html.mob.tooling #era{display:none!important}
   html.mob #placebar{left:8px;right:8px;transform:none;max-width:none;bottom:calc(8px + env(safe-area-inset-bottom,0px));padding:8px 8px 8px 14px;gap:8px}
-  html.mob #placeText{font-size:13px;line-height:1.3;margin:0}
+  html.mob #placeText{font-size:13px;line-height:1.3;margin:0;min-width:0;white-space:normal;overflow-wrap:anywhere}#placebar{flex-wrap:wrap}
   html.mob.mobL #drawer{max-height:72vh}
   html.mob .modal{max-height:calc(100dvh - 16px)}
   html.mob #dvBtn{transform:scale(.8);transform-origin:100% 100%;left:auto!important;right:8px!important;bottom:calc(150px + env(safe-area-inset-bottom,0px))!important}
@@ -9777,7 +9777,7 @@ window.NOGO=new Set(["-1,-4","-1,24","-1,25","-1,26","-1,27","-1,28","-1,29","-1
     if (tb) {
       const lock = (name, when) => { tb.classList.add('locked'); tb.setAttribute('aria-disabled', 'true'); tb.innerHTML = `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#CDB79A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>${tr(name)}<small>${tr(when)}</small><span id="tribeN" hidden></span><span id="bTribe" hidden></span>`; tb.onclick = () => toast(trf('{0} {1}.', tr(name), tr(when))); };
       if (ERA_N === 0) lock('Törzs', '1. korszaktól');
-      if (ERA_N >= 5) lock('Udvar', 'egy későbbi korszakban nyílik');
+      if (ERA_N >= 5) lock('Udvar', 'ebben a korszakban nincs törvénykezés');
       tb.style.removeProperty('display');
       const st = document.createElement('style'); st.textContent = '#nav #navTribe{display:flex!important}';
       document.head.appendChild(st);
@@ -9841,7 +9841,7 @@ window.NOGO=new Set(["-1,-4","-1,24","-1,25","-1,26","-1,27","-1,28","-1,29","-1
     st.textContent = `#visitBar{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--toph,72px) + 8px);z-index:8;display:flex;align-items:center;gap:10px;padding:6px 8px 6px 14px;border-radius:999px;background:rgba(43,26,14,.88);color:#FFF4DF;font:800 13px Nunito,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.3);max-width:min(560px,calc(100vw - 260px))}#visitBar>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:700px){#visitBar{top:auto;bottom:calc(92px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 24px)}body:has(#visitBar) #arc{top:calc(var(--toph,64px) + 44px)!important}body:has(#visitBar) #era{top:calc(var(--toph,46px) + 6px)!important}}
     #visitBar button{border:0;border-radius:999px;padding:6px 12px;font:900 13px Nunito,sans-serif;background:#E8C46A;color:#2A1A08;cursor:pointer;white-space:nowrap}`;
     document.head.appendChild(st);
-    const b = document.createElement('div'); b.id = 'visitBar'; b.innerHTML = `<span>${trf('Látogatóban a {0}. korszakban', CUR_ERA)}</span><button type="button">${trf('Vissza a {0}. korszakba', ptr())}</button>`;
+    const b = document.createElement('div'); b.id = 'visitBar'; b.innerHTML = `<span>${trf('Visszaléptél a {0}. korszakodba', CUR_ERA)}</span><button type="button">${trf('Vissza a {0}. korszakba', ptr())}</button>`;
     document.body.appendChild(b); b.querySelector('button').onclick = () => goEra(ptr());
   }
 })();
@@ -10383,7 +10383,7 @@ if (typeof give === 'function') {
     return out;
   };
 }
-window.BUILD_ID = '2026.12.20 20:56';
+window.BUILD_ID = '2026.12.21 08:58';
 
 // ===== az automatikus várostervet az Építés panelból is meg lehessen találni =====
 function hvAutoBtnLoaded() {}
@@ -10583,7 +10583,11 @@ function hvSpotOda() {
     try { sp = sp.filter(s => riverOk(tool.type, s[0], s[1])); } catch (e) {}
     const nev = DEF[tool.type] && DEF[tool.type].name ? withArt(DEF[tool.type].name) : '';
     if (!sp.length) {
-      hvSav(hvNagy(trf('{0} most sehova nem fér el. Nyiss új telket, vagy bonts el valamit.', nev)));
+      // nincs hely: ne egy üzenet legyen a végállapot, hanem a Nincs szabad hely ablak
+      // a két kiúttal. Azt a startBuild burkolója nyitja meg, ezért újraindítjuk.
+      const tp = tool.type;
+      try { endTool(); } catch (e) {}
+      setTimeout(() => { try { startBuild(tp); } catch (e) {} }, 60);
       return;
     }
     if (sp.some(s => hvSpotLathato(s[0], s[1]))) return;
