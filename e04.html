@@ -3900,7 +3900,7 @@ function roadPaintAt(sx, sy) {
   roadPaintEgy(i, j);
 }
 cv.addEventListener('pointerdown', e => { if (!$('drawer').hidden && !tool && !(typeof lotPick !== 'undefined' && lotPick)) { const [bx0, by0] = toBg(e.offsetX, e.offsetY), [ti0, tj0] = tileAt(bx0, by0); const onLot = typeof lotAt === 'function' && !inGrid(ti0, tj0) && lotAt(ti0, tj0) && !lotOwned(lotAt(ti0, tj0).id);  } if ($('info') && !$('info').hidden && !tool) { const [bx0, by0] = toBg(e.offsetX, e.offsetY); if (!pick(bx0, by0)) { hideInfo(); return; } } cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.offsetX, e.offsetY]); downAt = [e.offsetX, e.offsetY, camX, camY]; dragging = false; harvesting = false; roadPaint = null;
-  if (tool && tool.type !== 'ut' && tool.type !== 'fal') { const [bx9, by9] = toBg(e.offsetX, e.offsetY); const [i9, j9] = tileAt(bx9, by9); const [hw9, hh9] = dimsT(tool.type, tool.rot); hover = [i9 - Math.floor((hw9 - 1) / 2), j9 - Math.floor((hh9 - 1) / 2)]; }
+  if (tool && tool.type !== 'ut' && tool.type !== 'fal') { const [bx9, by9] = toBg(e.offsetX, e.offsetY); const [i9, j9] = tileAt(bx9, by9); const [hw9, hh9] = typeof dimsT === 'function' ? dimsT(tool.type, tool.rot) : [DEF[tool.type].size || 1, DEF[tool.type].size || 1]; hover = [i9 - Math.floor((hw9 - 1) / 2), j9 - Math.floor((hh9 - 1) / 2)]; }
   if (ptrs.size === 1 && tool && tool.type === 'ut') { const [bx, by] = toBg(e.offsetX, e.offsetY); const [i, j] = tileAt(bx, by); if (!inArea(i, j)) { endTool(); return; } roadPaint = { mode: S.roads[key(i, j)] && !(tool.stone && S.roads[key(i, j)] === 1) && !(!tool.stone && S.roads[key(i, j)] === 2 && false) ? 'erase' : 'add', last: null, lastIJ: [i, j] }; roadPaintAt(e.offsetX, e.offsetY); dragging = true; }
   if (ptrs.size === 1 && !tool && harvestAt(e.offsetX, e.offsetY)) harvesting = true;
   if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
@@ -7575,6 +7575,18 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
     { w: 8, r: { kovako: 1 + Math.floor(ERAN / 2) }, t: 'Egy ritka kincs' },
     { w: 3, r: {}, k: 5, t: 'Öt Korona!' }
   ];
+  DEF[ID] = { name: C.name, size: 2, img: KEY, cat: 'hang', cost: COST, hang: 2, prod: { penz: TABLE[0].r.penz }, time: 8 * 3600, bt: 60, road: false, desc: C.desc + ' ' + tr('Nyolc óránként véletlen jutalmat ad, egy városban csak egy lehet.') };
+  // a mentés betöltése hamarabb fut, mint ez a modul, és akkor még nem ismerte
+  // ezt a típust: amit emiatt kidobott, azt most visszatesszük
+  try {
+    if (!S.buildings.some(b => b.type === ID)) {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) { const d = JSON.parse(raw); (d.buildings || []).forEach(b => {
+        if (b && b.type === ID && Number.isFinite(b.i) && Number.isFinite(b.j) && !S.buildings.some(x => x.type === ID)) {
+          S.buildings.push(b); connCache = null; save();
+        } }); }
+    }
+  } catch (e) {}
   const sheet = new Image();
   sheet.onload = () => {
     try {
@@ -8815,7 +8827,7 @@ function terrSpots() {
   if (!tool || !DEF[tool.type] || tool.type === 'ut' || tool.type === 'kout') return [];
   const k = tool.type + '|' + (tool.rot || 0) + '|' + S.buildings.length + '|' + (S.lots || []).length + '|' + Object.keys(S.roads || {}).length;
   if (k === _spotKey) return _spots;
-  _spotKey = k; const [w, h] = dimsT(tool.type, tool.rot || 0), out = [], seen = {};
+  _spotKey = k; const [w, h] = typeof dimsT === 'function' ? dimsT(tool.type, tool.rot || 0) : [DEF[tool.type].size || 1, DEF[tool.type].size || 1], out = [], seen = {};
   const try1 = (i, j) => { const kk = i + ',' + j; if (seen[kk]) return; seen[kk] = 1; if (free(tool.type, i, j, tool.id, tool.rot || 0)) out.push([i, j, w, h]); };
   for (let i = -w; i < N; i++) for (let j = -h; j < N; j++) try1(i, j);
   LOTS.forEach(l => { if (!lotOwned(l.id)) return; for (let a = -w; a < l.w; a++) for (let c = -h; c < l.h; c++) try1(l.i + a, l.j + c); });
@@ -9290,47 +9302,38 @@ function hvQueueLoaded() {}
   }
 })();
 
-// ===== jutalomplafon: egyetlen jutalom se érjen többet két épület áránál =====
+// ===== a jutalom annyi legyen, amennyit a játék ígér =====
+// Volt itt egy plafon, ami minden jutalmat két épület áránál kisebbre vágott. Csakhogy
+// az üzenetet a hívó írja meg a vágás előtti számmal, a tárba meg a levágott érték
+// került: a napi feladat 855-öt ígért és 60-at adott. Egy játék, ami mást mond, mint
+// amit tesz, elveszíti a játékos bizalmát, ezért a plafon kikerült. Ami marad, az a
+// Tudás plafonja, mert azt a fejléc is kiírja, és a játékos tudja előre.
 function hvRewLoaded() {}
-let hvNoCap = false;                       // az éjszakai termés nem jutalom, azt nem vágjuk
-const _hvCapC = {};
-function hvCap(k) {
-  if (_hvCapC[k] != null) return _hvCapC[k];
-  let v;
+let hvNoCap = false;                       // megmarad, hogy a régi hívások ne törjenek el
+function hvCap(k) {                        // a régi mérőszám, ma már csak tájékoztató
   try {
     const a = Object.values(DEF).filter(d => d && d.cost && d.cost[k] > 0 && !d.gb).map(d => d.cost[k]).sort((x, y) => x - y);
-    v = a.length ? 2 * a[Math.floor(a.length / 2)] : null;
-  } catch (e) { v = null; }
-  if (v == null) {
-    // amiből nem épül semmi: a legjobb műhely néhány órányi termése
-    let best = 0;
-    try { Object.values(DEF).forEach(d => { if (d && d.prod && d.prod[k] && d.time && d.time <= 3600 && !d.gb) best = Math.max(best, d.prod[k]); }); } catch (e) {}
-    v = best ? Math.round(best * 4) : (k === 'tudas' || k === 'hirnev' ? 12 : 60);
-  }
-  _hvCapC[k] = Math.max(8, Math.round(v));
-  return _hvCapC[k];
+    if (a.length) return 2 * a[Math.floor(a.length / 2)];
+  } catch (e) {}
+  return null;
 }
-function hvFit(o) {
-  if (!o || typeof o !== 'object') return o;
-  let cut = false; const out = {};
-  Object.entries(o).forEach(([k, v]) => {
-    if (typeof v !== 'number' || v <= 0 || k === 'korona') { out[k] = v; return; }
-    const c = hvCap(k);
-    if (v > c) { out[k] = c; cut = true; } else out[k] = v;
-  });
-  return cut ? out : o;
-}
-if (typeof give === 'function') {
+function hvFit(o) { return o; }
+if (typeof give === 'function' && !give.hvTudas) {
   const _give = give;
-  give = function (r) {
-    if (!hvNoCap && r && typeof r === 'object' && !Array.isArray(r)) arguments[0] = hvFit(r);
+  give = function () {
     const out = _give.apply(this, arguments);
-    // a Tudás plafonja fölé semmi nem vihet, se jutalom, se kaland
-    try { if (typeof TUDAS_CAP === 'number' && S && S.res && S.res.tudas > TUDAS_CAP) S.res.tudas = TUDAS_CAP; } catch (e) {}
+    // a Tudás plafonja fölé semmi nem vihet, se jutalom, se kaland: ez kiírt szabály
+    try {
+      if (typeof TUDAS_CAP === 'number' && S && S.res && S.res.tudas > TUDAS_CAP) {
+        S.res.tudas = TUDAS_CAP;
+        if (typeof hud === 'function') hud();
+      }
+    } catch (e) {}
     return out;
   };
+  give.hvTudas = 1;
 }
-window.BUILD_ID = '2026.12.21 08:58';
+window.BUILD_ID = '2026.12.23 19:23';
 
 // ===== az automatikus várostervet az Építés panelból is meg lehessen találni =====
 function hvAutoBtnLoaded() {}
