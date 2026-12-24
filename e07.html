@@ -5136,7 +5136,9 @@ function showSettings() {
     <p>${(typeof NET !== 'undefined' && NET && NET.on) ? tr('A játék a szerveren mentődik, és bármelyik eszközödön ott folytatódik, ahol abbahagytad.') : tr('A játék a böngésződben mentődik, és ott folytatódik, ahol abbahagytad.')}</p>
 <div class="row"><button class="btn ghost" type="button" id="sEra">${tr('Vissza a 3. korszakba (teszt)')}</button></div>
     <div class="row"><button class="btn ghost" type="button" id="sReport">${tr('Hibajelentés másolása')}</button><span id="sRepMsg" style="font-size:13px;font-weight:700"></span></div>
-    <div class="row" id="resetRow"><button class="btn ghost" type="button" id="sReset">${tr('Új játék kezdése')}</button></div></div>`, '', 'settings');
+    <div class="row"><button class="btn ghost" type="button" id="sOut">${tr('Mentés kimentése')}</button><button class="btn ghost" type="button" id="sIn">${tr('Mentés visszatöltése')}</button></div>
+     <div id="saveMsg" style="font-size:13px"></div>
+     <div class="row" id="resetRow"><button class="btn ghost" type="button" id="sReset">${tr('Új játék kezdése')}</button></div></div>`, '', 'settings');
   $('sMusic').onclick = () => { AS.music = !AS.music; saveAud(); applyAud(); showSettings(); };
   $('sSfx').onclick = () => { AS.sfx = !AS.sfx; if (AS.sfx && AS.sfxVol === 0) AS.sfxVol = 0.5; saveAud(); applyAud(); showSettings(); };
   $('sSfxVol').oninput = e => { AS.sfxVol = e.target.value / 100; AS.sfx = AS.sfxVol > 0; saveAud(); applyAud(); $('sSfx').textContent = AS.sfx ? tr('Be') : tr('Ki'); $('sSfx').setAttribute('aria-pressed', AS.sfx); };
@@ -5152,6 +5154,7 @@ function showSettings() {
     try { navigator.clipboard.writeText(rep).then(ok, () => fallback()); } catch (e) { fallback(); }
     function fallback() { $('sRepMsg').innerHTML = ''; const ta = document.createElement('textarea'); ta.value = rep; ta.style.cssText = 'width:100%;height:90px;font-size:11px'; $('sRepMsg').appendChild(ta); ta.select(); }
   };
+  $('sOut').onclick = hvSaveOut; $('sIn').onclick = hvSaveIn;
   $('sReset').onclick = () => {
     $('resetRow').innerHTML = `<p style="color:var(--ink)">${tr('Biztosan? Minden korszak mentése törlődik, az érdemrendek és a tervrajzok is, és a játék a kőkorszakban kezdődik újra. A neved és az avatárod megmarad.')}</p><button class="btn coral" type="button" id="sYes">${tr('Igen, mindent törlök')}</button><button class="btn ghost" type="button" id="sNo">${tr('Mégse')}</button>`;
     $('sYes').onclick = () => fullReset();
@@ -10392,7 +10395,7 @@ if (typeof give === 'function' && !give.hvTudas) {
   };
   give.hvTudas = 1;
 }
-window.BUILD_ID = '2026.12.24 06:59';
+window.BUILD_ID = '2026.12.24 07:04';
 
 // ===== az automatikus várostervet az Építés panelból is meg lehessen találni =====
 function hvAutoBtnLoaded() {}
@@ -10619,6 +10622,70 @@ function hvSpotOda() {
     }
     hvSav(hvNagy(trf('{0} csak néhány helyre fér el, odavittelek.', nev)));
   } catch (e) {}
+}
+// ===== a mentés kimentése és visszatöltése =====
+// Minden korszak mentése, az érdemrendek, a tervrajzok és a megye egy
+// szövegbe kerül, hogy át lehessen vinni másik gépre vagy telefonra.
+function hvSaveLoaded() {}
+function hvSaveAll() {
+  const out = {};
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.indexOf('panelvar') === 0) out[k] = localStorage.getItem(k);
+    }
+  } catch (e) {}
+  return JSON.stringify({ hazavar: 1, kelt: new Date().toISOString(), kulcsok: out });
+}
+function hvSaveMsg(html) { const m = document.getElementById('saveMsg'); if (m) m.innerHTML = html; }
+function hvSaveTa(val, h) {
+  const m = document.getElementById('saveMsg'); if (!m) return null;
+  m.innerHTML = ''; const ta = document.createElement('textarea');
+  ta.value = val || ''; ta.style.cssText = 'width:100%;height:' + (h || 90) + 'px;font-size:11px';
+  m.appendChild(ta); return ta;
+}
+function hvSaveOut() {
+  const txt = hvSaveAll();
+  const ok = () => hvSaveMsg('<b>' + tr('Kimásolva. Tedd el egy jegyzetbe, onnan bármikor visszatölthető.') + '</b>');
+  try { navigator.clipboard.writeText(txt).then(ok, () => hvSaveTa(txt).select()); }
+  catch (e) { const ta = hvSaveTa(txt); if (ta) ta.select(); }
+}
+function hvSaveIn() {
+  const ta = hvSaveTa('', 110); if (!ta) return;
+  ta.placeholder = tr('Illeszd ide a kimentett szöveget');
+  const b = document.createElement('button');
+  b.className = 'btn coral'; b.type = 'button'; b.textContent = tr('Visszatöltöm');
+  b.style.cssText = 'margin-top:6px';
+  b.onclick = () => {
+    let d = null;
+    try { d = JSON.parse(ta.value.trim()); } catch (e) {}
+    if (!d || !d.kulcsok || typeof d.kulcsok !== 'object') {
+      hvSaveMsg('<b>' + tr('Ez nem HazaVár mentés. Másold be az egész szöveget.') + '</b>');
+      return;
+    }
+    const n = Object.keys(d.kulcsok).length;
+    if (!n) { hvSaveMsg('<b>' + tr('Üres a mentés.') + '</b>'); return; }
+    hvSaveMsg('<p style="color:var(--ink)">' + trf('{0} mentést találtam benne. A mostani játékod helyére kerül, és a játék újraindul. Biztosan?', n) + '</p>');
+    const yes = document.createElement('button');
+    yes.className = 'btn coral'; yes.type = 'button'; yes.textContent = tr('Igen, visszatöltöm');
+    yes.onclick = () => {
+      try {
+        const del = [];
+        for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf('panelvar') === 0) del.push(k); }
+        del.forEach(k => localStorage.removeItem(k));
+        Object.entries(d.kulcsok).forEach(([k, v]) => { if (k.indexOf('panelvar') === 0 && typeof v === 'string') localStorage.setItem(k, v); });
+        // a kilépéskor és a háttérbe lépéskor futó mentések visszaírnák a mostani
+        // állást a frissen visszatöltött fölé, ezért az újraindulásig semmi sem ír
+        localStorage.setItem = function () {};
+      } catch (e) { hvSaveMsg('<b>' + tr('Nem sikerült visszatölteni.') + '</b>'); return; }
+      location.reload();
+    };
+    const no = document.createElement('button');
+    no.className = 'btn ghost'; no.type = 'button'; no.textContent = tr('Mégse');
+    no.onclick = () => hvSaveMsg('');
+    const m = document.getElementById('saveMsg'); if (m) { m.appendChild(yes); m.appendChild(no); }
+  };
+  const m = document.getElementById('saveMsg'); if (m) m.appendChild(b);
 }
 /*SOCIAL-END*/
 })();
