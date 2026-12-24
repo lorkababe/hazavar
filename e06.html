@@ -2202,7 +2202,7 @@ function miniGive(id, rew) {
   const m = miniDay(); if (m.paid[id]) return false; m.paid[id] = true; m.done[id] = true;
   // minden játék alapanyagot is ad, a teljesítménnyel arányosan
   const G = { muhi: { fa: 30, vas: 10 }, julianus: { gyapju: 16, poszto: 8 }, bulla: { szolo: 20, bor: 10 }, laszlo: { erc: 14, vas: 6, poszto: 4 }, gesta: { fa: 16, bor: 6, poszto: 4 } }[id];
-  if (G) { const f = Math.max(0.35, Math.min(1, (rew.penz || 0) / 700 + (rew.tudas || 0) / 4 + (rew.korona || 0) / 3 + (rew.hang || 0) / 3)); Object.entries(G).forEach(([k, v]) => { rew[k] = (rew[k] || 0) + Math.max(1, Math.round(v * f)); }); }
+  if (G) { const f = Math.max(0.35, Math.min(1, (rew.penz || 0) / 700 + (rew.tudas || 0) / 4 + (rew.korona || 0) / 3 + (rew.hang || 0) / 3)); Object.entries(G).forEach(([k, v]) => { if (!RES[k]) return; rew[k] = (rew[k] || 0) + Math.max(1, Math.round(v * f)); }); }
   Object.entries(rew).forEach(([k, v]) => { if (!v) return; if (k === 'korona') S.korona = (S.korona == null ? 25 : S.korona) + v; else S.res[k] = (S.res[k] || 0) + v; });
   save(); hud(); return true;
 }
@@ -10175,7 +10175,7 @@ if (typeof give === 'function' && !give.hvTudas) {
   };
   give.hvTudas = 1;
 }
-window.BUILD_ID = '2026.12.24 09:02';
+window.BUILD_ID = '2026.12.24 09:09';
 
 // ===== az automatikus várostervet az Építés panelból is meg lehessen találni =====
 function hvAutoBtnLoaded() {}

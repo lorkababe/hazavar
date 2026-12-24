@@ -2223,7 +2223,7 @@ function miniGive(id, rew) {
   const m = miniDay(); if (m.paid[id]) return false; m.paid[id] = true; m.done[id] = true;
   // minden játék alapanyagot is ad, a teljesítménnyel arányosan
   const G = { muhi: { fa: 30, vas: 10 }, julianus: { gyapju: 16, poszto: 8 }, bulla: { szolo: 20, bor: 10 }, laszlo: { erc: 14, vas: 6, poszto: 4 }, gesta: { fa: 16, bor: 6, poszto: 4 } }[id];
-  if (G) { const f = Math.max(0.35, Math.min(1, (rew.penz || 0) / 700 + (rew.tudas || 0) / 4 + (rew.korona || 0) / 3 + (rew.hang || 0) / 3)); Object.entries(G).forEach(([k, v]) => { rew[k] = (rew[k] || 0) + Math.max(1, Math.round(v * f)); }); }
+  if (G) { const f = Math.max(0.35, Math.min(1, (rew.penz || 0) / 700 + (rew.tudas || 0) / 4 + (rew.korona || 0) / 3 + (rew.hang || 0) / 3)); Object.entries(G).forEach(([k, v]) => { if (!RES[k]) return; rew[k] = (rew[k] || 0) + Math.max(1, Math.round(v * f)); }); }
   Object.entries(rew).forEach(([k, v]) => { if (!v) return; if (k === 'korona') S.korona = (S.korona == null ? 25 : S.korona) + v; else S.res[k] = (S.res[k] || 0) + v; });
   save(); hud(); return true;
 }
@@ -8708,7 +8708,7 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
     const host = $('dzSt'), hud = () => { $('dzS').textContent = trf('{0} jó döntés', score); $('dzN').textContent = trf('{0} / {1} irat', Math.min(n, ROUNDS), ROUNDS); };
     const deal = () => { if (n >= ROUNDS) { finish(); return; } n++; hud(); if (!deck.length) deck = DOCS.slice().map(d => [Math.random() + (d[2] ? 0.6 : 0), d]).sort((a, b) => a[0] - b[0]).map(x => x[1]); const d = $('dzD'); d.className = 'dz-doc';
       if (n > 2 && n % 3 === 0 && qdeck.length) { const q = qdeck.pop(), sw = Math.random() < 0.5; cur = { q: 1, ok: !sw }; d.innerHTML = `<small>${tr('A KIRÁLY KÉRDEZ')}</small>${tr(q[0])}`; $('dzOk').textContent = tr(sw ? q[2] : q[1]); $('dzNo').textContent = tr(sw ? q[1] : q[2]); }
-      else { cur = deck.pop(); $('dzOk').textContent = tr('Lepecsételem'); $('dzNo').textContent = tr('A kandallóba'); d.innerHTML = `<img src="${I('e07_mg_irat.png')}" alt=""><small>${tr('KIRÁLYI IRAT')}</small>${tr(cur[0])}`; } left = Math.max(2.4, T - n * 0.25);
+      else { cur = deck.pop(); $('dzOk').textContent = tr('Lepecsételem'); $('dzNo').textContent = tr('A kandallóba'); d.innerHTML = `<img src="${I('e07_mg_irat.png')}" alt=""><small>${tr('KIRÁLYI IRAT')}</small>${tr(cur[0])}`; } left = Math.max(7, T + 5 - n * 0.25) + Math.min(6, String((cur && (cur.q || cur[0])) || '').length / 18);
       sleepy = n > 3 && Math.random() < 0.25; setSleep(sleepy); if (sleepy) setTimeout(() => { if (alive('dzSt') && sleepy) { sleepy = false; setSleep(false); try { pop(host, host.clientWidth / 2, host.clientHeight * 0.5, tr('A király magától felriadt.')); } catch (e) {} } }, 6000); };
     const judge = stamp => { if (over || !cur) return; if (sleepy) { sleepy = false; setSleep(false); const kk = $('dzK'); if (kk) { kk.classList.remove('jolt'); void kk.offsetWidth; kk.classList.add('jolt'); } pop(host, host.clientWidth / 2, host.clientHeight * 0.5, tr('Felébresztetted! Most döntsd el.')); return; }
       if (cur.q) { const right = stamp === cur.ok; if (right) { score++; try { sfxCollect(); } catch (e) {} pop(host, host.clientWidth / 2, host.clientHeight * 0.3, tr('Okos válasz!')); } else { miss++; pop(host, host.clientWidth / 2, host.clientHeight * 0.3, tr('Nem egészen!'), 'bad'); }
@@ -8720,7 +8720,7 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
     $('dzOk').onclick = () => judge(true); $('dzNo').onclick = () => judge(false);
     host.style.cursor = 'pointer';
     host.onpointerdown = () => { if (sleepy) { sleepy = false; setSleep(false); const k = $('dzK'); k.classList.remove('jolt'); void k.offsetWidth; k.classList.add('jolt'); pop(host, host.clientWidth / 2, host.clientHeight * 0.4, tr('Hm? Dobzse!')); } };
-    const loop = t => { if (!alive('dzSt') || over) return; const dt = Math.min(0.1, (t - last) / 1000); last = t; if (cur && !sleepy) { left -= dt; if (left <= 0) { miss++; pop(host, host.clientWidth / 2, host.clientHeight * 0.3, tr('A király aláírta magától!'), 'bad'); if (!cur.q && !cur[1]) score = Math.max(0, score - 1); $('dzD').classList.add('ok'); cur = null; setTimeout(() => { if (alive('dzSt')) deal(); }, 420); } }
+    const loop = t => { if (!alive('dzSt') || over) return; const dt = Math.min(0.1, (t - last) / 1000); last = t; if (cur && !sleepy) { left -= dt; if (left <= 0) { miss++; pop(host, host.clientWidth / 2, host.clientHeight * 0.3, tr('A király aláírta magától!'), 'bad'); /* a lejart ido mar nem von le pontot */ $('dzD').classList.add('ok'); cur = null; setTimeout(() => { if (alive('dzSt')) deal(); }, 420); } }
       $('dzT').style.width = (cur ? Math.max(0, left / Math.max(2.4, T - n * 0.25)) * 100 : 0) + '%'; requestAnimationFrame(loop); };
     deal(); requestAnimationFrame(loop);
     function finish() { over = true; const good = score >= 12, rew = { penz: Math.round(40 + score * 72), hirnev: good ? 3 : score >= 8 ? 2 : score >= 4 ? 1 : 0 };
@@ -10396,7 +10396,7 @@ if (typeof give === 'function' && !give.hvTudas) {
   };
   give.hvTudas = 1;
 }
-window.BUILD_ID = '2026.12.24 09:02';
+window.BUILD_ID = '2026.12.24 09:09';
 
 // ===== az automatikus várostervet az Építés panelból is meg lehessen találni =====
 function hvAutoBtnLoaded() {}
