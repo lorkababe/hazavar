@@ -433,7 +433,7 @@ textarea.pin{resize:vertical;min-height:70px;font-weight:700}
 .qghost{position:fixed;width:80px;height:80px;object-fit:contain;transform:translate(-50%,-60%);pointer-events:none;z-index:9999;filter:drop-shadow(0 6px 6px rgba(0,0,0,.35))}
 .cards.grabbing{cursor:grabbing;user-select:none}.cards.grabbing .card{pointer-events:none}
 .card .miss{display:block;margin-top:4px;padding:3px 8px;border-radius:9px;background:#F5D2C4;color:#9A3020;font-size:12px;font-weight:800}
-.card.poor{opacity:.92}.card.poor .pic img{filter:saturate(.6)}
+.card.poor{opacity:.92}.btn.hvpoor{filter:saturate(.45);box-shadow:none}.card.poor .pic img{filter:saturate(.6)}
 .card.shake{animation:cshake .42s}.card.shake .miss{background:#C9472F;color:#fff}
 @keyframes cshake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
 #btnDaily .newdot,#btnSide .newdot{right:-14px!important;top:-12px!important;min-width:20px;height:20px;font-size:12px;padding:0 4px}
@@ -546,7 +546,7 @@ textarea.pin{resize:vertical;min-height:70px;font-weight:700}
 // ---------- nyelv ----------
 const LANG_KEY = 'panelvar-lang';
 const browserHu = (navigator.language || '').toLowerCase().startsWith('hu');
-let LANG = browserHu ? 'hu' : 'en';
+let LANG = 'hu';
 try { const sv = localStorage.getItem(LANG_KEY); if (sv === 'hu' || sv === 'en') LANG = sv; } catch (e) {}
 document.documentElement.lang = LANG;
 try { const er = +localStorage.getItem('panelvar-era'); if (er > 5 && er <= 8 && !/[?&]e5/.test(location.search)) location.replace({1:'e01.html',2:'e02.html',3:'e03.html',4:'e04.html',5:'e05.html',6:'e06.html',7:'e07.html',8:'e08.html'}[er]); else if (!(er > 5)) localStorage.setItem('panelvar-era', '5'); } catch (e) {}
@@ -4885,13 +4885,13 @@ function showResearch() {
     const state = done ? `<span class="state" style="color:var(--good)">${tr('Kikutatva')}</span>` : techOk && !chiefOk ? `<span class="state" style="color:var(--ink-soft)">${tr('A tatárjárás után nyílik meg.')}</span>` : !reqOk ? `<span class="state" style="color:var(--ink-soft)">${trf('Előbb kell hozzá {0}', t.req.filter(r => !S.techs[r]).map(r => TECH.find(x => x.id === r).name).join(', '))}</span>` : `<span class="cost">${costHTML(t.cost)}</span>`;
     const isNew = !done && !!S.newTechs[t.id];
     return `<div class="tech${done ? ' done' : ''}${t.key ? ' key' : ''}${isNew ? ' isnew' : ''}">${isNew ? `<span class="newtag">${tr('ÚJ')}</span>` : ''}<b>${t.name}</b><span class="unl">${unl}</span>${!done && !reqOk ? `<span class="cost">${costHTML(t.cost)}</span>` : ''}${state}
-      ${!done && reqOk ? `<button class="btn ${t.key ? 'coral' : 'teal'}" type="button" data-tech="${t.id}" ${can ? '' : 'disabled'}>${tr(can ? 'Kutatás' : 'Nincs elég nyersanyag')}</button>` : ''}</div>`;
+      ${!done && reqOk ? `<button class="btn ${t.key ? 'coral' : 'teal'}${can ? '' : ' hvpoor'}" type="button" data-tech="${t.id}">${tr(can ? 'Kutatás' : 'Nincs elég nyersanyag')}</button>` : ''}</div>`;
   };
   modal(`${X_BTN}<div class="inner"><span class="eyebrow">${tr('KUTATÁS')} · ${techCount()} / ${TECH.length}</span><h2>${tr('Mit tanuljon az udvar?')}</h2>
     <p>${trf('A Tudás magától gyűlik ({1}, legfeljebb {0}), a kolostor és az apátság is ad. Minden kutatás új épületet vagy lehetőséget nyit.', TUDAS_CAP, ({30: tr('fél percenként 1'), 60: tr('percenként 1'), 90: tr('másfél percenként 1'), 120: tr('két percenként 1')})[TUDAS_EVERY] || trf('{0} másodpercenként 1', TUDAS_EVERY))}</p>
     <div class="techs">${TECH.map(card).join('')}</div></div>`, '', 'research');
   $('modalRoot').querySelectorAll('[data-tech]').forEach(btn => btn.onclick = () => {
-    const t = TECH.find(x => x.id === btn.dataset.tech); if (!canPay(t.cost)) { toast(tr('Ehhez még nincs elég nyersanyag.')); return; }
+    const t = TECH.find(x => x.id === btn.dataset.tech); if (!canPay(t.cost)) { const hi = Object.entries(t.cost).filter(([r, v]) => (S.res[r] || 0) < v).map(([r, v]) => fmt(Math.ceil(v - (S.res[r] || 0))) + ' ' + tr(RES[r] ? RES[r].name : r)); toast(trf('Ehhez még hiányzik: {0}.', hi.join(', '))); return; }
     const before = new Set(TECH.filter(x => !S.techs[x.id] && x.req.every(q => S.techs[q])).map(x => x.id));
     pay(t.cost); S.techs[t.id] = true; dailyHit('kutat'); delete S.newTechs[t.id];
     if (t.unl) S.newTypes[t.unl] = true; else if (!t.key) toast(tr(t.bonus));
@@ -7773,15 +7773,15 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
     if (f === 'safe') say(tr('Menedék. Itt senki nem üthet le.'));
     return false;
   }
-  async function rollAnim(k) { busy = true; const w = $('tbWrap'), m = w && w.querySelector('.tbmid'); if (m) m.innerHTML = '<div class="tbdice"></div>'; for (let n = 0; n < 8; n++) { G.dv = Array.from({ length: k }, () => 1 + Math.floor(Math.random() * 6)); const d = w && w.querySelector('.tbdice'); if (d) d.innerHTML = G.dv.map(pip).join(''); else draw(); await wait(65); } busy = false; return G.dv.reduce((a, b) => a + b, 0); }
+  async function rollAnim(k) { busy = true; try { const w = $('tbWrap'), m = w && w.querySelector('.tbmid'); if (m) m.innerHTML = '<div class="tbdice"></div>'; for (let n = 0; n < 8; n++) { G.dv = Array.from({ length: k }, () => 1 + Math.floor(Math.random() * 6)); const d = w && w.querySelector('.tbdice'); if (d) d.innerHTML = G.dv.map(pip).join(''); else draw(); await wait(65); } } finally { busy = false; } return G.dv.reduce((a, b) => a + b, 0); }
   async function pRoll() {
     if (busy || G.phase !== 'proll') return; G.roll = await rollAnim(G.k);
     const can = G.p.filter(pc => !pc.out && legal('p', pc, G.roll));
-    if (!can.length) { G.phase = 'achoose'; G.msg = trf('{0} dobtál, de egyik bábuddal sem tudsz lépni. Most te döntöd el, hány kockával dobjon {1}.', acc(G.roll), TM.foe); draw(); return; }
-    G.phase = 'pmove'; G.msg = trf('{0} dobtál. Melyik bábuddal lépsz? Koppints rá.', acc(G.roll)); draw();
+    if (!can.length) { say(trf('{0} dobtál, de egyik bábuddal sem tudsz lépni.', tbRollTxt())); G.phase = 'achoose'; G.msg = trf('Most te döntöd el, hány kockával dobjon {0}.', TM.foe); draw(); return; }
+    G.phase = 'pmove'; G.msg = trf('{0} dobtál. Melyik bábuddal lépsz? Koppints rá.', tbRollTxt()); draw();
   }
   async function pMove(n) {
-    const pc = G.p[n]; if (busy || G.phase !== 'pmove' || !pc || pc.out || !legal('p', pc, G.roll)) return;
+    const pc = G.p[n]; if (busy) { say(tr('Egy pillanat, még gurul a kocka.')); draw(); return; } if (G.phase !== 'pmove') { say(tr('Most nem te vagy soron.')); draw(); return; } if (!pc || pc.out) return; if (!legal('p', pc, G.roll)) { say(tr('Ezzel a bábuval most nem tudsz ennyit lépni. Válassz egy villogót.')); draw(); return; }
     busy = true; G.phase = 'anim'; G.msg = ''; draw(); await step('p', pc, G.roll); const again = await land('p', pc, 0); busy = false;
     if (end()) return;
     if (again) { G.phase = 'proll'; G.msg = trf('Dobhatsz még egyet, megint {0} kockával.', G.k === 1 ? tr('egy') : tr('két')); draw(); return; }
@@ -7830,6 +7830,7 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
     return `<div class="tbc f-${f || 'n'}" data-c="${i}" style="grid-row:${r + 1};grid-column:${c + 1}">${ic}</div>`;
   }
   const pip = v => `<span class="tbd">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => `<i${({ 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }[v] || []).includes(n) ? ' class="on"' : ''}></i>`).join('')}</span>`;
+  function tbRollTxt() { return (G.dv && G.dv.length > 1 ? G.dv.join(' meg ') + ', azaz ' : '') + acc(G.roll); }
   function centerHTML() {
     const dice = G.dv ? `<div class="tbdice">${G.dv.map(pip).join('')}</div>` : '';
     let ctl = '';
@@ -10356,7 +10357,7 @@ if (typeof give === 'function' && !give.hvTudas) {
   };
   give.hvTudas = 1;
 }
-window.BUILD_ID = '2026.12.24 07:22';
+window.BUILD_ID = '2026.12.24 09:02';
 
 // ===== az automatikus várostervet az Építés panelból is meg lehessen találni =====
 function hvAutoBtnLoaded() {}
