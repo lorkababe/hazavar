@@ -199,7 +199,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset
 .btn.coral{background:var(--grain),var(--ochre);color:#fff}
 .btn.teal{background:var(--grain),var(--moss);color:#fff}
 .btn.ghost{background:rgba(110,68,34,.14);box-shadow:inset 0 0 0 2px rgba(110,68,34,.5);color:var(--ink)}
-.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn[disabled]{opacity:.62;cursor:not-allowed}
 
 /* alsó menü */
 #nav{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));width:min(900px, calc(100% - 32px));z-index:5;
@@ -207,7 +207,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset
 #nav button{flex:1;min-height:70px;border-radius:46% 54% 44% 56% / 58% 50% 50% 42%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;font-family:var(--display);font-weight:800;font-size:15px}
 #nav button.main{background:var(--leather),radial-gradient(circle at 34% 28%,#D9774A,var(--ochre) 55%,var(--ochre-dark));color:#fff}
 #nav button.main svg{stroke:#fff}
-#nav button.locked{opacity:.62;cursor:not-allowed}
+#nav button.locked{opacity:.8;cursor:not-allowed}
 #nav small{font-family:var(--body);font-size:10px;font-weight:800;line-height:1}
 
 /* építés panel */
@@ -233,7 +233,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset
 .cost span{display:flex;align-items:center;gap:2px}
 .cost img{width:20px;height:20px;object-fit:contain}
 .cost .short{color:var(--bad)}
-.card.locked{cursor:not-allowed;opacity:.7}
+.card.locked{cursor:not-allowed;opacity:.84}.card.locked .cost,.card.locked .lockmsg{opacity:1;color:var(--ink)}
 .card.locked .pic img{filter:grayscale(1) brightness(.8)}
 .lockmsg{font-size:12px;font-weight:800;color:var(--ink-soft)}
 
@@ -6700,7 +6700,7 @@ function showHj() {
 }
 { const _ah = allyHTML; allyHTML = function () { return hjCard() + _ah.apply(this, arguments); }; }
 document.addEventListener('click', e => { const t = e.target && e.target.closest && e.target.closest('#hjOpen'); if (!t) return; e.stopPropagation(); showHj(); }, true);
-{ const st = document.createElement('style'); st.textContent = '.hjpath{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:10px 0}.hjn{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;background:rgba(90,55,25,.12);box-shadow:inset 0 0 0 2px rgba(90,55,25,.25)}.hjn.done{background:#5E8C3A;color:#fff}.hjn.cur{background:#FFE7A8;box-shadow:inset 0 0 0 3px #C9893A;animation:hjP 1.2s infinite}.hjn.lock{opacity:.5}.hjl{width:10px;height:3px;background:rgba(90,55,25,.3);border-radius:2px}.hjst{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:4px 0 10px}.hjo-t{font-size:13px;font-weight:800;color:#8A4A12}.hjos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px;margin-bottom:12px}.hjo{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:14px;background:rgba(255,246,226,.55);box-shadow:inset 0 0 0 2px rgba(150,100,50,.25)}.hjo-h{display:flex;align-items:center;gap:8px;font-size:18px}.hjo-i{font-size:24px}.hjo p{margin:0;font-size:14px;line-height:1.35;flex:1}.hjo-c{font-weight:800;color:#6A4520}.hjo-r{font-weight:800;color:#3F6A1E}.hjo .btn{width:100%;margin-top:4px}@keyframes hjP{50%{transform:scale(1.1)}}'; document.head.appendChild(st); }
+{ const st = document.createElement('style'); st.textContent = '.hjpath{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:10px 0}.hjn{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;background:rgba(90,55,25,.12);box-shadow:inset 0 0 0 2px rgba(90,55,25,.25)}.hjn.done{background:#5E8C3A;color:#fff}.hjn.cur{background:#FFE7A8;box-shadow:inset 0 0 0 3px #C9893A;animation:hjP 1.2s infinite}.hjn.lock{opacity:.72}.hjl{width:10px;height:3px;background:rgba(90,55,25,.3);border-radius:2px}.hjst{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:4px 0 10px}.hjo-t{font-size:13px;font-weight:800;color:#8A4A12}.hjos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px;margin-bottom:12px}.hjo{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:14px;background:rgba(255,246,226,.55);box-shadow:inset 0 0 0 2px rgba(150,100,50,.25)}.hjo-h{display:flex;align-items:center;gap:8px;font-size:18px}.hjo-i{font-size:24px}.hjo p{margin:0;font-size:14px;line-height:1.35;flex:1}.hjo-c{font-weight:800;color:#6A4520}.hjo-r{font-weight:800;color:#3F6A1E}.hjo .btn{width:100%;margin-top:4px}@keyframes hjP{50%{transform:scale(1.1)}}'; document.head.appendChild(st); }
 // a Beállítások hibajelentés gombja is a visszajelzés ablakot nyitja, ahol a hiba már benne van
 document.addEventListener('click', e => { const t = e.target && e.target.closest && e.target.closest('#sReport'); if (!t) return; e.stopPropagation(); e.preventDefault(); try { closeModal(); } catch (x) {} showFeedback(); }, true);
 })();
@@ -10395,7 +10395,7 @@ if (typeof give === 'function' && !give.hvTudas) {
   };
   give.hvTudas = 1;
 }
-window.BUILD_ID = '2026.12.24 07:04';
+window.BUILD_ID = '2026.12.24 07:07';
 
 // ===== az automatikus várostervet az Építés panelból is meg lehessen találni =====
 function hvAutoBtnLoaded() {}
