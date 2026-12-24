@@ -919,7 +919,7 @@ function faceSVG(lv) {
 function mmss(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 let toastT = 0;
 let toastQ = [], toastBusy = 0;
-function toast(msg) { const m = tr(msg); if (toastBusy && m === $('toast').textContent) return; if (toastBusy) { if (toastQ.length < 3 && !toastQ.includes(m)) toastQ.push(m); return; } toastShow(m); }
+function toast(msg) { const m = tr(msg); const _tn = Date.now(); if (m === toast._m && _tn - (toast._t || 0) < 2000) return; toast._m = m; toast._t = _tn; if (toastBusy && m === $('toast').textContent) return; if (toastBusy) { if (toastQ.length < 3 && !toastQ.includes(m)) toastQ.push(m); return; } toastShow(m); }
 function toastShow(m) { const t = $('toast'); t.textContent = m; t.hidden = false; t.style.opacity = 1; toastBusy = 1; clearTimeout(toastT);
   toastT = setTimeout(() => { t.style.opacity = 0; setTimeout(() => { t.hidden = true; toastBusy = 0; const n = toastQ.shift(); if (n) toastShow(n); }, 300); }, toastQ.length ? 1900 : 2600); }
 
@@ -3181,7 +3181,7 @@ function playGesta() {
       if (k >= deck.length) { cancelAnimationFrame(raf); setTimeout(order, 700); return; }
       const c = deck[k]; busy = false; $('gsK').textContent = (k + 1) + ' / ' + deck.length;
       card = document.createElement('div'); card.className = 'gs-card'; card.innerHTML = (c.gold ? '<span style="color:#B8860B">✦ ' + tr('Aranyozott lap') + ' ✦</span><br>' : '') + tr(c.t); if (c.gold) card.style.boxShadow = '0 4px 0 rgba(90,55,25,.25),inset 0 0 0 3px #E2B23A';
-      stage.appendChild(card); cy = 18; tMax = tl = Math.max(3.4, 7 - k * 0.32) / (D.fast || 1);
+      stage.appendChild(card); cy = 18; tMax = tl = (Math.max(6, 11 - k * 0.32) + Math.min(6, String(c.t || '').length / 18)) / (D.fast || 1);
       card.onpointerdown = e => { drag = { x0: e.clientX, dx: 0 }; card.setPointerCapture(e.pointerId); };
       card.onpointermove = e => { if (!drag) return; drag.dx = e.clientX - drag.x0; card.style.transform = `translateX(calc(-50% + ${drag.dx}px)) rotate(${drag.dx / 20}deg)`; $('gsB1').classList.toggle('hot', drag.dx < -40); $('gsB0').classList.toggle('hot', drag.dx > 40); };
       card.onpointerup = () => { if (!drag) return; const dx = drag.dx; drag = null; $('gsB0').classList.remove('hot'); $('gsB1').classList.remove('hot'); if (dx < -60) answer(0); else if (dx > 60) answer(1); else card.style.transform = 'translateX(-50%)'; };
@@ -8625,11 +8625,13 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
     modal(`${X_BTN}<div class="inner"><span class="eyebrow">${tr('A KIRÁLYI KÖNYVTÁRBAN')}</span><h2>${tr('Corvina-másolás')}</h2>
       <p>${tr('A miniátorfestő összekeverte a díszes kezdőbetűket. Fordíts fel kettőt, és ha egyformák, a helyükre kerülnek. Minél kevesebb lépés, annál szebb lesz a kódex.')}</p>
       <div class="ag-hud"><span id="cvM"></span><span id="cvF"></span></div>
-      <div class="ag-stage cv-wrap" id="cvSt"><div class="cv-grid">${cards.map((l, k) => `<button class="cv-c" type="button" data-k="${k}" aria-label="${tr('kódexlap')}"><i class="bk"></i><i class="fr"><img src="${I('e06_mg_ini_' + l + '.jpg')}" alt="${l}"><u></u><u></u></i></button>`).join('')}</div></div></div>`, '', 'minimodal');
+      <div class="ag-stage cv-wrap" id="cvSt"><div class="cv-grid">${cards.map((l, k) => `<button class="cv-c" type="button" data-k="${k}" aria-label="${tr('kódexlap')}"><i class="bk"></i><i class="fr"><img alt="" data-ini=""><u></u><u></u></i></button>`).join('')}</div></div></div>`, '', 'minimodal');
     const hud = () => { $('cvM').textContent = trf('{0} lépés', moves); $('cvF').textContent = trf('{0} / 6 pár', found); }; hud();
+    L.forEach(l => { const pre = new Image(); pre.src = I('e06_mg_ini_' + l + '.jpg'); });
     const bs = [...document.querySelectorAll('#cvSt .cv-c')];
     bs.forEach(b => b.onpointerdown = async e => {
-      e.preventDefault(); if (busy || b.classList.contains('up') || b.classList.contains('ok')) return; b.classList.add('up'); up.push(b);
+      e.preventDefault(); if (busy || b.classList.contains('up') || b.classList.contains('ok')) return; const _im = b.querySelector('.fr img'); if (_im && !_im.getAttribute('src')) _im.src = I('e06_mg_ini_' + cards[b.dataset.k] + '.jpg');
+      b.classList.add('up'); up.push(b);
       if (up.length < 2) return; moves++; busy = true; const [a, c] = up; up = [];
       if (cards[a.dataset.k] === cards[c.dataset.k]) { a.classList.add('ok'); c.classList.add('ok'); found++; try { sfxCollect(); } catch (er) {} busy = false; hud(); if (found === 6) { await sleep(500); finish(); } return; }
       hud(); await sleep(800); if (!alive('cvSt')) return; a.classList.remove('up'); c.classList.remove('up'); busy = false;
@@ -10172,7 +10174,7 @@ if (typeof give === 'function' && !give.hvTudas) {
   };
   give.hvTudas = 1;
 }
-window.BUILD_ID = '2026.12.24 07:07';
+window.BUILD_ID = '2026.12.24 07:22';
 
 // ===== az automatikus várostervet az Építés panelból is meg lehessen találni =====
 function hvAutoBtnLoaded() {}

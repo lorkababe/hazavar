@@ -722,7 +722,7 @@ function faceSVG(lv) {
 function mmss(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 let toastT = 0;
 let toastQ = [], toastBusy = 0;
-function toast(msg) { const m = tr(msg); if (toastBusy && m === $('toast').textContent) return; if (toastBusy) { if (toastQ.length < 3 && !toastQ.includes(m)) toastQ.push(m); return; } toastShow(m); }
+function toast(msg) { const m = tr(msg); const _tn = Date.now(); if (m === toast._m && _tn - (toast._t || 0) < 2000) return; toast._m = m; toast._t = _tn; if (toastBusy && m === $('toast').textContent) return; if (toastBusy) { if (toastQ.length < 3 && !toastQ.includes(m)) toastQ.push(m); return; } toastShow(m); }
 function toastShow(m) { const t = $('toast'); t.textContent = m; t.hidden = false; t.style.opacity = 1; toastBusy = 1; clearTimeout(toastT);
   toastT = setTimeout(() => { t.style.opacity = 0; setTimeout(() => { t.hidden = true; toastBusy = 0; const n = toastQ.shift(); if (n) toastShow(n); }, 300); }, toastQ.length ? 1900 : 2600); }
 
@@ -7175,7 +7175,7 @@ if (typeof give === 'function' && !give.hvTudas) {
   };
   give.hvTudas = 1;
 }
-window.BUILD_ID = '2026.12.24 07:07';
+window.BUILD_ID = '2026.12.24 07:22';
 
 // ===== az automatikus várostervet az Építés panelból is meg lehessen találni =====
 function hvAutoBtnLoaded() {}
