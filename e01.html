@@ -1142,7 +1142,7 @@ const SURPRISES = [
   { id: 'dalnok', w: 2, icon: 'ikon_tudas', name: 'Vándor dalnok regéje', give: { tudas: 2 } },
   { id: 'tegez', w: 2, icon: 'ikon_penz_e01', name: 'Elhagyott tegez', give: { penz: 45 } },
   { id: 'csiko', w: 1, icon: 'ikon_kincs_lo', name: 'Elcsatangolt csikó', give: { kovako: 1 } }
-];
+].filter(x => Object.keys(x.give || {}).every(k => RES[k]))  /*SURPRISES_OK*/;
 function surpTick() {
   S.surp = S.surp || []; if (S.nextSurp == null) S.nextSurp = S.gt + 300;
   let guard = 0;
@@ -2080,14 +2080,14 @@ function showResearch() {
     const unl = t.key ? tr('Ez a kulcskutatás. Utána jönnek a besenyők!') : t.unl ? tr('Új épület · ') + DEF[t.unl].name + (window.ERA_GOALS && ERA_GOALS.some(g => g.re && g.re.test(t.unl)) ? ' · ' + tr('kell a korszak lezárásához') : '') : tr(t.bonus);
     const state = done ? `<span class="state" style="color:var(--good)">${tr('Kikutatva')}</span>` : techOk && !chiefOk ? `<span class="state" style="color:var(--ink-soft)">${trf('Előbb nyerd meg a hat vezért ({0} / 6), a Vezérek menüben', chiefsJoined())}</span>` : !reqOk ? `<span class="state" style="color:var(--ink-soft)">${trf('Előbb kell hozzá {0}', t.req.filter(r => !S.techs[r]).map(r => TECH.find(x => x.id === r).name).join(', '))}</span>` : `<span class="cost">${costHTML(t.cost)}</span>`;
     const isNew = !done && !!S.newTechs[t.id];
-    return `<div class="tech${done ? ' done' : ''}${t.key ? ' key' : ''}${isNew ? ' isnew' : ''}">${isNew ? `<span class="newtag">${tr('ÚJ')}</span>` : ''}<b>${t.name}</b><span class="unl">${unl}</span>${state}
+    return `<div class="tech${done ? ' done' : ''}${t.key ? ' key' : ''}${isNew ? ' isnew' : ''}">${isNew ? `<span class="newtag">${tr('ÚJ')}</span>` : ''}<b>${t.name}</b><span class="unl">${unl}</span>${!done && !reqOk ? `<span class="cost">${costHTML(t.cost)}</span>` : ''}${state}
       ${!done && reqOk ? `<button class="btn ${t.key ? 'coral' : 'teal'}" type="button" data-tech="${t.id}" ${can ? '' : 'disabled'}>${tr(can ? 'Kutatás' : 'Nincs elég nyersanyag')}</button>` : ''}</div>`;
   };
   modal(`${X_BTN}<div class="inner"><span class="eyebrow">${tr('KUTATÁS')} · ${techCount()} / ${TECH.length}</span><h2>${tr('Mit tanuljon a törzs?')}</h2>
     <p>${trf('A Tudás magától gyűlik ({1}, legfeljebb {0}). Minden kutatás új épületet nyit.', TUDAS_CAP, ({30: tr('fél percenként 1'), 60: tr('percenként 1'), 90: tr('másfél percenként 1'), 120: tr('két percenként 1')})[TUDAS_EVERY] || trf('{0} másodpercenként 1', TUDAS_EVERY))}</p>
     <div class="techs">${TECH.map(card).join('')}</div></div>`, '', 'research');
   $('modalRoot').querySelectorAll('[data-tech]').forEach(btn => btn.onclick = () => {
-    const t = TECH.find(x => x.id === btn.dataset.tech); if (!canPay(t.cost)) return;
+    const t = TECH.find(x => x.id === btn.dataset.tech); if (!canPay(t.cost)) { toast(tr('Ehhez még nincs elég nyersanyag.')); return; }
     const before = new Set(TECH.filter(x => !S.techs[x.id] && x.req.every(q => S.techs[q])).map(x => x.id));
     pay(t.cost); S.techs[t.id] = true; dailyHit('kutat'); delete S.newTechs[t.id];
     if (t.unl) S.newTypes[t.unl] = true; else if (!t.key) toast(tr(t.bonus));
@@ -4534,7 +4534,7 @@ window.playDur = function (m) {
     g$('mmGo').onclick = () => { if (!start('mamut')) return; runMamut(P); };
   }
   function runMamut(P) {
-    modal(`<div class="inner"><div class="me-hud"><span>${tr('Idő')} <b id="mmT">60</b></span><span>${tr('Mamut')} <b id="mmN">0</b></span><span>${tr('Pont')} <b id="mmS">0</b></span><span id="mmL"></span>${devSpeed()}</div>
+    modal(`${XB}<div class="inner"><div class="me-hud"><span>${tr('Idő')} <b id="mmT">60</b></span><span>${tr('Mamut')} <b id="mmN">0</b></span><span>${tr('Pont')} <b id="mmS">0</b></span><span id="mmL"></span>${devSpeed()}</div>
       <div class="me-wrap" id="mmW"><canvas id="mmC"></canvas></div></div>`, '', 'minigame');
     const wrap = g$('mmW'), cv = g$('mmC'), g = cv.getContext('2d'); let W = 0, H = 0, dpr = 1;
     const fit = () => { const r = wrap.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); };
@@ -4621,7 +4621,7 @@ window.playDur = function (m) {
   }
   function runTurul() {
     const N = 7, MOVES = 25;
-    modal(`<div class="inner"><div class="me-hud"><span>${tr('Lépés')} <b id="tuM">${MOVES}</b></span><span>${tr('Pont')} <b id="tuS">0</b></span><span id="tuStar"></span>${devSpeed()}</div>
+    modal(`${XB}<div class="inner"><div class="me-hud"><span>${tr('Lépés')} <b id="tuM">${MOVES}</b></span><span>${tr('Pont')} <b id="tuS">0</b></span><span id="tuStar"></span>${devSpeed()}</div>
       <div class="tu-board" id="tuB"><div class="tu-bg"></div></div>
       <p style="text-align:center;font-size:13px;margin-top:8px">${tr('Húzd a kincset a szomszédja felé, vagy koppints kettőre egymás után.')}</p></div>`, '', 'minigame');
     const B = g$('tuB'); let sp = 1; wireSpeed(document.getElementById('modalRoot'), v => { sp = v; B.querySelectorAll('.tu-t').forEach(e => e.style.transitionDuration = (0.22 / v) + 's'); });
@@ -4718,7 +4718,7 @@ window.playDur = function (m) {
   }
   function runHonfog() {
     const P = { map: pic('e02_mg_kmedence.jpg'), own: pic('e02_mg_kmedence_foglalt.jpg'), a: [0, 1, 2, 3].map(k => pic('e02_mg_arpad' + k)), e: [0, 1, 2].map(k => pic('e02_mg_jaror' + k)) };
-    modal(`<div class="inner"><div class="me-hud"><span>${tr('Idő')} <b id="hfT">75</b></span><span>${tr('Föld')} <b id="hfP">0</b>% / 75%</span><span>${tr('Pont')} <b id="hfS">0</b></span><span id="hfL"></span>${devSpeed()}</div>
+    modal(`${XB}<div class="inner"><div class="me-hud"><span>${tr('Idő')} <b id="hfT">75</b></span><span>${tr('Föld')} <b id="hfP">0</b>% / 75%</span><span>${tr('Pont')} <b id="hfS">0</b></span><span id="hfL"></span>${devSpeed()}</div>
       <div class="me-wrap" id="hfW" style="aspect-ratio:16/10;overflow:visible;background:transparent"><canvas id="hfC" style="inset:-56px;width:calc(100% + 112px);height:calc(100% + 112px);z-index:2;pointer-events:none"></canvas></div></div>`, '', 'minigame');
     const wrap = g$('hfW'), cv = g$('hfC'), g = cv.getContext('2d'); let W = 0, H = 0;
     const PAD = 56; let DPR2 = 1; const fit = () => { const r = wrap.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); DPR2 = d; W = r.width; H = r.height; cv.width = (W + 2 * PAD) * d; cv.height = (H + 2 * PAD) * d; g.setTransform(d, 0, 0, d, PAD * d, PAD * d); };
@@ -4874,7 +4874,7 @@ window.playDur = function (m) {
   }
   function runTemplom() {
     const P = { eg: pic('e03_mg_eg.jpg'), ko: [0, 1, 2, 3].map(k => pic('e03_mg_ko' + k)), door: pic('e03_mg_tp0'), roof: pic('e03_mg_tp3'), bell: pic('e03_mg_tp4'), ang: [pic('e03_mg_angyal0'), pic('e03_mg_angyal1')] };
-    modal(`<div class="inner"><div class="me-hud"><span>${tr('Kő')} <b id="tpN">0</b></span><span id="tpLv">${tr('Falusi templom')}</span><span>${tr('Pont')} <b id="tpS">0</b></span>${devSpeed()}</div>
+    modal(`${XB}<div class="inner"><div class="me-hud"><span>${tr('Kő')} <b id="tpN">0</b></span><span id="tpLv">${tr('Falusi templom')}</span><span>${tr('Pont')} <b id="tpS">0</b></span>${devSpeed()}</div>
       <div class="me-wrap" id="tpW" style="aspect-ratio:3/4;max-height:66vh;max-width:min(100%,50vh);margin:0 auto;background:#9CCBEB"><canvas id="tpC"></canvas></div>
       <p style="text-align:center;font-size:13px;margin-top:8px">${tr('Koppints, kattints, vagy nyomd meg a szóközt, amikor a kő az alatta lévő fölött van.')}</p></div>`, '', 'minigame');
     const wrap = g$('tpW'), cv = g$('tpC'), g = cv.getContext('2d'); let W = 0, H = 0;
@@ -7040,7 +7040,7 @@ if (typeof give === 'function' && !give.hvTudas) {
   };
   give.hvTudas = 1;
 }
-window.BUILD_ID = '2026.12.24 06:30';
+window.BUILD_ID = '2026.12.24 06:54';
 
 // ===== az automatikus várostervet az Építés panelból is meg lehessen találni =====
 function hvAutoBtnLoaded() {}
