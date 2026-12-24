@@ -561,7 +561,7 @@ const DEF = {
   nyerges:  { name: 'Nyergesműhely', size: 2, img: 'e01_nyergesmuhely', cat: 'term', cost: { penz: 120, termeny: 40 }, workers: 3, prod: { penz: 45 }, time: 60, road: true, tech: 'nyereg', modes: true, desc: 'Nyerget és bőrárut készít, amiből jó sok Pénz lesz.' },
   menes:    { name: 'Ménes', size: 1, img: 'e01_menes', cat: 'term', cost: { penz: 90, termeny: 50 }, workers: 2, prod: { kovako: 1 }, time: 50, road: true, tech: 'lo', modes: true, desc: 'Itt nevelik a lovakat, a korszak kincsét.' },
   taltos:   { name: 'Táltos sátra', size: 1, img: 'e01_taltos_satra', cat: 'hang', cost: { penz: 60, termeny: 40 }, hang: 5, prod: { tudas: 1 }, time: 60, tech: 'taltos', desc: 'A táltos dobol, jósol és gyógyít. Javít a hangulaton, és lassan Tudást ad.' },
-  eletfa:   { name: 'Életfa-oszlop', size: 1, img: 'e01_eletfa_oszlop', cat: 'hang', cost: { penz: 50, termeny: 30 }, hang: 8, free1: true, desc: 'Faragott oszlop, tetején a turul. Jobb kedvre deríti a népet, ösvény sem kell hozzá.' },
+  eletfa:   { shrink: 0.78, name: 'Életfa-oszlop', size: 1, img: 'e01_eletfa_oszlop', cat: 'hang', cost: { penz: 50, termeny: 30 }, hang: 8, free1: true, desc: 'Faragott oszlop, tetején a turul. Jobb kedvre deríti a népet, ösvény sem kell hozzá.' },
   ijasz:    { name: 'Íjásztábor', size: 2, img: 'e01_ijasztabor', cat: 'ved', cost: { penz: 120, kovako: 2 }, workers: 4, def: 2, tech: 'ijasz', desc: 'Itt gyakorolnak a lovasíjászok. Ez a legjobb védelem a besenyők ellen.' },
   orhely:   { name: 'Őrhely', size: 1, img: 'e01_orhely', cat: 'ved', cost: { penz: 70, termeny: 20 }, hang: 1, def: 1, tech: 'orseg', desc: 'Messzire lát, és időben megfújja a kürtöt, ha ellenség jön.' },
   kabar:    { name: 'Kabar szállás', size: 2, img: 'e01_kabar_szallas', cat: 'ved', cost: { penz: 150, termeny: 50 }, pop: 6, def: 3, hang: 2, tech: 'kabar', secret: true, desc: 'A szövetséges kabarok szállása. Erős harcosok, jól jönnek, ha baj van.' },
@@ -936,6 +936,7 @@ function collect(b) {
   let k = 0;
   Object.entries(d.prod).forEach(([r, v]) => {
     let n = r === 'kovako' || r === 'tudas' ? v * bMul(b) : Math.round(v * bMul(b) * (b.type === 'vezeri' ? 1 + 0.15 * gbLvl() : 1) * m * lendMult() * (S.council === 'egyik' ? 1.15 : S.council === 'mindketto' ? 1 - GUEST_SHARE : 1));
+    { S.frac = S.frac || {}; const _t = (S.frac[r] || 0) + n; n = Math.round(_t); S.frac[r] = _t - n; }
     if (r === 'termeny') { const room = Math.max(0, termCap() - S.res.termeny); if (n > room) { const p = Math.floor((n - room) / 5); if (p > 0) { S.res.penz += p; floatText(tx, ty - 92 - k * 22, '+' + p + ' ' + RES.penz.name, '#F5C542'); } n = room; } }
     S.res[r] += n; if (r === 'kovako') S.stats.kovako += n;
     floatText(tx, ty - 70 - k * 22, '+' + (n < 10 ? Math.round(n * 10) / 10 : Math.round(n)) + ' ' + RES[r].name, r === 'kovako' ? '#7FE0D2' : '#F5C542'); k++;
@@ -1519,9 +1520,9 @@ function diamondRaw(i, j, k, fill, stroke) {
 }
 function spriteRect(b) {
   const d = DEF[b.type], k = d.size; const gbB = !b.ruined && b.until && S.gt < b.until && d.gb; const name = b.ruined ? 'kozos_rom_' + k + 'x' + k : (b.until && S.gt < b.until && !d.gb) ? 'kozos_epitesi_terulet_' + k + 'x' + k : b.dry ? 'e01_legelo_kimerult' : d.img; const im = IMG[name]; if (!im) return null;
-  const mk = maskFor(name); const dw = Math.max(1, mk.maxX - mk.minX); const s = k * TW / dw;
+  const mk = maskFor(name); const dw = Math.max(1, mk.maxX - mk.minX); const sh = d.shrink || 1; const s = k * TW / dw * sh;
   const L = tileTop(b.i, b.j + k), R = tileTop(b.i + k, b.j), B = tileTop(b.i + k, b.j + k);
-  const x = L[0] - mk.minX * s, y = mk.bY != null ? B[1] - mk.bY * s : L[1] - mk.vY * s, w = im.naturalWidth * s, h = im.naturalHeight * s;
+  const x = L[0] - mk.minX * s + (1 - sh) * k * TW / 2, y = mk.bY != null ? B[1] - mk.bY * s : L[1] - mk.vY * s, w = im.naturalWidth * s, h = im.naturalHeight * s;
   return { name, im, x, y, w, h, cx: tileTop(b.i, b.j)[0], L, R, B, gbB: !!gbB, prog: gbB ? Math.max(0, Math.min(1, 1 - (b.until - S.gt) / (d.buildTime || 1))) : 1 };
 }
 // A akkor van B mögött, ha valamelyik tengelyen teljesen előtte ér véget (kisebb i vagy j = hátrébb)
@@ -7044,7 +7045,7 @@ if (typeof give === 'function' && !give.hvTudas) {
   };
   give.hvTudas = 1;
 }
-window.BUILD_ID = '2026.12.24 09:09';
+window.BUILD_ID = '2026.12.24 09:51';
 
 // ===== az automatikus várostervet az Építés panelból is meg lehessen találni =====
 function hvAutoBtnLoaded() {}

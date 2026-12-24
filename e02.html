@@ -947,6 +947,7 @@ function collect(b) {
   let k = 0;
   Object.entries(d.prod).forEach(([r, v]) => {
     let n = r === 'kovako' || r === 'tudas' ? v * bMul(b) * (b.type === 'aldozo' && S.techs.osok ? 2 : 1) : Math.round(v * bMul(b) * (b.type === 'gazda' && S.techs.eke ? 1.25 : 1) * (b.type === 'gazda' && S.council === 'gazda' ? 1.25 : 1) * (r === 'termeny' ? 1 + relics().reduce((a, x) => a + (x.term || 0), 0) : 1) * m * lendMult() * (r === 'penz' && S.home === 'duna' ? 1.1 : 1) * (r === 'termeny' && S.home === 'tisza' ? 1.1 : 1) * (r === 'penz' && b.type === 'vezeri' ? 1 + 0.15 * gbLvl() : 1));
+    { S.frac = S.frac || {}; const _t = (S.frac[r] || 0) + n; n = Math.round(_t); S.frac[r] = _t - n; }
     if (r === 'termeny') { const room = Math.max(0, termCap() - S.res.termeny); if (n > room) { const p = Math.floor((n - room) / 5); if (p > 0) { S.res.penz += p; floatText(tx, ty - 92 - k * 22, '+' + p + ' ' + RES.penz.name, '#F5C542'); } n = room; } }
     S.res[r] += n; if (r === 'kovako') S.stats.kovako += n; if (r === 'penz') S.earned = (S.earned || 0) + n;
     floatText(tx, ty - 70 - k * 22, '+' + (n < 10 ? Math.round(n * 10) / 10 : Math.round(n)) + ' ' + RES[r].name, r === 'kovako' ? '#7FE0D2' : '#F5C542'); k++;
@@ -1648,10 +1649,10 @@ function spriteRect(b) {
   const gbB = !b.ruined && b.until && S.gt < b.until && d.gb; // a nagy emlékhely épülés közben a saját képét mutatja, alulról színesedve
   const temp = b.ruined || (b.until && S.gt < b.until && !d.gb);
   const name = b.ruined ? 'kozos_rom_' + k + 'x' + k : (b.until && S.gt < b.until && !d.gb) ? 'kozos_epitesi_terulet_' + k + 'x' + k : d.img; const im = IMG[name]; if (!im) return null;
-  const flip = !!b.rot && !temp; const mk = maskFor(name); const dw = Math.max(1, mk.maxX - mk.minX); const s = (w + h) * TW / 2 / dw;
+  const flip = !!b.rot && !temp; const mk = maskFor(name); const dw = Math.max(1, mk.maxX - mk.minX); const sh = d.shrink || 1; const s = (w + h) * TW / 2 / dw * sh;
   const L = tileTop(b.i, b.j + h), R = tileTop(b.i + w, b.j), B = tileTop(b.i + w, b.j + h);
   const leftX = flip ? mk.w - mk.maxX : mk.minX, leftY = temp ? mk.vY : flip ? (mk.rY != null ? mk.rY : mk.vY) : (mk.lY != null ? mk.lY : mk.vY);
-  const sy = (!temp && mk.bY != null && mk.bY - leftY > 4) ? Math.max(0.82, Math.min(1.18, (B[1] - L[1]) / ((mk.bY - leftY) * s))) : 1; const x = L[0] - leftX * s, y = mk.bY != null ? B[1] - mk.bY * s * sy : L[1] - leftY * s, iw = im.naturalWidth * s, ih = im.naturalHeight * s * sy;
+  const sy = (!temp && mk.bY != null && mk.bY - leftY > 4) ? Math.max(0.82, Math.min(1.18, (B[1] - L[1]) / ((mk.bY - leftY) * s))) : 1; const x = L[0] - leftX * s + (1 - sh) * (w + h) * TW / 4, y = mk.bY != null ? B[1] - mk.bY * s * sy : L[1] - leftY * s, iw = im.naturalWidth * s, ih = im.naturalHeight * s * sy;
   return { name, im, x, y, w: iw, h: ih, cx: (L[0] + R[0]) / 2, L, R, B, flip, gbB: !!gbB, prog: gbB ? Math.max(0, Math.min(1, 1 - (b.until - S.gt) / (d.buildTime || 1))) : 1 };
 }
 // A akkor van B mögött, ha valamelyik tengelyen teljesen előtte ér véget (kisebb i vagy j = hátrébb)
@@ -7176,7 +7177,7 @@ if (typeof give === 'function' && !give.hvTudas) {
   };
   give.hvTudas = 1;
 }
-window.BUILD_ID = '2026.12.24 09:09';
+window.BUILD_ID = '2026.12.24 09:51';
 
 // ===== az automatikus várostervet az Építés panelból is meg lehessen találni =====
 function hvAutoBtnLoaded() {}
