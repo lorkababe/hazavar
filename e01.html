@@ -938,7 +938,7 @@ function collect(b) {
     let n = r === 'kovako' || r === 'tudas' ? v * bMul(b) : Math.round(v * bMul(b) * (b.type === 'vezeri' ? 1 + 0.15 * gbLvl() : 1) * m * lendMult() * (S.council === 'egyik' ? 1.15 : S.council === 'mindketto' ? 1 - GUEST_SHARE : 1));
     if (r === 'termeny') { const room = Math.max(0, termCap() - S.res.termeny); if (n > room) { const p = Math.floor((n - room) / 5); if (p > 0) { S.res.penz += p; floatText(tx, ty - 92 - k * 22, '+' + p + ' ' + RES.penz.name, '#F5C542'); } n = room; } }
     S.res[r] += n; if (r === 'kovako') S.stats.kovako += n;
-    floatText(tx, ty - 70 - k * 22, n > 0 ? '+' + n + ' ' + RES[r].name : tr('Tele a tár, ebből most semmi nem fér be'), n > 0 ? (r === 'kovako' ? '#7FE0D2' : '#F5C542') : '#E08A50'); k++;
+    floatText(tx, ty - 70 - k * 22, '+' + (n < 10 ? Math.round(n * 10) / 10 : Math.round(n)) + ' ' + RES[r].name, r === 'kovako' ? '#7FE0D2' : '#F5C542'); k++;
   });
   b.t0 = S.gt; S.stats.collected++; dailyHit('gyujt'); S.lend = Math.min(LEND_MAX, (S.lend || 0) + 1); S.lendT = S.gt;
   if (d.grass) { b.uses = (b.uses || 0) + 1; if (b.uses >= grassMax()) { b.dry = true; toast('A legelő kimerült. Ideje tovább vonulni!'); } }
@@ -1378,9 +1378,15 @@ function draw(now) {
   if (tool && tool.type === 'ut' && hover && inArea(hover[0], hover[1])) { const [x, y] = tileTop(hover[0], hover[1]); ctx.save(); ctx.globalAlpha = .7; ctx.fillStyle = '#D69C5E'; ctx.beginPath(); ctx.ellipse(x, y + TH / 2, TW * 0.17, TH * 0.17, 0, 0, 7); ctx.fill(); ctx.restore(); }
 
   // lebegő szövegek
-  ctx.textAlign = 'center'; ctx.font = '800 18px "Baloo 2", sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.font = '800 15px "Baloo 2", sans-serif';
   for (let k = floats.length - 1; k >= 0; k--) { const f = floats[k]; f.t += 1 / 60; if (f.t > 1.6) { floats.splice(k, 1); continue; }
-    ctx.globalAlpha = Math.max(0, 1 - f.t / 1.6); ctx.lineWidth = 4; ctx.strokeStyle = '#3A2618'; ctx.strokeText(f.text, f.x, f.y - f.t * 30); ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y - f.t * 30); ctx.globalAlpha = 1; }
+    const e9 = f.t / 1.6, al9 = Math.max(0, 1 - e9 * e9 * e9), y9 = f.y - (1 - (1 - e9) * (1 - e9)) * 34;
+    const w9 = ctx.measureText(f.text).width + 20;
+    ctx.globalAlpha = al9 * 0.82; ctx.fillStyle = 'rgba(36,23,13,.92)';
+    if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(f.x - w9 / 2, y9 - 17, w9, 24, 12); ctx.fill(); }
+    else ctx.fillRect(f.x - w9 / 2, y9 - 17, w9, 24);
+    ctx.globalAlpha = al9; ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, y9);
+    ctx.globalAlpha = 1; }
 
   // hópelyhek képernyő-térben
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -5055,7 +5061,7 @@ window.playDur = function (m) {
   async function pRoll() {
     if (busy || G.phase !== 'proll') return; G.roll = await rollAnim(G.k);
     const can = G.p.filter(pc => !pc.out && legal('p', pc, G.roll));
-    if (!can.length) { say(trf('{0} dobtál, de egyik bábuddal sem tudsz lépni.', acc(G.roll))); G.phase = 'achoose'; G.msg = ''; draw(); return; }
+    if (!can.length) { G.phase = 'achoose'; G.msg = trf('{0} dobtál, de egyik bábuddal sem tudsz lépni. Most te döntöd el, hány kockával dobjon {1}.', acc(G.roll), TM.foe); draw(); return; }
     G.phase = 'pmove'; G.msg = trf('{0} dobtál. Melyik bábuddal lépsz? Koppints rá.', acc(G.roll)); draw();
   }
   async function pMove(n) {
@@ -5063,7 +5069,7 @@ window.playDur = function (m) {
     busy = true; G.phase = 'anim'; G.msg = ''; draw(); await step('p', pc, G.roll); const again = await land('p', pc, 0); busy = false;
     if (end()) return;
     if (again) { G.phase = 'proll'; G.msg = trf('Dobhatsz még egyet, megint {0} kockával.', G.k === 1 ? tr('egy') : tr('két')); draw(); return; }
-    G.phase = 'achoose'; G.msg = ''; draw();
+    G.phase = 'achoose'; G.msg = trf('Most te döntöd el, hány kockával dobjon {0}.', TM.foe); draw();
   }
   async function aTurn(k) {
     if (busy || G.phase !== 'achoose') return; G.ak = k; G.phase = 'anim';
@@ -7034,7 +7040,7 @@ if (typeof give === 'function' && !give.hvTudas) {
   };
   give.hvTudas = 1;
 }
-window.BUILD_ID = '2026.12.23 19:23';
+window.BUILD_ID = '2026.12.24 06:30';
 
 // ===== az automatikus várostervet az Építés panelból is meg lehessen találni =====
 function hvAutoBtnLoaded() {}
