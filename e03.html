@@ -7823,7 +7823,7 @@ if (typeof give === 'function' && !give.hvTudas) {
   };
   give.hvTudas = 1;
 }
-window.BUILD_ID = '2026.12.24 09:51';
+window.BUILD_ID = '2026.12.25 07:29';
 
 // ===== az automatikus várostervet az Építés panelból is meg lehessen találni =====
 function hvAutoBtnLoaded() {}
@@ -8115,6 +8115,37 @@ function hvSaveIn() {
   };
   const m = document.getElementById('saveMsg'); if (m) m.appendChild(b);
 }
+// ===== az első rajzolás a kész elrendezéssel fusson =====
+// A clampCam a fejléc kirajzolt magasságából számol. Betöltéskor a fejléc még
+// nem áll a helyén (a betűtípus később érkezik, a nyersanyagsáv átrendeződik),
+// ezért a kamera a térképen kívülre kerülhetett, és üres sötét felület maradt.
+// Egy nagyítás újraszámolta, attól jelent meg a térkép. Most magától megteszi.
+function hvElsoRajzLoaded() {}
+(function () {
+  let futott = 0;
+  const ujra = () => {
+    try { resize(); } catch (e) {}
+    try { draw(); } catch (e) {}
+    futott++;
+  };
+  // a következő képkockán, amikor az elrendezés már áll
+  try { requestAnimationFrame(() => requestAnimationFrame(ujra)); } catch (e) {}
+  // a betűtípus megérkezésekor, mert attól a fejléc magassága változik
+  try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(ujra, () => {}); } catch (e) {}
+  // és még néhányszor, amíg a kezdőablakok és a képek beállnak
+  [250, 800, 2000].forEach(t => { try { setTimeout(ujra, t); } catch (e) {} });
+  // ha a fejléc magassága később mégis változik, igazodunk hozzá
+  try {
+    const top = document.getElementById('top');
+    if (top && window.ResizeObserver) {
+      let elozo = 0;
+      new ResizeObserver(() => {
+        const m = Math.round(top.getBoundingClientRect().height);
+        if (m && m !== elozo) { elozo = m; ujra(); }
+      }).observe(top);
+    }
+  } catch (e) {}
+})();
 /*SOCIAL-END*/
 })();
 </script>
