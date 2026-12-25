@@ -1435,8 +1435,8 @@ const rovasHTML = txt => `<span class="rovas" dir="rtl" lang="ohu" title="${tr('
 // ---------- idővonal ----------
 const ERAS = [
   ['Kőkorszak', 'kb. 400 000 évvel ezelőtt', 'ikon_idovonal'], ['Vándorlás', '9. század'], ['Honfoglalás', '895–970'], ['Államalapítás', '970–1038'], ['Árpád-ház és tatárjárás', '1235–1301'],
-  ['Anjouk', '1301–1382'], ['Hunyadiak', '1440–1490'], ['Jagellók', '1490–1526'], ['Három részre szakadt ország', '1526–1699'], ['Rákóczi-szabadságharc', '1703–1711'],
-  ['Mária Terézia kora', '18. század'], ['Reformkor', '1825–1848'], ['Forradalom', '1848–49'], ['Kiegyezés', '1867'], ['Első világháború', '1914–1918'],
+  ['Anjouk', '1301–1382'], ['Hunyadiak', '1440–1490'], ['Jagellók', '1490–1526'], ['Három részre szakadt ország', '1526–1699'], ['Rákóczi és az újjáépítés', '1703–1790', 'e04_ikon_gyapju'],
+  ['Reformkor', '1825–1848'], ['Forradalom', '1848–49'], ['Kiegyezés', '1867'], ['Első világháború', '1914–1918'],
   ['Horthy-korszak', '1920–1944'], ['Rákosi-korszak', '1949–1956'], ['Kádár-korszak', '1956–1989'], ['Rendszerváltás', '1989–1990'], ['Európai Unió', '2004']
 ];
 const CUR_ERA = 0;
@@ -1445,7 +1445,7 @@ function showTimeline() {
   modal(`${X_BTN}<div class="inner"><span class="eyebrow">${tr('IDŐVONAL')}</span><h2>${tr('A kőkortól napjainkig, korszakról korszakra')}</h2>
     <p>${tr('Minden korszakban új kalauz, új épületek és egy nagy Erőpróba vár. A 0–2. korszakban vándorol a nép, a 3. korszaktól a városod megmarad, és korszakról korszakra fejlődik.')}</p>
     <div class="store-row"><div class="grow"><b>${trf('Ebben a korszakban {0} / {1} kutatás kész', techCount(), TECH.length)}</b><div class="bar" style="height:10px;margin-top:6px"><i style="width:${techCount() / TECH.length * 100}%"></i></div></div><button class="btn teal" type="button" id="tlRes">${tr('Kutatás')}</button></div>
-    <div class="tl" id="tlRow">${ERAS.map(([n, y, ic], k) => `<div class="era ${k < CUR_ERA ? 'done' : k === CUR_ERA ? 'now' : 'future'}"><span class="ic">${ic ? `<img src="img/${ic}.png" alt="">` : k}</span>${k === CUR_ERA ? `<span class="tag">${tr('Most itt')}</span>` : k > 8 ? `<span class="tag soon">${tr('Még készül')}</span>` : ''}<b>${k}. ${tr(n)}</b><small>${tr(y)}</small>${k !== CUR_ERA && k <= 8 && k <= eraReached() ? `<button class="btn ghost tl-go" type="button" data-e="${k}" style="min-height:30px;padding:2px 10px;font-size:12px;margin-top:4px">${tr(k < CUR_ERA ? 'Megnézem' : 'Odamegyek')}</button>` : ''}</div>`).join('')}</div></div>`, '', 'timeline');
+    <div class="tl" id="tlRow">${ERAS.map(([n, y, ic], k) => `<div class="era ${k < CUR_ERA ? 'done' : k === CUR_ERA ? 'now' : 'future'}"><span class="ic">${ic ? `<img src="img/${ic}.png" alt="">` : k}</span>${k === CUR_ERA ? `<span class="tag">${tr('Most itt')}</span>` : k > 9 ? `<span class="tag soon">${tr('Még készül')}</span>` : ''}<b>${k}. ${tr(n)}</b><small>${tr(y)}</small>${k !== CUR_ERA && k <= 9 && k <= eraReached() ? `<button class="btn ghost tl-go" type="button" data-e="${k}" style="min-height:30px;padding:2px 10px;font-size:12px;margin-top:4px">${tr(k < CUR_ERA ? 'Megnézem' : 'Odamegyek')}</button>` : ''}</div>`).join('')}</div></div>`, '', 'timeline');
   try { document.querySelectorAll('.tl-go').forEach(b => b.onclick = () => goEra(+b.dataset.e)); } catch (e) {}
   $('tlRes').onclick = () => showResearch();
   const row = $('tlRow'), now = row.querySelector('.now'); if (now) row.scrollLeft = Math.max(0, now.getBoundingClientRect().left - row.getBoundingClientRect().left - 140);
@@ -2528,7 +2528,7 @@ function netWaitOn() {
   el.innerHTML = `<div style="width:46px;height:46px;border-radius:50%;border:5px solid rgba(243,226,190,.25);border-top-color:#E8C46A;animation:nwSpin 1s linear infinite"></div><div>${T('Betöltöm a városodat…')}</div><style>@keyframes nwSpin{to{transform:rotate(360deg)}}</style>`;
   (document.body || document.documentElement).appendChild(el); setTimeout(netWaitOff, 16000);
 }
-function netWaitOff() { window.__netWait = false; try { const pe = 0, M = {1:'e01.html',2:'e02.html',3:'e03.html',4:'e04.html',5:'e05.html',6:'e06.html',7:'e07.html',8:'e08.html'}; if (!/[?&]e\d/.test(location.search)) { let er = +localStorage.getItem("panelvar-era") || 0; for (let q = 8; q > er; q--) { const sv = localStorage.getItem("panelvar-e0" + q + "-v1"); if (sv && sv.length > 200) { er = q; break; } } if (er > pe && M[er]) { localStorage.setItem("panelvar-era", String(er)); location.replace(M[er]); return; } } } catch (e) {} document.documentElement.classList.remove("pv-boot"); const el = document.getElementById('netWait'); if (!el) return; el.style.opacity = '0'; setTimeout(() => el.remove(), 380); }
+function netWaitOff() { window.__netWait = false; try { const pe = 0, M = {1:'e01.html',2:'e02.html',3:'e03.html',4:'e04.html',5:'e05.html',6:'e06.html',7:'e07.html',8:'e08.html',9:'e09.html'}; if (!/[?&]e\d/.test(location.search)) { let er = +localStorage.getItem("panelvar-era") || 0; for (let q = 9; q > er; q--) { const sv = localStorage.getItem("panelvar-e0" + q + "-v1"); if (sv && sv.length > 200) { er = q; break; } } if (er > pe && M[er]) { localStorage.setItem("panelvar-era", String(er)); location.replace(M[er]); return; } } } catch (e) {} document.documentElement.classList.remove("pv-boot"); const el = document.getElementById('netWait'); if (!el) return; el.style.opacity = '0'; setTimeout(() => el.remove(), 380); }
 function netBoot() {
   if (!ONLINE) return;
   netWaitOn();
@@ -6467,7 +6467,7 @@ if (typeof give === 'function' && !give.hvTudas) {
   };
   give.hvTudas = 1;
 }
-window.BUILD_ID = '2026.12.25 07:34';
+window.BUILD_ID = '2026.12.25 08:08';
 
 // ===== az automatikus várostervet az Építés panelból is meg lehessen találni =====
 function hvAutoBtnLoaded() {}
@@ -6793,4 +6793,4 @@ function hvElsoRajzLoaded() {}
 /*SOCIAL-END*/
 })();
 </script>
-<script>(function(){var pe=0,n=0,M={1:'e01.html',2:'e02.html',3:'e03.html',4:'e04.html',5:'e05.html',6:'e06.html',7:'e07.html',8:'e08.html'};var iv=setInterval(function(){n++;if(n>40)clearInterval(iv);try{if(/[?&]e\d/.test(location.search))return;var er=+localStorage.getItem("panelvar-era")||0;if(er>pe&&er<=7&&M[er]){clearInterval(iv);location.replace(M[er]);}}catch(e){}},1500);})();</script>
+<script>(function(){var pe=0,n=0,M={1:'e01.html',2:'e02.html',3:'e03.html',4:'e04.html',5:'e05.html',6:'e06.html',7:'e07.html',8:'e08.html',9:'e09.html'};var iv=setInterval(function(){n++;if(n>40)clearInterval(iv);try{if(/[?&]e\d/.test(location.search))return;var er=+localStorage.getItem("panelvar-era")||0;if(er>pe&&er<=7&&M[er]){clearInterval(iv);location.replace(M[er]);}}catch(e){}},1500);})();</script>
