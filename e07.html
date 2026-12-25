@@ -7556,7 +7556,7 @@ function cardHTML(id) {
     <div class="hvgbar"><i style="width:${Math.min(100, lv.pts / n * 100)}%"></i><span>${lv.pts} / ${n} ${tr('Hírnév')}</span></div>
     <div class="row gbbtns"><button class="btn teal" type="button" data-gbi="5" ${me ? '' : 'disabled'}>+5</button><button class="btn teal" type="button" data-gbi="25" ${me ? '' : 'disabled'}>+25</button><button class="btn coral" type="button" data-gbi="9999" ${me ? '' : 'disabled'}>${tr('Amennyi kell')}</button></div>
     <small class="gbnote">${trf('Neked {0} Hírneved van.', fmt(me))}</small>`}
-    ${max ? '' : `<div class="gbtop"><b>${tr('Beszállók ebben a szintben')}</b>${topList(id).length ? `<table>${topList(id).map(([k, v], i) => `<tr${k === 'me' ? ' class="me"' : ''}><td>${i + 1}.</td><td>${k === 'me' ? tr('Te') : esc(v.name || '?')}</td><td>${v.n} ${tr('Hírnév')}</td><td>${Math.round(v.n / n * 100)}%</td><td>${i < 3 && k !== 'me' ? trf('jutalma ×{0}', [1.6, 1.35, 1.15][i]) : ''}</td></tr>`).join('')}</table>` : `<p>${tr('Még senki nem szállt be ebbe a szintbe.')}</p>`}
+    ${max ? '' : `<div class="gbtop"><b>${tr('Beszállók ebben a szintben')}</b>${L(id).mine ? `<p class="gbnote">${trf('Eddig összesen {0} Hírnevet tettél bele, minden szinttel együtt.', fmt(L(id).mine))}</p>` : ''}${topList(id).length ? `<table>${topList(id).map(([k, v], i) => `<tr${k === 'me' ? ' class="me"' : ''}><td>${i + 1}.</td><td>${k === 'me' ? tr('Te') : esc(v.name || '?')}</td><td>${v.n} ${tr('Hírnév')}</td><td>${Math.round(v.n / n * 100)}%</td><td>${i < 3 && k !== 'me' ? trf('jutalma ×{0}', [1.6, 1.35, 1.15][i]) : ''}</td></tr>`).join('')}</table>` : `<p>${tr('Még senki nem szállt be ebbe a szintbe.')}</p>`}
       <small class="gbnote">${tr('Amikor a szint megtelik, az első három szomszéd a beszállt Hírneve 0,9, 0,7 és 0,5-szörösét kapja vissza, az első két tervrajzot, a második és a harmadik egyet-egyet. A tervrajzért éri meg beszállni, nem a Hírnévért.')}</small></div>`}</div>`;
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -7575,7 +7575,7 @@ function levelUp(id) {
 }
 function invest(id, n) {
   const lv = L(id); if (lv.lvl >= GB_TOP) return; n = Math.min(n, S.res.hirnev || 0, need(lv.lvl) - lv.pts); if (n <= 0) return;
-  S.res.hirnev -= n; lv.pts += n; lv.top.me = { n: ((lv.top.me || {}).n || 0) + n, name: 'me' }; try { dailyHit('hirnev', n); } catch (e) {}
+  S.res.hirnev -= n; lv.pts += n; lv.top.me = { n: ((lv.top.me || {}).n || 0) + n, name: 'me' }; lv.mine = (lv.mine || 0) + n; try { dailyHit('hirnev', n); } catch (e) {}
   levelUp(id); apply(); gsave(); save(); try { hud(); } catch (e) {}
 }
 // a régi infópanel a nevezetes épületeknél az új kártyát mutatja
@@ -8033,7 +8033,7 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
     return `<div class="tbmid">${dice}${G.msg ? `<p class="tbmsg">${G.msg}</p>` : ''}${ctl}</div>`;
   }
   function toksHTML() {
-    return ['p', 'a'].map(sd => G[sd].map((pc, n) => pc.out ? '' : `<button type="button" class="tbt ${sd}${sd === 'p' && G.phase === 'pmove' && legal('p', pc, G.roll) ? ' mv' : ''}" data-k="${sd}${n}" ${sd === 'p' ? `data-tbp="${n}"` : ''} title="${pc.name}">${pimg(sd, n)}<b>${pc.v}</b></button>`).join('')).join('');
+    return ['p', 'a'].map(sd => G[sd].map((pc, n) => pc.out ? '' : `<button type="button" class="tbt ${sd}${sd === 'p' && G.phase === 'pmove' && legal('p', pc, G.roll) ? ' mv' : ''}" data-k="${sd}${n}" ${sd === 'p' ? `data-tbp="${n}"` : `data-tba="${n}"`} title="${pc.name}">${pimg(sd, n)}<b>${pc.v}</b></button>`).join('')).join('');
   }
   function jailHTML(sd) {
     const L = G[sd].map((pc, n) => [pc, n]).filter(([pc]) => pc.out);
@@ -8050,7 +8050,8 @@ window.__gbDev = { R, give: (id, n) => { R.tr[id] = (R.tr[id] || 0) + n; gsave()
       <div class="tbmain"><div class="tbside a">${scoreHTML('a')}${jailHTML('a')}</div><div class="tbarena"><div class="tbboard">${Array.from({ length: N }, (_, i) => cellHTML(i)).join('')}${centerHTML()}${toksHTML()}</div></div>
       <div class="tbside p">${scoreHTML('p')}${jailHTML('p')}<div class="tblog">${G.log.map(l => `<p>${l}</p>`).join('')}</div></div></div>`;
     placeAll(); requestAnimationFrame(placeAll);
-    w.querySelectorAll('[data-tbp]').forEach(b => { const _n = +b.dataset.tbp, _pc = G.p[_n]; if (G.phase === 'pmove' && _pc && !_pc.out) b.classList.toggle('canmv', legal('p', _pc, G.roll)); const _go = () => { if (!busy && G.phase === 'pmove' && _pc && !_pc.out && !legal('p', _pc, G.roll)) { say(trf('{0} bábuddal most nem tudsz lépni, a célmező foglalt. Koppints egy villogó bábura.', az(_pc.name))); draw(); return; } pMove(_n); }; b.onclick = _go; b.onpointerup = e => { if (e.pointerType && e.pointerType !== 'mouse') _go(); };
+    w.querySelectorAll('[data-tba]').forEach(b => { b.onclick = () => { say(trf('Ez {0} bábuja, azt nem te léptetheted. A sajátjaid a tábla másik oldalán villognak.', TM.foe)); draw(); }; });
+    w.querySelectorAll('[data-tbp]').forEach(b => { const _n = +b.dataset.tbp, _pc = G.p[_n]; if (G.phase === 'pmove' && _pc && !_pc.out) b.classList.toggle('canmv', legal('p', _pc, G.roll)); const _go = () => { const _n0 = Date.now(); if (_n0 - (window.__tbGo || 0) < 450) return; window.__tbGo = _n0; if (!busy && G.phase === 'pmove' && _pc && !_pc.out && !legal('p', _pc, G.roll)) { say(trf('{0} bábuddal most nem tudsz lépni, a célmező foglalt. Koppints egy villogó bábura.', az(_pc.name))); draw(); return; } pMove(_n); }; b.onclick = _go; b.onpointerup = e => { if (e.pointerType && e.pointerType !== 'mouse') _go(); };
       b.onmouseenter = () => { if (G.phase !== 'pmove') return; const pc = G.p[+b.dataset.tbp]; const c = w.querySelector(`[data-c="${(pc.at + G.roll) % N}"]`); if (c && legal('p', pc, G.roll)) c.classList.add('tg'); };
       b.onmouseleave = () => w.querySelectorAll('.tg').forEach(c => c.classList.remove('tg')); });
     w.querySelectorAll('[data-c]').forEach(c => { c.onclick = () => { if (busy || G.phase !== 'pmove') return; const to = +c.dataset.c, k = G.p.findIndex(pc => !pc.out && legal('p', pc, G.roll) && (pc.at + G.roll) % N === to); if (k >= 0) pMove(k); }; });
@@ -10397,7 +10398,7 @@ if (typeof give === 'function' && !give.hvTudas) {
   };
   give.hvTudas = 1;
 }
-window.BUILD_ID = '2026.12.25 07:29';
+window.BUILD_ID = '2026.12.25 07:34';
 
 // ===== az automatikus várostervet az Építés panelból is meg lehessen találni =====
 function hvAutoBtnLoaded() {}
