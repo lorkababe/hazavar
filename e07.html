@@ -4258,12 +4258,21 @@ function grumble() {
   }
 }
 function checkQuest() {
-  const q = QUESTS[S.quest]; if (!q) return;
-  if (q.check()) {
-    give(q.rew); const r = Object.entries(q.rew).map(([k, v]) => `+${v} ${RES[k].name}`).join(', ');
-    if (r) toast(trf('Megvan! Jutalom {0}', r));
-    S.quest++; renderGuide(); save();
+  const n = QUESTS.length; let valt = false, orseg = 0;
+  const jo = k => { const x = QUESTS[k]; try { return !!(x && x.check && x.check()); } catch (e) { return false; } };
+  while (S.quest < n && orseg++ < n * 2) {
+    if (jo(S.quest)) {
+      const q = QUESTS[S.quest];
+      give(q.rew); const r = Object.entries(q.rew || {}).map(([k, v]) => `+${v} ${RES[k] ? RES[k].name : k}`).join(', ');
+      if (r) toast(trf('Megvan! Jutalom {0}', r));
+      S.quest++; valt = true; continue;
+    }
+    // ezt a lépést kihagyta, de egy későbbit már teljesített: az ív kövesse a valóságot
+    let k = S.quest + 1; while (k < n && !jo(k)) k++;
+    if (k >= n) break;
+    S.quest = k; valt = true;
   }
+  if (valt) { renderGuide(); save(); }
 }
 
 // ---------- rajzolás ----------
@@ -9993,8 +10002,10 @@ window.addEventListener('keydown', e => {
   }
   // a teendő rendszerint a szöveg végén áll
   const qT = q => (typeof qText === 'function' ? qText(q) : tr(typeof q.text === 'function' ? q.text() : q.text));
+  const PARANCS = /(^|\s)(Építs|Építsd|Tanuld|Rakj|Nyiss|Fejleszd|Legyünk|Keress|Gyűjts|Küldj|Készíts|Szerezz|Emelj|Állíts|Telepíts|Vezesd|Verj|Alapíts|Indíts|Hozz|Vigyél|Ültess|Vágj|Áss|Build|Research|Learn|Lay|Open|Upgrade|Collect|Send|Make|Get|Raise|Plant|Found|Reach|Grow)(\s|$)/;
   const shortOf = q => { const t = qT(q).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
     const ss = t.split(/(?<=[.!?])\s+/).filter(x => x.trim()); if (!ss.length) return t;
+    const _p = ss.filter(x => PARANCS.test(x)); if (_p.length) return _p[_p.length - 1];
     let out = ss[ss.length - 1]; if (out.length < 16 && ss.length > 1) out = ss[ss.length - 2] + ' ' + out;
     return out; };
 
@@ -10426,7 +10437,7 @@ if (typeof give === 'function' && !give.hvTudas) {
   };
   give.hvTudas = 1;
 }
-window.BUILD_ID = '2026.12.28 19:00';
+window.BUILD_ID = '2026.12.28 19:11';
 
 // ===== az automatikus várostervet az Építés panelból is meg lehessen találni =====
 function hvAutoBtnLoaded() {}
