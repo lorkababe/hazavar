@@ -9827,6 +9827,9 @@ window.OMAP = {"w": 2600, "h": 1560, "me": {"x": 0.52308, "y": 0.32221}, "cities
   .opin.sl{flex-direction:row-reverse}.opin.su{flex-direction:column-reverse;gap:1px}.opin.sd{flex-direction:column;gap:1px}
   .opin:hover b{color:#8A3A16}
   .ohint{margin:10px 2px 0;font-size:13.5px;line-height:1.5;color:rgba(58,36,16,.8)}
+  .oleg button.ozone{all:unset;display:inline-flex;align-items:center;gap:6px;cursor:pointer;border-radius:10px;padding:3px 8px}
+  .oleg button.ozone:hover{background:rgba(74,42,16,.1)}
+  .oleg button.ozone:focus-visible{outline:2px solid #C9542E}
   .oleg{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:center;margin:10px 0 0;font:800 13px Nunito,sans-serif}
   .oleg span{display:inline-flex;align-items:center;gap:6px}.oleg i{width:14px;height:14px;border-radius:4px;display:inline-block}
   .onote{margin:10px auto 0;max-width:720px;min-height:54px;background:rgba(255,248,232,.9);border-radius:14px;padding:10px 14px;font:700 14.5px/1.4 Nunito,sans-serif;color:#3A2410;text-align:center}
@@ -9849,11 +9852,12 @@ window.OMAP = {"w": 2600, "h": 1560, "me": {"x": 0.52308, "y": 0.32221}, "cities
       <p>${tr(unified() ? 'A karlócai béke után a három rész újra egy ország. A térképen a régi határok már csak emlékek.' : 'Így festett az ország nagyjából 1570-ben. A folyók, a hegyek és a városok a valódi helyükön vannak. Koppints egy városra, és elmondom, mi történt ott.')}</p>
       <div class="omap" id="oMap"><img class="base" src="img/e08_orszagterkep.jpg" alt="${tr('A három részre szakadt ország térképe')}">${pins}${me}</div>
       <div class="oleg">
-        <span><i style="background:#7E9456"></i>${tr('Királyi Magyarország')} · ${seatTxt('K')}</span>
-        <span><i style="background:#C9713C"></i>${tr('Hódoltság')} · ${seatTxt('H')}</span>
-        <span><i style="background:#B3A63A"></i>${tr('Erdélyi Fejedelemség')} · ${seatTxt('E')}</span></div>
+        <button type="button" class="ozone" data-z="K"><i style="background:#7E9456"></i>${tr('Királyi Magyarország')} · ${seatTxt('K')}</button>
+        <button type="button" class="ozone" data-z="H"><i style="background:#C9713C"></i>${tr('Hódoltság')} · ${seatTxt('H')}</button>
+        <button type="button" class="ozone" data-z="E"><i style="background:#B3A63A"></i>${tr('Erdélyi Fejedelemség')} · ${seatTxt('E')}</button></div>
       <p class="ohint">${tr(unified() ? 'A három székhely már nem számít, az ország egy.' : 'Mindhárom résznek van egy székhelye: a Királyi részben a Kapitányság, a Hódoltságban a Szeráj, Erdélyben a Fejedelmi palota. Buda ostromához mind a hármat fel kell fejlesztened a 2. szintre.')}</p>
       <div class="onote" id="oNote"><b>${tr('A te városod')}</b>${tr('Ott áll, ahol a három rész találkozik. Ezért tudsz mindhárom részbe építeni.')}</div></div>`, '', 'orszag');
+    try { document.querySelectorAll('#modalRoot .oleg .ozone').forEach(b => { b.onclick = () => { try { hvSeatGo(b.dataset.z); } catch (e) {} }; }); } catch (e) {}
     document.querySelectorAll('#oMap .opin').forEach(b => b.onclick = () => {
       const n = $('oNote'); if (b.dataset.c === 'me') { n.innerHTML = `<b>${tr('A te városod')}</b>${tr('Ott áll, ahol a három rész találkozik. Ezért tudsz mindhárom részbe építeni.')}`; return; }
       const c = OMAP.cities[+b.dataset.c]; const d = KEYC[c.n] && S[KEYC[c.n]] ? ' ' + tr('Ezt a történetet már végigjátszottad.') : '';
@@ -11008,6 +11012,40 @@ function hvEraEndExtra() {
   try { hvWallBind(box); } catch (e) {}
 }
 { const _ee = showEraEnd; showEraEnd = function () { const r = _ee.apply(this, arguments); try { hvEraEndExtra(); } catch (e) { noteErr(e); } return r; }; }
+function hvSeatGoLoaded() {}
+// A három rész székhelyére ugrás az országtérkép jelmagyarázatáról
+window.hvSeatGo = function (z) {
+  try {
+    const VONAL = { K: 'kapitanysag', H: 'szeraj', E: 'fejedelmi' }[z];
+    if (!VONAL || typeof DEF === 'undefined') return;
+    const sajat = (S.buildings || []).filter(b => !b.ruined && new RegExp('^' + VONAL + '\\d$').test(b.type));
+    if (sajat.length) {
+      // áll már ott valami: odanézünk és kinyitjuk, hogy a Fejlesztés gomb kéznél legyen
+      const b = sajat.sort((x, y) => (DEF[y.type].lvl || 1) - (DEF[x.type].lvl || 1))[0];
+      try { closeModal(); } catch (e) {}
+      try { const [w, h] = dimsB(b); centerOn((b.i + w / 2) * TS, (b.j + h / 2) * TS); } catch (e) {}
+      setTimeout(() => { try { showInfo(b); } catch (e) {} }, 120);
+      return;
+    }
+    // még nincs meg: az Építés fiókban kiemeljük a kártyáját
+    const id = VONAL + '1';
+    const d = DEF[id]; if (!d) return;
+    try { closeModal(); } catch (e) {}
+    try { openDrawer(); } catch (e) {}
+    setTimeout(() => {
+      try { const tab = document.querySelector(`#tabs [data-cat="${d.cat}"]`); if (tab) tab.click(); } catch (e) {}
+      setTimeout(() => {
+        const card = document.querySelector(`#cards .card[data-t="${id}"]`);
+        if (card) {
+          card.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          card.style.transition = 'box-shadow .3s'; card.style.boxShadow = '0 0 0 4px #F5A83C';
+          setTimeout(() => { card.style.boxShadow = ''; }, 2400);
+        }
+        try { if (typeof ZONES !== 'undefined' && ZONES[z]) toast(trf('Csak {0} építhető.', tr(ZONES[z].where))); } catch (e) {}
+      }, 90);
+    }, 60);
+  } catch (e) {}
+};
 
 // ---------- induláskor egyszerre csak egy ablak: a megnyitót tesszük sorba, nem magát az ablakot ----------
 // (a korábbi változat a modal() hívást állította sorba, ezért a hívó által utána bekötött
@@ -11090,7 +11128,7 @@ if (typeof give === 'function' && !give.hvTudas) {
   };
   give.hvTudas = 1;
 }
-window.BUILD_ID = '2026.12.28 19:25';
+window.BUILD_ID = '2026.12.28 19:35';
 
 // ===== az automatikus várostervet az Építés panelból is meg lehessen találni =====
 function hvAutoBtnLoaded() {}
