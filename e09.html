@@ -10600,8 +10600,8 @@ function drawZoneLabels() {
 (function eraNav() {
   const ptr = () => { try { return +localStorage.getItem('panelvar-era') || 0; } catch (e) { return 0; } };
   const fileOf = k => (k === 0 ? 'index.html' : 'e0' + k + '.html') + '?e' + k;
-  window.goEra = k => { try { save(); } catch (e) {} location.href = fileOf(k); };
-  window.eraReached = () => Math.max(CUR_ERA, ptr());
+  window.goEra = k => { try { if (k > ptr()) localStorage.setItem('panelvar-era', String(k)); } catch (e) {} try { save(); } catch (e) {} location.href = fileOf(k); };
+  window.eraReached = () => Math.max(CUR_ERA + (typeof S !== 'undefined' && S && S.eraDone ? 1 : 0), ptr());
   // Új játék: minden korszak mentése, a korszakmutató, az érdemrendek és a tervrajzok törlődnek, a szerveren is; a profil (név, avatár) és a beállítások megmaradnak
   window.fullReset = async function () {
     const keep = /^panelvar-(audio|lang|offline|social|profile|sync-hash|sync-at)$/, keys = [];
@@ -11191,7 +11191,7 @@ if (typeof give === 'function' && !give.hvTudas) {
   };
   give.hvTudas = 1;
 }
-window.BUILD_ID = '2026.12.28 19:12';
+window.BUILD_ID = '2026.12.28 19:25';
 
 // ===== az automatikus várostervet az Építés panelból is meg lehessen találni =====
 function hvAutoBtnLoaded() {}
