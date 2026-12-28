@@ -1100,7 +1100,7 @@ function working(b) { const d = DEF[b.type]; if (off(b) || !d.prod) return false
 
 // ---------- képek ----------
 const IMG = {}; const MASK = {};
-const imgNames = ['e08_nagy_alapterkep.jpg', 'e04_fu.jpg', 'ut_egyenes.png', 'ut_kanyar.png', 'ut_t.png', 'ut_veg.png', 'ut_kereszt.png',
+const imgNames = ['e09_nagy_alapterkep.jpg', 'e04_fu.jpg', 'ut_egyenes.png', 'ut_kanyar.png', 'ut_t.png', 'ut_veg.png', 'ut_kereszt.png',
   'kozos_epitesi_terulet_1x1.png', 'kozos_epitesi_terulet_2x2.png', 'kozos_epitesi_terulet_3x3.png', 'ikon_termeny.png', 'ikon_tudas.png', 'ikon_hirnev.svg', 'e03_ikon_penz.png', 'e03_ikon_so.png', 'e09_mikes_magyaraz.png', 'e09_mikes_orul.png', 'e09_mikes_aggodik.png', 'e09_mikes_nevet.png', 'e04_jak_2.png', 'e04_jak_3.png', 'e04_visegrad_2.png', 'e04_visegrad_3.png', 'kozos_rom_1x1.png', 'kozos_rom_2x2.png', 'kozos_rom_3x3.png',
   'fold.png', ...Object.values(DEF).filter(d => d.img).map(d => d.img + '.png'), ...Object.values(RES).map(r => r.file || r.icon + '.png')].filter((x, k, a) => a.indexOf(x) === k);
 // képbetöltés újrapróbálással, mert frissítéskor egy-egy kép néha elsőre nem jön le
@@ -1852,7 +1852,7 @@ function surpTick() {
 // a szálláson kívüli, szárazföldi mezők (nem a folyóban, nem a kép szélén, nem a telek-gombokon)
 let landCache = null;
 function isLand(i, j) {
-  const im = IMG.e08_nagy_alapterkep; if (!im || !im.naturalWidth) return false;
+  const im = IMG.e09_nagy_alapterkep; if (!im || !im.naturalWidth) return false;
   if (!landCache) { const c = document.createElement('canvas'); c.width = BGW; c.height = BGH; const g = c.getContext('2d'); g.drawImage(im, 0, 0, BGW, BGH); try { landCache = g.getImageData(0, 0, BGW, BGH).data; } catch (e) { landCache = 'x'; } }
   const [cx, cy] = tileTop(i + 0.5, j + 0.5); if (cx < 60 || cy < 140 || cx > BGW - 60 || cy > BGH - 60) return false;
   if (landCache === 'x') return true;
@@ -2128,7 +2128,7 @@ Object.entries(OBST).forEach(([k, o]) => {
 });
 // ha van üres (tárgyak nélküli) változata a háttérnek, az eltakarított helyen azt mutatjuk
 const EMPTY = new Image(); let emptyOk = false;
-EMPTY.onload = () => { emptyOk = true; clearSig = ''; obstCache = {}; }; EMPTY.src = 'img/e08_nagy_alapterkep.jpg?v=3';
+EMPTY.onload = () => { emptyOk = true; clearSig = ''; obstCache = {}; }; EMPTY.src = 'img/e09_nagy_alapterkep.jpg?v=3';
 const isCleared = k => !!(S.cleared && S.cleared[k]);
 let clearLayer = null, clearSig = '', clearMask = null, obstCache = {};
 function buildClearLayer() {
@@ -2154,7 +2154,7 @@ function obstItems(items) {
   return out;
 }
 function drawObst(b) {
-  const o = OBST_P[b.obst], M = IMG.e08_nagy_alapterkep; if (!o || !M) return; const s = M.naturalWidth / BGW, [x, y, w, h] = o.bb;
+  const o = OBST_P[b.obst], M = IMG.e09_nagy_alapterkep; if (!o || !M) return; const s = M.naturalWidth / BGW, [x, y, w, h] = o.bb;
   let c = obstCache[b.obst];
   if (!c) { c = document.createElement('canvas'); c.width = Math.ceil(w * s); c.height = Math.ceil(h * s); const g = c.getContext('2d');
     g.scale(s, s); g.translate(-x, -y); g.save(); g.clip(o.sp); g.drawImage(M, x * s, y * s, w * s, h * s, x, y, w, h); g.restore();
@@ -4391,9 +4391,9 @@ function checkQuest() {
 function draw(now) {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
   ctx.setTransform(DPR * scale, 0, 0, DPR * scale, -camX * scale * DPR, -camY * scale * DPR);
-  if (!IMG.e08_nagy_alapterkep) { ctx.fillStyle = '#6F7B4C'; ctx.fillRect(-3000, -3000, BGW + 6000, BGH + 6000); }
+  if (!IMG.e09_nagy_alapterkep) { ctx.fillStyle = '#6F7B4C'; ctx.fillRect(-3000, -3000, BGW + 6000, BGH + 6000); }
   // a térképen túl sötét keret van, a térkép széle lágyan beleolvad (tükrözés helyett)
-  if (IMG.e08_nagy_alapterkep) { const M = IMG.e08_nagy_alapterkep, mw = M.naturalWidth, mh = M.naturalHeight, X = 3000;
+  if (IMG.e09_nagy_alapterkep) { const M = IMG.e09_nagy_alapterkep, mw = M.naturalWidth, mh = M.naturalHeight, X = 3000;
     // a térképen túl a térkép elmosott, kicsit sötétebb, nagyított mása látszik (nincs tükrözés, nincs fekete sáv, nincs csíkozás)
     if (!window.__mapBlur || window.__mapBlur.src !== M) { const c = document.createElement('canvas'); c.width = 330; c.height = 165; const g = c.getContext('2d'); g.filter = 'blur(6px) brightness(.78) saturate(.9)'; g.drawImage(M, -30, -15, 390, 195); window.__mapBlur = { c, src: M }; }
     ctx.drawImage(window.__mapBlur.c, -BGW * 0.35, -BGH * 0.35, BGW * 1.7, BGH * 1.7);
@@ -6210,7 +6210,7 @@ const ONLINE = /github\.io$/.test(location.hostname) || /[?&]online/.test(locati
 const NET = { on: false, sb: null, me: null, megye: null, real: [], names: {}, towns: {}, walls: {}, myWall: [] };
 window.__NET = NET;
 window.__gbNet = { send: (id, kind, p) => netEvent(id, kind, p), town: id => (NET.towns || {})[id] || null };
-const ERA_MAP = [{ bg: 'alapterkep.jpg', ox: 800, oy: 245 }, { bg: 'e01_alapterkep.jpg', ox: 900, oy: 225 }, { bg: 'e02_alapterkep.jpg', ox: 790, oy: 240 }, { bg: 'e03_alapterkep.jpg', ox: 920, oy: 92, n: 12 }, { bg: 'e04_alapterkep.jpg', ox: 1600, oy: 215, n: 20, bgw: 3200, bgh: 1600 }, { bg: 'e05_alapterkep.jpg', ox: 1600, oy: 215, n: 20, bgw: 3200, bgh: 1600 }, { bg: 'e06_nagy_alapterkep.jpg', ox: 2300, oy: 450, n: 20, bgw: 4400, bgh: 2200 }, { bg: 'e08_nagy_alapterkep.jpg', ox: 2300, oy: 450, n: 20, bgw: 4400, bgh: 2200 }];
+const ERA_MAP = [{ bg: 'alapterkep.jpg', ox: 800, oy: 245 }, { bg: 'e01_alapterkep.jpg', ox: 900, oy: 225 }, { bg: 'e02_alapterkep.jpg', ox: 790, oy: 240 }, { bg: 'e03_alapterkep.jpg', ox: 920, oy: 92, n: 12 }, { bg: 'e04_alapterkep.jpg', ox: 1600, oy: 215, n: 20, bgw: 3200, bgh: 1600 }, { bg: 'e05_alapterkep.jpg', ox: 1600, oy: 215, n: 20, bgw: 3200, bgh: 1600 }, { bg: 'e06_nagy_alapterkep.jpg', ox: 2300, oy: 450, n: 20, bgw: 4400, bgh: 2200 }, { bg: 'e09_nagy_alapterkep.jpg', ox: 2300, oy: 450, n: 20, bgw: 4400, bgh: 2200 }];
 const SYNC_HASH = 'panelvar-sync-hash', SYNC_AT = 'panelvar-sync-at';
 const syncKeys = () => { const out = []; try { for (let k = 0; k < localStorage.length; k++) { const key = localStorage.key(k); if (/^panelvar-/.test(key) && !/^panelvar-(sync|rearr)-/.test(key) && key !== 'panelvar-lang') out.push(key); } } catch (e) {} return out; };
 const hashStr = s => { let h = 2166136261; for (let k = 0; k < s.length; k++) { h ^= s.charCodeAt(k); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + ':' + s.length; };
@@ -9859,7 +9859,7 @@ setInterval(() => { try { if (!S) return; const im = 'e09_fo'; if (DEF.fo.img !=
 { const ov = document.createElement('div'); ov.id = 'hvLoad'; ov.innerHTML = `<div><img src="img/e09_mikes.png" alt=""><b>${tr('Tinódi hangolja a lantot…')}</b><small>${tr('Töltődik a térkép és a város')}</small></div>`;
   const st = document.createElement('style'); st.textContent = '#hvLoad{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,#6B8A3A,#3A4A22);transition:opacity .6s}#hvLoad.out{opacity:0;pointer-events:none}#hvLoad div{display:flex;flex-direction:column;align-items:center;gap:6px;color:#FFF4DF;font:900 20px Nunito,sans-serif;text-shadow:0 2px 4px rgba(0,0,0,.4)}#hvLoad img{height:150px;animation:hvBob 1.2s ease-in-out infinite alternate}#hvLoad small{font:700 14px Nunito,sans-serif;opacity:.85}@keyframes hvBob{to{transform:translateY(-8px)}}';
   document.head.appendChild(st); document.body.appendChild(ov); const t0 = Date.now();
-  const chk = setInterval(() => { if ((IMG.e08_nagy_alapterkep && IMG.e08_nagy_alapterkep.complete) || Date.now() - t0 > 15000) { clearInterval(chk); setTimeout(() => { ov.classList.add('out'); setTimeout(() => ov.remove(), 700); }, 300); } }, 150); }
+  const chk = setInterval(() => { if ((IMG.e09_nagy_alapterkep && IMG.e09_nagy_alapterkep.complete) || Date.now() - t0 > 15000) { clearInterval(chk); setTimeout(() => { ov.classList.add('out'); setTimeout(() => ov.remove(), 700); }, 300); } }, 150); }
 
 window.OMAP = {"w": 2600, "h": 1560, "me": {"x": 0.52308, "y": 0.32221}, "cities": [{"n": "Pozsony", "x": 0.19308, "y": 0.31341, "z": "K", "r": 2, "s": "r", "note": "A királyi Magyarország fővárosa és koronázóvárosa 1536-tól."}, {"n": "Nagyszombat", "x": 0.23, "y": 0.27284, "z": "K", "r": 1, "s": "r", "note": "Ide menekült az esztergomi érsekség. Pázmány Péter 1635-ben egyetemet alapított itt."}, {"n": "Kassa", "x": 0.51231, "y": 0.21253, "z": "K", "r": 1, "s": "r", "note": "A felső-magyarországi főkapitányság székhelye."}, {"n": "Eger", "x": 0.447, "y": 0.301, "z": "K", "r": 2, "s": "u", "note": "Dobó István 1552-ben kitartott. A vár 1596-ban esett el."}, {"n": "Körmöcbánya", "x": 0.33231, "y": 0.21609, "z": "K", "r": 1, "s": "r", "note": "A körmöci aranyforint Európa-szerte keresett pénz volt."}, {"n": "Győr", "x": 0.23308, "y": 0.39575, "z": "K", "r": 1, "s": "u", "note": "A Bécs felé vezető út kulcsvára."}, {"n": "Komárom", "x": 0.27154, "y": 0.38354, "z": "K", "r": 1, "s": "d", "note": "A Duna erődje, a török sosem vette be."}, {"n": "Buda", "x": 0.34154, "y": 0.42709, "z": "H", "r": 3, "s": "r", "note": "1541-ben csellel került török kézre, és 145 évig maradt az. 1686-ban foglalták vissza."}, {"n": "Esztergom", "x": 0.342, "y": 0.4, "z": "H", "r": 1, "s": "u", "note": "Az érseki székhely 1543-ban esett el."}, {"n": "Pécs", "x": 0.27923, "y": 0.67233, "z": "H", "r": 1, "s": "d", "note": "A hódoltság egyik legnagyobb városa, dzsámikkal és fürdőkkel."}, {"n": "Szigetvár", "x": 0.24692, "y": 0.67572, "z": "H", "r": 2, "s": "r", "note": "Zrínyi Miklós 1566-os kitörése. Szulejmán szultán az ostrom alatt halt meg."}, {"n": "Szeged", "x": 0.42692, "y": 0.64182, "z": "H", "r": 1, "s": "r", "note": "Alföldi mezőváros, a marhakereskedelem egyik központja."}, {"n": "Temesvár", "x": 0.51, "y": 0.72465, "z": "H", "r": 1, "s": "r", "note": "1552-ben esett el, a hódoltság délkeleti központja lett."}, {"n": "Szolnok", "x": 0.43077, "y": 0.48427, "z": "H", "r": 1, "s": "r", "note": "A Tisza átkelőjének vára, 1552-ben esett el."}, {"n": "Debrecen", "x": 0.555, "y": 0.422, "z": "E", "r": 2, "s": "r", "note": "A kálvinista mezőváros három úrnak is adózott, és meggazdagodott a marhahajtásból."}, {"n": "Nagyvárad", "x": 0.56308, "y": 0.50325, "z": "E", "r": 1, "s": "r", "note": "A Partium erőssége, 1660-ig fejedelmi kézen."}, {"n": "Gyulafehérvár", "x": 0.69, "y": 0.67233, "z": "E", "r": 3, "s": "r", "note": "Az erdélyi fejedelmek székhelye. Bethlen Gábor itt alapított kollégiumot."}, {"n": "Kolozsvár", "x": 0.69231, "y": 0.5531, "z": "E", "r": 2, "s": "u", "note": "Az unitárius hit központja, Dávid Ferenc városa."}, {"n": "Torda", "x": 0.70692, "y": 0.58732, "z": "E", "r": 2, "s": "d", "note": "Itt mondták ki 1568-ban a vallások szabadságát."}, {"n": "Nagyszeben", "x": 0.73462, "y": 0.7196, "z": "E", "r": 1, "s": "l", "note": "A szászok fő városa, evangélikus polgársággal."}, {"n": "Brassó", "x": 0.84692, "y": 0.74315, "z": "E", "r": 1, "s": "r", "note": "Szász kereskedőváros a Kárpátok kapujában."}, {"n": "Bécs", "x": 0.13615, "y": 0.30285, "z": "", "r": 2, "s": "r", "note": "A Habsburg uralkodók székvárosa. 1529-ben és 1683-ban is ostromolta a török."}, {"n": "Zágráb", "x": 0.10615, "y": 0.71623, "z": "K", "r": 1, "s": "r", "note": "A horvát bán székhelye."}]};
 // ---------- országtérkép: hol van a városod a három részre szakadt országban ----------
@@ -11176,7 +11176,7 @@ if (typeof give === 'function' && !give.hvTudas) {
   };
   give.hvTudas = 1;
 }
-window.BUILD_ID = '2026.12.28 12:07';
+window.BUILD_ID = '2026.12.28 18:44';
 
 // ===== az automatikus várostervet az Építés panelból is meg lehessen találni =====
 function hvAutoBtnLoaded() {}
