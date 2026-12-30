@@ -9784,7 +9784,7 @@ function showSzigetvar8() { sceneModal('e08_szigetvar1566.jpg', 'SZIGETVÁR, 156
 function showTorda8() { sceneModal('e08_torda1568.jpg', 'TORDA, 1568', 'Vallásbéke', ['A tordai országgyűlés kimondta, hogy mindenki abban a hitben élhet, amelyikben akar, és a prédikátort sem lehet emiatt bántani. Ez akkoriban egész Európában szinte példátlan volt.', 'Erdélyben ettől kezdve a katolikus, a református, az evangélikus és az unitárius egyház is szabad lett. Az erdélyi épületek egymás mellett mostantól még többet adnak.'], 'Béke legyen!', () => { S.torda8 = 1; }, 'Igen. A törvényt János Zsigmond fejedelem idején fogadták el, és Dávid Ferenc unitárius püspök is ott volt. A béke nem terjedt ki minden vallásra, de a maga korában nagyon bátor döntés volt.'); }
 function showBecs8() { sceneModal('e08_becs1683.jpg', 'BÉCS, 1683', 'Fordul a szél', ['Kara Musztafa nagyvezír hatalmas sereggel ostromolta Bécset. Az utolsó pillanatban Sobieski János lengyel király felmentő serege érkezett, és a török sereg szétfutott.', 'Ez volt a fordulópont. A Szent Liga seregei elindultak délre, és kezdődött a Magyarország felszabadításáért vívott háború.'], 'Előre, Buda felé!', () => { S.becs8 = 1; S.res.hirnev = (S.res.hirnev || 0) + 10; }, 'Igen. A legenda szerint a török táborban hagyott kávészsákokból nyílt meg Bécs első kávéháza, és a kiflit is ekkor sütötték először, félhold alakban. Ezek inkább kedves legendák, mint biztos tények.'); }
 function showBuda8() {
-  if (!seatsReady()) { sceneModal('e08_buda_keszuletlen.jpg', 'BUDA ALATT', 'Még nem állunk készen', ['Buda ostromához mindhárom résznek segítenie kell: a Királyi rész katonát ad, Erdély aranyat, a Hódoltság titkos utat a várba.', 'Fejleszd mindhárom székhelyet legalább a 2. szintre, aztán gyere vissza ide. A kalauz gombja végig itt vár.'], 'Rendben'); return; }
+  if (!seatsReady()) { try { if (S.keySeen) S.keySeen.buda8 = 0; } catch (e) {} sceneModal('e08_buda_keszuletlen.jpg', 'BUDA ALATT', 'Még nem állunk készen', ['Buda ostromához mindhárom résznek segítenie kell: a Királyi rész katonát ad, Erdély aranyat, a Hódoltság titkos utat a várba.', 'Fejleszd mindhárom székhelyet legalább a 2. szintre, aztán gyere vissza ide. A kalauz gombja végig itt vár.'], 'Rendben'); return; }
   sceneModal('e08_buda1686.jpg', 'BUDA, 1686. SZEPTEMBER 2.', 'Buda visszafoglalása', ['A Királyi rész ostromágyúkat és katonákat küldött, Erdély aranyat a zsoldra, a Hódoltságból pedig egy budai polgár titokban megmutatta, hol gyenge a fal.', 'Hetvennyolc napos ostrom után a Szent Liga seregei bevették Budát. Százötvenöt év után a város újra keresztény kézbe került. Abdurrahman, az utolsó budai pasa, a falakon esett el.'], 'Éljen Buda!', () => { S.buda8 = 1; unifyNow(); },
     'Igen. Az ostromban Európa sok országából harcoltak katonák. Abdurrahman Abdi pasa emléktáblája ma is ott van a budai várban, ezen ellenfélként is tisztelettel emlékeznek rá.');
 }
@@ -10647,6 +10647,12 @@ window.addEventListener('keydown', e => {
     return null;
   }
   function goTo(q) {
+    try {
+      if (typeof keyEvent === 'function' && typeof S !== 'undefined' && S.techs) {
+        const var1 = ['eger', 'szigetvar', 'torda', 'becs', 'buda'].find(id => S.techs[id] && !S[id + '8']);
+        if (var1) { closeModal(); if (S.keySeen) S.keySeen[var1 + '8'] = 1; keyEvent(var1); return; }
+      }
+    } catch (e) {}
     const tg = target(q);
     if (!tg) { toast(tr('Ez a lépés magától teljesül, csak játssz tovább.')); return; }
     if (tg.kind === 'tech') { showResearch(); setTimeout(() => { const el = document.querySelector(`#modalRoot [data-tech="${tg.id}"]`) || document.querySelector('#modalRoot .store-row'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' }); }, 60); return; }
@@ -11128,7 +11134,7 @@ if (typeof give === 'function' && !give.hvTudas) {
   };
   give.hvTudas = 1;
 }
-window.BUILD_ID = '2026.12.28 19:35';
+window.BUILD_ID = '2026.12.30 10:00';
 
 // ===== az automatikus várostervet az Építés panelból is meg lehessen találni =====
 function hvAutoBtnLoaded() {}
